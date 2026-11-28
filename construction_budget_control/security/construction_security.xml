@@ -4,30 +4,51 @@
         <field name="sequence">20</field>
     </record>
 
+    <record id="privilege_construction_budget" model="res.groups.privilege">
+        <field name="name">Construction Budget Control</field>
+        <field name="category_id" ref="module_category_construction_budget"/>
+        <field name="sequence">10</field>
+    </record>
+
     <record id="group_construction_user" model="res.groups">
         <field name="name">Project Handler / Purchase Requester</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_construction_budget"/>
     </record>
 
     <record id="group_construction_accounting_approver" model="res.groups">
         <field name="name">Accounting Manager Approver</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_construction_budget"/>
         <field name="implied_ids" eval="[(4, ref('group_construction_user'))]"/>
     </record>
 
     <record id="group_construction_gm_approver" model="res.groups">
         <field name="name">CEO / General Manager Approver</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="privilege_construction_budget"/>
         <field name="implied_ids" eval="[(4, ref('group_construction_user'))]"/>
     </record>
 
     <record id="group_construction_chairman_approver" model="res.groups">
         <field name="name">Chairman Approver</field>
+        <field name="sequence">40</field>
+        <field name="privilege_id" ref="privilege_construction_budget"/>
         <field name="implied_ids" eval="[(4, ref('group_construction_user'))]"/>
     </record>
 
     <record id="group_construction_manager" model="res.groups">
         <field name="name">Administrator</field>
+        <field name="sequence">50</field>
+        <field name="privilege_id" ref="privilege_construction_budget"/>
         <field name="implied_ids" eval="[(4, ref('group_construction_accounting_approver')),
                                          (4, ref('group_construction_gm_approver')),
                                          (4, ref('group_construction_chairman_approver'))]"/>
+    </record>
+
+    <!-- Settings / admin users always see the Construction app -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_construction_manager'))]"/>
     </record>
 
     <!-- Record rules for Construction Vendors -->
