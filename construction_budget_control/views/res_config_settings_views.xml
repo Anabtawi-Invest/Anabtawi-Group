@@ -7,6 +7,7 @@
             <xpath expr="//form" position="inside">
                 <app string="Construction Budget Control" name="construction_budget_control">
                     <block title="Approval Thresholds" name="approval_thresholds_settings">
+                        <field name="construction_currency_id" invisible="1"/>
                         <setting string="General Manager Approval Threshold" help="Purchase Orders at or above this amount require General Manager approval">
                             <field name="construction_gm_threshold"/>
                         </setting>
