@@ -130,26 +130,14 @@ class ConstructionRfq(models.Model):
             ))
 
     def _on_approved(self):
-        PO = self.env["construction.po"].with_context(construction_workflow_write=True)
         for rfq in self:
-            if rfq.po_ids.filtered(lambda p: p.state != "cancelled"):
-                continue
-            offer = rfq.selected_offer_id
-            po = PO.create({
-                "rfq_id": rfq.id,
-                "offer_id": offer.id,
-                "vendor_id": offer.vendor_id.id,
-                "amount": offer.amount,
-                "description": rfq.title,
-                "requested_by": rfq.requested_by.id or self.env.uid,
-            })
-            rfq.message_post(body=_("Vendor selection approved. Purchase Order %s created.", po.name))
+            rfq.message_post(body=_("Vendor selection approved. Project Manager can now create the Purchase Order."))
             if rfq.requested_by:
-                po.activity_schedule(
+                rfq.activity_schedule(
                     "mail.mail_activity_data_todo",
                     user_id=rfq.requested_by.id,
-                    summary=_("Submit PO for approval"),
-                    note=_("PO %s was created from the approved offer. Review and submit it.", po.name),
+                    summary=_("Create Purchase Order"),
+                    note=_("Vendor selection on %s is approved. Click Create PO to issue the Purchase Order.", rfq.name),
                 )
 
     # ------------------------------------------------------------------
@@ -212,8 +200,45 @@ class ConstructionRfq(models.Model):
             raise UserError(_("A Purchase Order can only be created after the vendor selection is approved."))
         if self.po_ids.filtered(lambda p: p.state != "cancelled"):
             raise UserError(_("An active Purchase Order already exists for this RFQ."))
-        self._on_approved()
-        return self.action_view_pos()
+        offer = self.selected_offer_id
+        line_vals = []
+        if self.line_ids:
+            single = len(self.line_ids) == 1
+            for line in self.line_ids:
+                qty = line.quantity or 1.0
+                unit_price = (offer.amount / qty) if (single and offer) else 0.0
+                line_vals.append(Command.create({
+                    "sequence": line.sequence,
+                    "name": line.name,
+                    "quantity": qty,
+                    "uom": line.uom or "Unit",
+                    "unit_price": unit_price,
+                    "notes": line.notes,
+                }))
+        else:
+            line_vals.append(Command.create({
+                "name": self.title or (offer.vendor_id.name if offer else self.name),
+                "quantity": 1.0,
+                "uom": "Unit",
+                "unit_price": offer.amount if offer else 0.0,
+            }))
+        po = self.env["construction.po"].create({
+            "rfq_id": self.id,
+            "offer_id": offer.id if offer else False,
+            "vendor_id": offer.vendor_id.id if offer else False,
+            "amount": offer.amount if offer else 0.0,
+            "description": self.title,
+            "requested_by": self.env.uid,
+            "line_ids": line_vals,
+        })
+        self.message_post(body=_("Purchase Order %s created by %s.", po.name, self.env.user.name))
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Purchase Order"),
+            "res_model": "construction.po",
+            "view_mode": "form",
+            "res_id": po.id,
+        }
 
 
 class ConstructionRfqLine(models.Model):

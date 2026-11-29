@@ -30,7 +30,7 @@
                 <header>
                     <field name="can_approve" invisible="1"/>
                     <field name="has_active_po" invisible="1"/>
-                    <button name="action_send" string="Send to Vendors" type="object" class="btn-primary"
+                    <button name="action_send" string="Start Collecting Offers" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
                     <button name="action_submit" string="Submit Selected Offer for Approval" type="object" class="btn-primary"
                             invisible="state != 'sent' or not selected_offer_id"/>

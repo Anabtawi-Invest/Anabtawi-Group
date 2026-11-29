@@ -75,6 +75,9 @@ class ConstructionApprovalMixin(models.AbstractModel):
     def _get_reset_state(self):
         return "draft"
 
+    def _uses_multi_stage_thresholds(self):
+        return True
+
     def _get_protected_fields(self):
         """Fields that may only change through the workflow buttons."""
         return {
@@ -152,17 +155,21 @@ class ConstructionApprovalMixin(models.AbstractModel):
             if rec.state not in rec._get_submit_states():
                 raise UserError(_("%s cannot be submitted in its current status.", rec.display_name))
             rec._check_before_submit()
-            amount = rec._get_approval_amount()
-            company = rec.company_id or self.env.company
-            rec_currency = rec.currency_id or company.currency_id
-            if rec_currency and company.currency_id and rec_currency != company.currency_id:
-                amount_company = rec_currency._convert(
-                    amount, company.currency_id, company, fields.Date.context_today(rec)
-                )
+            if rec._uses_multi_stage_thresholds():
+                amount = rec._get_approval_amount()
+                company = rec.company_id or self.env.company
+                rec_currency = rec.currency_id or company.currency_id
+                if rec_currency and company.currency_id and rec_currency != company.currency_id:
+                    amount_company = rec_currency._convert(
+                        amount, company.currency_id, company, fields.Date.context_today(rec)
+                    )
+                else:
+                    amount_company = amount
+                chairman_required = amount_company >= company.construction_chairman_threshold
+                gm_required = chairman_required or amount_company >= company.construction_gm_threshold
             else:
-                amount_company = amount
-            chairman_required = amount_company >= company.construction_chairman_threshold
-            gm_required = chairman_required or amount_company >= company.construction_gm_threshold
+                chairman_required = False
+                gm_required = False
             rec._clear_approval_activities()
             rec._write_state({
                 "state": "accounting",

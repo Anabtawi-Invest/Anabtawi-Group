@@ -8,3 +8,4 @@ from . import construction_project
 from . import construction_budget_line
 from . import construction_rfq
 from . import construction_po
+from . import construction_payment_request

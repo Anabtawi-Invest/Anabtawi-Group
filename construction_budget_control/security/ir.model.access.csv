@@ -11,4 +11,7 @@ access_construction_rfq_user,construction.rfq.user,model_construction_rfq,group_
 access_construction_rfq_line_user,construction.rfq.line.user,model_construction_rfq_line,group_construction_user,1,1,1,1
 access_construction_rfq_offer_user,construction.rfq.offer.user,model_construction_rfq_offer,group_construction_user,1,1,1,1
 access_construction_po_user,construction.po.user,model_construction_po,group_construction_user,1,1,1,1
+access_construction_po_line_user,construction.po.line.user,model_construction_po_line,group_construction_user,1,1,1,1
+access_construction_po_invoice_user,construction.po.invoice.user,model_construction_po_invoice,group_construction_user,1,1,1,1
+access_construction_payment_request_user,construction.payment.request.user,model_construction_payment_request,group_construction_user,1,1,1,1
 access_construction_reject_wizard_user,construction.reject.wizard.user,model_construction_reject_wizard,group_construction_user,1,1,1,1

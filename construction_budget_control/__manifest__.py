@@ -42,6 +42,7 @@ Accounting -> General Manager (at/above GM threshold)
         "views/construction_project_views.xml",
         "views/construction_rfq_views.xml",
         "views/construction_po_views.xml",
+        "views/construction_payment_request_views.xml",
         "views/res_config_settings_views.xml",
         "views/construction_menus.xml",
         "report/construction_rfq_report.xml",

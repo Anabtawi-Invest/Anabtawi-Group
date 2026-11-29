@@ -4,7 +4,7 @@
         <field name="name">construction.po.list</field>
         <field name="model">construction.po</field>
         <field name="arch" type="xml">
-            <list create="0" decoration-muted="state == 'cancelled'" decoration-danger="state == 'rejected'">
+            <list decoration-muted="state in ('cancelled', 'closed')" decoration-danger="state == 'rejected'">
                 <field name="name"/>
                 <field name="date"/>
                 <field name="project_id"/>
@@ -13,8 +13,14 @@
                 <field name="description" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="amount" sum="Total"/>
-                <field name="state" widget="badge" decoration-success="state in ('approved', 'received', 'paid')"
-                       decoration-warning="state in ('accounting', 'gm', 'chairman')" decoration-danger="state == 'rejected'"/>
+                <field name="paid_amount" sum="Paid" optional="show"/>
+                <field name="remaining_to_pay" sum="Remaining" optional="show"/>
+                <field name="invoice_count" string="Invoices" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('approved', 'paid', 'closed')"
+                       decoration-info="state == 'partially_paid'"
+                       decoration-warning="state == 'accounting'"
+                       decoration-danger="state == 'rejected'"/>
             </list>
         </field>
     </record>
@@ -23,7 +29,7 @@
         <field name="name">construction.po.form</field>
         <field name="model">construction.po</field>
         <field name="arch" type="xml">
-            <form create="0">
+            <form>
                 <header>
                     <field name="can_approve" invisible="1"/>
                     <button name="action_submit" string="Submit PO for Approval" type="object" class="btn-primary"
@@ -32,20 +38,26 @@
                             invisible="not can_approve"/>
                     <button name="action_open_reject_wizard" string="Reject" type="object"
                             invisible="not can_approve"/>
-                    <button name="action_mark_received" string="Mark Received" type="object" class="btn-primary"
-                            invisible="state != 'approved'"/>
-                    <button name="action_mark_paid" string="Mark Paid" type="object"
-                            invisible="state not in ('approved', 'received')"
-                            groups="construction_budget_control.group_construction_accounting"/>
+                    <button name="action_mark_received" string="Mark Received" type="object"
+                            invisible="state not in ('approved', 'partially_paid', 'paid') or received_date"/>
+                    <button name="action_close" string="Close PO" type="object" class="btn-primary"
+                            invisible="state not in ('approved', 'partially_paid', 'received', 'paid')"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state not in ('rejected', 'cancelled')"/>
                     <button name="action_cancel" string="Cancel PO" type="object"
-                            invisible="state in ('cancelled', 'paid')"
+                            invisible="state in ('cancelled', 'paid', 'closed')"
                             confirm="Cancel this Purchase Order? Its amount will be released back to the budget."/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,accounting,gm,chairman,approved,received,paid"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,accounting,approved,partially_paid,paid,closed"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="Paid" bg_color="text-bg-success" invisible="state != 'paid'"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_payment_requests" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="state in ('draft', 'accounting', 'rejected', 'cancelled')">
+                            <field name="payment_request_count" widget="statinfo" string="Payments"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Closed" bg_color="text-bg-success" invisible="state != 'closed'"/>
+                    <widget name="web_ribbon" title="Paid" bg_color="text-bg-info" invisible="state != 'paid'"/>
                     <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected'"/>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
@@ -53,31 +65,87 @@
                     </div>
                     <group>
                         <group>
+                            <field name="rfq_id" readonly="state not in ('draft', 'rejected')" options="{'no_create': True}"/>
+                            <field name="offer_id"/>
                             <field name="vendor_id" readonly="state not in ('draft', 'rejected')" options="{'no_create': True}"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="amount" class="fw-bold" readonly="state not in ('draft', 'rejected')"/>
                             <field name="offer_amount" invisible="amount == offer_amount"/>
                             <field name="budget_available"/>
-                            <field name="date" readonly="state not in ('draft', 'rejected')"/>
                         </group>
                         <group>
                             <field name="project_id"/>
+                            <field name="project_company_id"/>
                             <field name="budget_line_id"/>
-                            <field name="rfq_id"/>
-                            <field name="offer_id"/>
+                            <field name="date" readonly="state not in ('draft', 'rejected')"/>
                             <field name="quote_file" filename="quote_filename"/>
                             <field name="quote_filename" invisible="1"/>
                             <field name="requested_by" widget="many2one_avatar_user" readonly="state not in ('draft', 'rejected')"/>
                         </group>
                     </group>
+                    <group class="mt-2" invisible="state in ('draft', 'accounting', 'rejected', 'cancelled')">
+                        <group string="Payment Summary">
+                            <field name="requested_amount"/>
+                            <field name="paid_amount" class="fw-bold"/>
+                            <field name="remaining_to_pay" class="fw-bold"/>
+                        </group>
+                    </group>
                     <notebook>
-                        <page string="Items" name="items">
-                            <field name="rfq_line_ids" readonly="1">
-                                <list>
+                        <page string="PO Items" name="items">
+                            <field name="line_ids" readonly="state not in ('draft', 'rejected')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="po_state" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
                                     <field name="name"/>
                                     <field name="quantity"/>
                                     <field name="uom"/>
-                                    <field name="notes"/>
+                                    <field name="unit_price"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="requested_amount" optional="show"/>
+                                    <field name="paid_amount" optional="show"/>
+                                    <field name="remaining_amount" optional="show"/>
+                                    <field name="available_to_request" column_invisible="1"/>
+                                    <field name="notes" optional="hide"/>
+                                    <button name="action_request_payment" type="object" string="Request Payment"
+                                            icon="fa-money" class="btn-link"
+                                            invisible="po_state not in ('approved', 'partially_paid') or available_to_request &lt;= 0"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Payment Requests" name="payment_requests"
+                              invisible="state in ('draft', 'accounting', 'rejected', 'cancelled')">
+                            <field name="payment_request_ids" context="{'default_po_id': id}">
+                                <list create="1" delete="0">
+                                    <field name="name"/>
+                                    <field name="request_date"/>
+                                    <field name="po_line_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="paid_date" optional="show"/>
+                                    <field name="payment_reference" optional="show"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'paid'"
+                                           decoration-info="state == 'approved'"
+                                           decoration-warning="state == 'accounting'"
+                                           decoration-danger="state == 'rejected'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Vendor Invoices" name="invoices"
+                              invisible="state in ('draft', 'accounting', 'rejected', 'cancelled')">
+                            <div class="alert alert-info mb-2" role="alert" invisible="state == 'closed'">
+                                Attach vendor invoice(s) received after payment. At least one invoice is required to close this PO.
+                            </div>
+                            <field name="invoice_ids" readonly="state == 'closed'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="invoice_file" filename="invoice_filename" widget="binary"/>
+                                    <field name="invoice_filename" column_invisible="1"/>
+                                    <field name="notes" optional="show"/>
                                 </list>
                             </field>
                         </page>
@@ -93,16 +161,10 @@
                                 <group string="Submission">
                                     <field name="submitted_by"/>
                                     <field name="submitted_date"/>
-                                    <field name="gm_required"/>
-                                    <field name="chairman_required"/>
                                 </group>
-                                <group string="Approvals">
+                                <group string="Accounting Approval">
                                     <field name="accounting_user_id"/>
                                     <field name="accounting_date"/>
-                                    <field name="gm_user_id" invisible="not gm_required"/>
-                                    <field name="gm_date" invisible="not gm_required"/>
-                                    <field name="chairman_user_id" invisible="not chairman_required"/>
-                                    <field name="chairman_date" invisible="not chairman_required"/>
                                 </group>
                                 <group string="Rejection" invisible="not rejected_by">
                                     <field name="rejected_by"/>
@@ -111,17 +173,18 @@
                                 </group>
                             </group>
                         </page>
-                        <page string="Receipt &amp; Payment" name="receipt_payment"
-                              invisible="state not in ('received', 'paid')">
+                        <page string="Receipt &amp; Closing" name="receipt_closing"
+                              invisible="not received_date and not paid_date and not closed_date">
                             <group>
                                 <group string="Received">
                                     <field name="received_date"/>
                                     <field name="received_by"/>
                                 </group>
-                                <group string="Paid">
+                                <group string="Paid &amp; Closed">
                                     <field name="paid_date"/>
                                     <field name="paid_by"/>
-                                    <field name="payment_reference" readonly="state == 'paid'"/>
+                                    <field name="closed_date"/>
+                                    <field name="closed_by"/>
                                 </group>
                             </group>
                         </page>
@@ -144,10 +207,13 @@
                 <filter name="my_pos" string="My POs" domain="[('requested_by', '=', uid)]"/>
                 <separator/>
                 <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
-                <filter name="to_approve" string="Waiting Approval" domain="[('state', 'in', ('accounting', 'gm', 'chairman'))]"/>
+                <filter name="to_approve" string="Pending Accounting" domain="[('state', '=', 'accounting')]"/>
                 <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
-                <filter name="received" string="Received" domain="[('state', '=', 'received')]"/>
+                <filter name="partially_paid" string="Partially Paid" domain="[('state', '=', 'partially_paid')]"/>
                 <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <filter name="missing_invoice" string="Missing Invoice"
+                        domain="[('state', 'in', ('partially_paid', 'paid')), ('invoice_ids', '=', False)]"/>
                 <group>
                     <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
                     <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
@@ -161,10 +227,9 @@
         <field name="name">Purchase Orders</field>
         <field name="res_model">construction.po</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{'create': False}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No Purchase Orders yet</p>
-            <p>POs are created automatically when a vendor selection on an RFQ is approved.</p>
+            <p class="o_view_nocontent_smiling_face">Create a Purchase Order</p>
+            <p>Select an approved RFQ, break down item prices, and submit to Accounting for approval.</p>
         </field>
     </record>
 
@@ -172,7 +237,15 @@
         <field name="name">POs to Approve</field>
         <field name="res_model">construction.po</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('state', 'in', ('accounting', 'gm', 'chairman'))]</field>
+        <field name="domain">[('state', '=', 'accounting')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="action_construction_po_missing_invoices" model="ir.actions.act_window">
+        <field name="name">POs Missing Invoices</field>
+        <field name="res_model">construction.po</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('partially_paid', 'paid')), ('invoice_ids', '=', False)]</field>
         <field name="context">{'create': False}</field>
     </record>
 </odoo>

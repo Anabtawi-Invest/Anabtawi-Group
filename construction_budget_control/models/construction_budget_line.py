@@ -2,7 +2,7 @@ from odoo import api, fields, models
 
 from .construction_approval_mixin import PENDING_STATES
 
-COMMITTED_PO_STATES = ("approved", "received", "paid")
+COMMITTED_PO_STATES = ("approved", "partially_paid", "received", "paid", "closed")
 
 
 class ConstructionBudgetLine(models.Model):

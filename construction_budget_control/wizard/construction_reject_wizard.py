@@ -1,7 +1,7 @@
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
-ALLOWED_MODELS = ("construction.project", "construction.rfq", "construction.po")
+ALLOWED_MODELS = ("construction.project", "construction.rfq", "construction.po", "construction.payment.request")
 
 
 class ConstructionRejectWizard(models.TransientModel):

@@ -84,6 +84,7 @@
                         <group string="Budget Summary">
                             <field name="total_budget" class="fw-bold"/>
                             <field name="committed_amount"/>
+                            <field name="paid_amount"/>
                             <field name="pending_amount"/>
                             <field name="remaining_amount" class="fw-bold"/>
                             <field name="used_pct" widget="progressbar"/>

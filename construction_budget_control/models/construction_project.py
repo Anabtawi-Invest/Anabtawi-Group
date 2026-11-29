@@ -41,6 +41,7 @@ class ConstructionProject(models.Model):
     committed_amount = fields.Monetary(string="Committed", compute="_compute_usage")
     pending_amount = fields.Monetary(string="Pending", compute="_compute_usage")
     remaining_amount = fields.Monetary(string="Remaining", compute="_compute_usage")
+    paid_amount = fields.Monetary(string="Paid", compute="_compute_usage")
     used_pct = fields.Float(string="% Used", compute="_compute_usage")
 
     rfq_ids = fields.One2many("construction.rfq", "project_id", string="RFQs")
@@ -53,13 +54,17 @@ class ConstructionProject(models.Model):
         for project in self:
             project.total_budget = sum(project.budget_line_ids.mapped("planned_amount"))
 
-    @api.depends("budget_line_ids.committed_amount", "budget_line_ids.pending_amount", "total_budget")
+    @api.depends("budget_line_ids.committed_amount", "budget_line_ids.pending_amount", "total_budget",
+                 "po_ids.paid_amount", "po_ids.state")
     def _compute_usage(self):
         for project in self:
             lines = project.budget_line_ids
             project.committed_amount = sum(lines.mapped("committed_amount"))
             project.pending_amount = sum(lines.mapped("pending_amount"))
             project.remaining_amount = project.total_budget - project.committed_amount - project.pending_amount
+            project.paid_amount = sum(
+                project.po_ids.filtered(lambda p: p.state not in ("draft", "rejected", "cancelled")).mapped("paid_amount")
+            )
             used = project.committed_amount + project.pending_amount
             project.used_pct = used / project.total_budget * 100 if project.total_budget else 0.0
 
@@ -180,7 +185,10 @@ class ConstructionProject(models.Model):
         except ImportError as e:
             raise UserError(_("The Python library 'xlsxwriter' is required for Excel export.")) from e
 
-        state_labels = dict(APPROVAL_STATES + [("received", "Received"), ("paid", "Paid"), ("closed", "Closed")])
+        state_labels = dict(APPROVAL_STATES + [
+            ("partially_paid", "Partially Paid"), ("received", "Received"),
+            ("paid", "Paid"), ("closed", "Closed"),
+        ])
         output = io.BytesIO()
         wb = xlsxwriter.Workbook(output, {"in_memory": True})
         title = wb.add_format({"bold": True, "font_size": 14})
@@ -219,8 +227,8 @@ class ConstructionProject(models.Model):
         ws.write_number(row, 5, self.used_pct, pct)
 
         ws2 = wb.add_worksheet("Purchase Orders")
-        ws2.set_column(0, 6, 18)
-        po_headers = [_("PO"), _("Category"), _("Vendor"), _("RFQ"), _("Amount"), _("Status"), _("Date")]
+        ws2.set_column(0, 8, 18)
+        po_headers = [_("PO"), _("Category"), _("Vendor"), _("RFQ"), _("Amount"), _("Paid"), _("Remaining"), _("Invoices"), _("Status"), _("Date")]
         for col, h in enumerate(po_headers):
             ws2.write(0, col, h, head)
         r = 1
@@ -230,11 +238,35 @@ class ConstructionProject(models.Model):
             ws2.write(r, 2, po.vendor_id.name or "", cell)
             ws2.write(r, 3, po.rfq_id.name or "", cell)
             ws2.write_number(r, 4, po.amount, money)
-            ws2.write(r, 5, state_labels.get(po.state, po.state), cell)
-            ws2.write(r, 6, fields.Date.to_string(po.date) if po.date else "", cell)
+            ws2.write_number(r, 5, po.paid_amount, money)
+            ws2.write_number(r, 6, po.remaining_to_pay, money)
+            ws2.write_number(r, 7, po.invoice_count, cell)
+            ws2.write(r, 8, state_labels.get(po.state, po.state), cell)
+            ws2.write(r, 9, fields.Date.to_string(po.date) if po.date else "", cell)
             r += 1
+        live_pos = self.po_ids.filtered(lambda p: p.state != "cancelled")
         ws2.write(r + 1, 3, _("Total"), bold)
-        ws2.write_number(r + 1, 4, sum(self.po_ids.filtered(lambda p: p.state != "cancelled").mapped("amount")), money_bold)
+        ws2.write_number(r + 1, 4, sum(live_pos.mapped("amount")), money_bold)
+        ws2.write_number(r + 1, 5, sum(live_pos.mapped("paid_amount")), money_bold)
+        ws2.write_number(r + 1, 6, sum(live_pos.mapped("remaining_to_pay")), money_bold)
+
+        ws3 = wb.add_worksheet("Payment Requests")
+        ws3.set_column(0, 7, 18)
+        pay_headers = [_("Request"), _("PO"), _("Item"), _("Vendor"), _("Amount"), _("Status"), _("Paid Date"), _("Reference")]
+        for col, h in enumerate(pay_headers):
+            ws3.write(0, col, h, head)
+        pr = 1
+        pay_reqs = self.env["construction.payment.request"].search([("project_id", "=", self.id)], order="id asc")
+        for req in pay_reqs:
+            ws3.write(pr, 0, req.name, cell)
+            ws3.write(pr, 1, req.po_id.name or "", cell)
+            ws3.write(pr, 2, req.po_line_id.name or "", cell)
+            ws3.write(pr, 3, req.vendor_id.name or "", cell)
+            ws3.write_number(pr, 4, req.amount, money)
+            ws3.write(pr, 5, state_labels.get(req.state, req.state), cell)
+            ws3.write(pr, 6, fields.Date.to_string(req.paid_date) if req.paid_date else "", cell)
+            ws3.write(pr, 7, req.payment_reference or "", cell)
+            pr += 1
         wb.close()
 
         filename = "%s_budget.xlsx" % (self.code or self.name).replace("/", "-")

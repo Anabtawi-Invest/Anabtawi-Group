@@ -18,10 +18,17 @@
               action="action_construction_rfq_to_approve" sequence="20"/>
     <menuitem id="menu_construction_approve_pos" name="Purchase Orders" parent="menu_construction_approvals"
               action="action_construction_po_to_approve" sequence="30"/>
+    <menuitem id="menu_construction_approve_payments" name="Payment Requests" parent="menu_construction_approvals"
+              action="action_construction_payment_request_to_approve" sequence="40"
+              groups="group_construction_accounting"/>
 
     <menuitem id="menu_construction_reporting" name="Reporting" parent="menu_construction_root" sequence="50"/>
     <menuitem id="menu_construction_budget_overview" name="Budget Overview" parent="menu_construction_reporting"
               action="action_construction_budget_line" sequence="10"/>
+    <menuitem id="menu_construction_payment_report" name="Payment Requests" parent="menu_construction_reporting"
+              action="action_construction_payment_request" sequence="20"/>
+    <menuitem id="menu_construction_po_missing_invoices" name="POs Missing Invoices" parent="menu_construction_reporting"
+              action="action_construction_po_missing_invoices" sequence="30"/>
 
     <menuitem id="menu_construction_config" name="Configuration" parent="menu_construction_root" sequence="90"/>
     <menuitem id="menu_construction_vendors" name="Vendors" parent="menu_construction_config"
