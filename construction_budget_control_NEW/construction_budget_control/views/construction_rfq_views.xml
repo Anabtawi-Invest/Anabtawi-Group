@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_construction_rfq_list" model="ir.ui.view">
+        <field name="name">construction.rfq.list</field>
+        <field name="model">construction.rfq</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancelled'" decoration-danger="state == 'rejected'">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="project_id"/>
+                <field name="budget_line_id" string="Category"/>
+                <field name="deadline" optional="show"/>
+                <field name="offer_count" string="Offers"/>
+                <field name="selected_vendor_id" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="selected_amount" sum="Total"/>
+                <field name="requested_by" optional="hide" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state in ('accounting', 'gm', 'chairman')"
+                       decoration-info="state == 'sent'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_construction_rfq_form" model="ir.ui.view">
+        <field name="name">construction.rfq.form</field>
+        <field name="model">construction.rfq</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="can_approve" invisible="1"/>
+                    <button name="action_send" string="Send to Vendors" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_submit" string="Submit Selected Offer for Approval" type="object" class="btn-primary"
+                            invisible="state != 'sent' or not selected_offer_id"/>
+                    <button name="action_approve" string="Approve Vendor" type="object" class="btn-primary"
+                            invisible="not can_approve"/>
+                    <button name="action_open_reject_wizard" string="Reject" type="object"
+                            invisible="not can_approve"/>
+                    <button name="action_back_to_draft" string="Back to Draft" type="object"
+                            invisible="state != 'sent'"/>
+                    <button name="action_reset_to_draft" string="Back to Offers" type="object"
+                            invisible="state != 'rejected'"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state != 'cancelled'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancelled', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,accounting,gm,chairman,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_offers" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <field name="offer_count" widget="statinfo" string="Offers"/>
+                        </button>
+                        <button name="action_view_pos" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="po_count == 0">
+                            <field name="po_count" widget="statinfo" string="PO"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected'"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="name" readonly="1"/></div>
+                        <h1><field name="title" placeholder="e.g. Office furniture supply" readonly="state not in ('draft', 'sent')"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id" options="{'no_create': True}" readonly="state not in ('draft', 'sent')"/>
+                            <field name="budget_line_id" options="{'no_create': True}" readonly="state not in ('draft', 'sent')"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="budget_available" invisible="not budget_line_id"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="deadline" readonly="state not in ('draft', 'sent')"/>
+                            <field name="requested_by" widget="many2one_avatar_user" readonly="state != 'draft'"/>
+                            <field name="vendor_ids" widget="many2many_tags" readonly="state not in ('draft', 'sent')"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Items" name="items">
+                            <field name="line_ids" readonly="state not in ('draft', 'sent')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="quantity"/>
+                                    <field name="uom"/>
+                                    <field name="notes" optional="show"/>
+                                </list>
+                            </field>
+                            <field name="description" placeholder="Scope of work / requirements..."
+                                   readonly="state not in ('draft', 'sent')"/>
+                        </page>
+                        <page string="Offers" name="offers" invisible="state == 'draft'">
+                            <div class="alert alert-info mb-2" role="alert" invisible="state != 'sent'">
+                                Add each vendor's offer, then press <b>Select</b> on the winning one and submit it for approval.
+                            </div>
+                            <field name="offer_ids" readonly="state not in ('draft', 'sent')"
+                                   context="{'default_rfq_id': id}">
+                                <list editable="bottom" decoration-success="is_selected" decoration-bf="is_selected">
+                                    <field name="rfq_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="vendor_id" options="{'no_create': True}"/>
+                                    <field name="amount"/>
+                                    <field name="offer_date" optional="hide"/>
+                                    <field name="validity_date" optional="show"/>
+                                    <field name="delivery_time" optional="show"/>
+                                    <field name="payment_terms" optional="hide"/>
+                                    <field name="quote_file" filename="quote_filename" widget="binary"/>
+                                    <field name="quote_filename" column_invisible="1"/>
+                                    <field name="notes" optional="hide"/>
+                                    <field name="is_selected" widget="boolean" string="Selected" readonly="1"/>
+                                    <field name="rfq_state" column_invisible="1"/>
+                                    <button name="action_select" type="object" string="Select" icon="fa-check"
+                                            class="btn-link" invisible="rfq_state != 'sent' or is_selected or not id"/>
+                                </list>
+                            </field>
+                            <group invisible="not selected_offer_id">
+                                <group string="Selected Offer">
+                                    <field name="selected_offer_id" readonly="1"/>
+                                    <field name="selected_vendor_id"/>
+                                    <field name="selected_amount" class="fw-bold"/>
+                                </group>
+                                <group string="Justification">
+                                    <field name="selection_reason" nolabel="1" colspan="2"
+                                           placeholder="Why this vendor? (price, quality, delivery...)"
+                                           readonly="state not in ('draft', 'sent')"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Approvals" name="approvals" invisible="state in ('draft', 'sent') and not rejected_by">
+                            <group>
+                                <group string="Submission">
+                                    <field name="submitted_by"/>
+                                    <field name="submitted_date"/>
+                                    <field name="gm_required"/>
+                                    <field name="chairman_required"/>
+                                </group>
+                                <group string="Approvals">
+                                    <field name="accounting_user_id"/>
+                                    <field name="accounting_date"/>
+                                    <field name="gm_user_id" invisible="not gm_required"/>
+                                    <field name="gm_date" invisible="not gm_required"/>
+                                    <field name="chairman_user_id" invisible="not chairman_required"/>
+                                    <field name="chairman_date" invisible="not chairman_required"/>
+                                </group>
+                                <group string="Rejection" invisible="not rejected_by">
+                                    <field name="rejected_by"/>
+                                    <field name="rejected_date"/>
+                                    <field name="reject_reason"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_construction_rfq_search" model="ir.ui.view">
+        <field name="name">construction.rfq.search</field>
+        <field name="model">construction.rfq</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="budget_line_id"/>
+                <field name="vendor_ids"/>
+                <filter name="my_rfqs" string="My RFQs" domain="[('requested_by', '=', uid)]"/>
+                <separator/>
+                <filter name="collecting" string="Collecting Offers" domain="[('state', '=', 'sent')]"/>
+                <filter name="to_approve" string="Waiting Approval" domain="[('state', 'in', ('accounting', 'gm', 'chairman'))]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_rfq" model="ir.actions.act_window">
+        <field name="name">RFQs</field>
+        <field name="res_model">construction.rfq</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create an RFQ</p>
+            <p>Pick an approved project and budget category, invite vendors and record their offers.</p>
+        </field>
+    </record>
+
+    <record id="action_construction_rfq_to_approve" model="ir.actions.act_window">
+        <field name="name">Vendor Selections to Approve</field>
+        <field name="res_model">construction.rfq</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('accounting', 'gm', 'chairman'))]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <!-- Offers -->
+    <record id="view_construction_rfq_offer_list" model="ir.ui.view">
+        <field name="name">construction.rfq.offer.list</field>
+        <field name="model">construction.rfq.offer</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-success="is_selected">
+                <field name="rfq_id"/>
+                <field name="project_id"/>
+                <field name="vendor_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount"/>
+                <field name="validity_date"/>
+                <field name="delivery_time" optional="show"/>
+                <field name="is_selected"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_construction_rfq_offer_form" model="ir.ui.view">
+        <field name="name">construction.rfq.offer.form</field>
+        <field name="model">construction.rfq.offer</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="rfq_state" invisible="1"/>
+                    <field name="is_selected" invisible="1"/>
+                    <button name="action_select" string="Select This Offer" type="object" class="btn-primary"
+                            invisible="rfq_state != 'sent' or is_selected or not id"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Selected" bg_color="text-bg-success" invisible="not is_selected"/>
+                    <group>
+                        <group>
+                            <field name="rfq_id" readonly="id"/>
+                            <field name="vendor_id" options="{'no_create': True}" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount" readonly="rfq_state not in ('draft', 'sent')"/>
+                        </group>
+                        <group>
+                            <field name="offer_date" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="validity_date" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="delivery_time" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="payment_terms" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="quote_file" filename="quote_filename" readonly="rfq_state not in ('draft', 'sent')"/>
+                            <field name="quote_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Notes..." readonly="rfq_state not in ('draft', 'sent')"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+</odoo>
