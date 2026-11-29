@@ -46,16 +46,18 @@ class ConstructionRfq(models.Model):
                                        help="Remaining amount on the budget line, not counting this RFQ.")
     po_ids = fields.One2many("construction.po", "rfq_id", string="Purchase Orders")
     po_count = fields.Integer(compute="_compute_po_count")
+    has_active_po = fields.Boolean(compute="_compute_po_count")
 
     @api.depends("offer_ids")
     def _compute_offer_count(self):
         for rfq in self:
             rfq.offer_count = len(rfq.offer_ids)
 
-    @api.depends("po_ids")
+    @api.depends("po_ids", "po_ids.state")
     def _compute_po_count(self):
         for rfq in self:
             rfq.po_count = len(rfq.po_ids)
+            rfq.has_active_po = bool(rfq.po_ids.filtered(lambda p: p.state != "cancelled"))
 
     @api.depends("budget_line_id", "state", "selected_amount")
     def _compute_budget_available(self):
@@ -199,6 +201,18 @@ class ConstructionRfq(models.Model):
         else:
             action.update(view_mode="list,form", domain=[("rfq_id", "=", self.id)])
         return action
+
+    def action_print_rfq(self):
+        return self.env.ref("construction_budget_control.action_report_construction_rfq").report_action(self)
+
+    def action_create_po(self):
+        self.ensure_one()
+        if self.state != "approved":
+            raise UserError(_("A Purchase Order can only be created after the vendor selection is approved."))
+        if self.po_ids.filtered(lambda p: p.state != "cancelled"):
+            raise UserError(_("An active Purchase Order already exists for this RFQ."))
+        self._on_approved()
+        return self.action_view_pos()
 
 
 class ConstructionRfqLine(models.Model):

@@ -1,6 +1,6 @@
 {
     "name": "Construction Project Control",
-    "version": "19.0.2.1.0",
+    "version": "19.0.2.0.0",
     "category": "Construction",
     "summary": "Simple project budget, RFQ, vendor offer and PO control with approvals",
     "description": """
@@ -43,6 +43,7 @@ Accounting -> General Manager (at/above GM threshold)
         "views/construction_po_views.xml",
         "views/res_config_settings_views.xml",
         "views/construction_menus.xml",
+        "report/construction_rfq_report.xml",
     ],
     "installable": True,
     "application": True,

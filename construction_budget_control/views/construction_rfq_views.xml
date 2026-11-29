@@ -29,14 +29,19 @@
             <form>
                 <header>
                     <field name="can_approve" invisible="1"/>
+                    <field name="has_active_po" invisible="1"/>
                     <button name="action_send" string="Send to Vendors" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
                     <button name="action_submit" string="Submit Selected Offer for Approval" type="object" class="btn-primary"
                             invisible="state != 'sent' or not selected_offer_id"/>
                     <button name="action_approve" string="Approve Vendor" type="object" class="btn-primary"
                             invisible="not can_approve"/>
+                    <button name="action_create_po" string="Create PO" type="object" class="btn-primary"
+                            invisible="state != 'approved' or has_active_po"/>
                     <button name="action_open_reject_wizard" string="Reject" type="object"
                             invisible="not can_approve"/>
+                    <button name="action_print_rfq" string="Print RFQ" type="object" icon="fa-print"
+                            invisible="not id"/>
                     <button name="action_back_to_draft" string="Back to Draft" type="object"
                             invisible="state != 'sent'"/>
                     <button name="action_reset_to_draft" string="Back to Offers" type="object"
