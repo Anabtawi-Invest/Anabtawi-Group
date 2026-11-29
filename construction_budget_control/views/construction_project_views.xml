@@ -1,18 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="view_construction_project_list" model="ir.ui.view">
         <field name="name">construction.project.list</field>
         <field name="model">construction.project</field>
         <field name="arch" type="xml">
-            <list string="Construction Projects">
-                <field name="name"/>
+            <list decoration-muted="state in ('cancelled', 'closed')" decoration-info="state in ('accounting', 'gm', 'chairman')"
+                  decoration-danger="state == 'rejected'">
                 <field name="code"/>
-                <field name="project_manager_id"/>
-                <field name="total_budget" sum="Total Budget"/>
-                <field name="materials_total_cost" sum="Approved Materials Cost"/>
-                <field name="approved_amount" sum="Approved POs"/>
-                <field name="pending_amount" sum="Pending POs"/>
-                <field name="remaining_budget" sum="Remaining Budget"/>
-                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-muted="state == 'closed'"/>
+                <field name="name"/>
+                <field name="client_name" optional="show"/>
+                <field name="project_manager_id" optional="show" widget="many2one_avatar_user"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="total_budget" sum="Total"/>
+                <field name="committed_amount"/>
+                <field name="pending_amount" optional="show"/>
+                <field name="remaining_amount"/>
+                <field name="used_pct" widget="progressbar" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state in ('accounting', 'gm', 'chairman')" decoration-danger="state == 'rejected'"/>
             </list>
         </field>
     </record>
@@ -21,123 +26,108 @@
         <field name="name">construction.project.form</field>
         <field name="model">construction.project</field>
         <field name="arch" type="xml">
-            <form string="Construction Project">
+            <form>
                 <header>
-                    <button name="action_submit_draft_materials" type="object" string="Submit Draft Materials" class="btn-secondary"/>
-                    <button name="action_accounting_approve_materials" type="object" string="Approve Materials (Accounting)" class="btn-primary" groups="construction_budget_control.group_construction_accounting_approver"/>
-                    <button name="action_ceo_approve_materials" type="object" string="Approve Materials (CEO)" class="btn-primary" groups="construction_budget_control.group_construction_gm_approver"/>
-                    <button name="action_chairman_approve_materials" type="object" string="Approve Materials (Chairman)" class="btn-primary" groups="construction_budget_control.group_construction_chairman_approver"/>
-                    <field name="state" widget="statusbar" statusbar_visible="planning,active,closed"/>
+                    <field name="can_approve" invisible="1"/>
+                    <button name="action_submit" string="Submit Budget for Approval" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary"
+                            invisible="not can_approve"/>
+                    <button name="action_open_reject_wizard" string="Reject" type="object"
+                            invisible="not can_approve"/>
+                    <button name="action_revise_budget" string="Revise Budget" type="object"
+                            invisible="state != 'approved'" groups="construction_budget_control.group_construction_manager"
+                            confirm="The budget will go back to Draft and must be approved again. New RFQs are blocked meanwhile. Continue?"/>
+                    <button name="action_close" string="Close Project" type="object"
+                            invisible="state != 'approved'" groups="construction_budget_control.group_construction_manager"/>
+                    <button name="action_reopen" string="Reopen" type="object"
+                            invisible="state != 'closed'" groups="construction_budget_control.group_construction_manager"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ('rejected', 'cancelled')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state not in ('draft', 'rejected')"/>
+                    <button name="action_export_budget_xlsx" string="Export Excel" type="object" icon="fa-file-excel-o"
+                            invisible="not id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,accounting,gm,chairman,approved"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_pos" type="object" class="oe_stat_button" icon="fa-file-text-o">
-                            <field name="po_count" widget="statinfo" string="Purchase Orders"/>
+                        <button name="action_view_rfqs" type="object" class="oe_stat_button" icon="fa-envelope-o">
+                            <field name="rfq_count" widget="statinfo" string="RFQs"/>
                         </button>
-                        <button name="action_view_receipts" type="object" class="oe_stat_button" icon="fa-truck">
-                            <field name="receipt_count" widget="statinfo" string="Receipts"/>
-                        </button>
-                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o">
-                            <field name="construction_invoice_count" widget="statinfo" string="Vendor Bills"/>
+                        <button name="action_view_pos" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="po_count" widget="statinfo" string="POs"/>
                         </button>
                     </div>
-                    <widget name="web_ribbon" title="On Hold" bg_color="text-bg-warning" invisible="state != 'on_hold'"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected'"/>
+                    <widget name="web_ribbon" title="Closed" bg_color="text-bg-secondary" invisible="state != 'closed'"/>
                     <div class="oe_title">
-                        <label for="name"/>
-                        <h1><field name="name" placeholder="e.g. Marina Tower Phase 2"/></h1>
+                        <div class="text-muted"><field name="code" readonly="1"/></div>
+                        <h1><field name="name" placeholder="Project name" readonly="state not in ('draft', 'rejected')"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="code"/>
-                            <field name="partner_id"/>
-                            <field name="project_manager_id"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="client_name"/>
+                            <field name="location"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
-                        <group>
-                            <field name="date_start"/>
-                            <field name="date_end"/>
-                            <field name="site_address"/>
-                        </group>
                     </group>
-                    <group string="Budget Summary">
-                        <group>
-                            <field name="total_budget"/>
-                            <field name="materials_total_cost"/>
-                            <field name="approved_amount"/>
-                        </group>
-                        <group>
+                    <group class="mt-2">
+                        <group string="Budget Summary">
+                            <field name="total_budget" class="fw-bold"/>
+                            <field name="committed_amount"/>
                             <field name="pending_amount"/>
-                            <field name="remaining_budget"/>
+                            <field name="remaining_amount" class="fw-bold"/>
+                            <field name="used_pct" widget="progressbar"/>
                         </group>
                     </group>
                     <notebook>
-                        <page string="Project Budget Materials">
-                            <div class="mb-2">
-                                <span class="text-muted">
-                                    Project Handlers can add material items. Approvals are required from <strong>Accounting Manager</strong>, <strong>CEO</strong>, and <strong>Chairman</strong> before items can be purchased in POs.
-                                </span>
-                            </div>
-                            <field name="material_ids">
-                                <list editable="bottom" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'" decoration-warning="state in ('accounting_review', 'ceo_review', 'chairman_review')">
-                                    <field name="name"/>
-                                    <field name="uom"/>
-                                    <field name="quantity" sum="Total Qty"/>
-                                    <field name="unit_cost"/>
-                                    <field name="total_cost" sum="Total Budgeted Cost"/>
-                                    <field name="qty_purchased" readonly="1" string="Purchased Qty"/>
-                                    <field name="qty_remaining" readonly="1" string="Remaining Qty"/>
-                                    <field name="qty_received" readonly="1" string="Received Qty"/>
-                                    <field name="qty_invoiced" readonly="1" string="Invoiced Qty"/>
-                                    <field name="state" widget="badge"/>
-                                    <button name="action_submit" type="object" string="Submit" icon="fa-paper-plane" invisible="state != 'draft'"/>
-                                    <button name="action_accounting_approve" type="object" string="Approve (Acct)" icon="fa-check-circle" invisible="state != 'accounting_review'" groups="construction_budget_control.group_construction_accounting_approver"/>
-                                    <button name="action_ceo_approve" type="object" string="Approve (CEO)" icon="fa-check-circle" invisible="state != 'ceo_review'" groups="construction_budget_control.group_construction_gm_approver"/>
-                                    <button name="action_chairman_approve" type="object" string="Approve (Chairman)" icon="fa-check-circle" invisible="state != 'chairman_review'" groups="construction_budget_control.group_construction_chairman_approver"/>
-                                    <button name="action_reject" type="object" string="Reject" icon="fa-times-circle" invisible="state not in ('accounting_review', 'ceo_review', 'chairman_review')"/>
-                                    <button name="action_reset_to_draft" type="object" string="Reset" icon="fa-undo" invisible="state != 'rejected'"/>
+                        <page string="Budget" name="budget">
+                            <field name="budget_line_ids" readonly="state not in ('draft', 'rejected')">
+                                <list editable="bottom" decoration-danger="remaining_amount &lt; 0">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category_id" options="{'no_create': True}"/>
+                                    <field name="name" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="planned_amount" sum="Total"/>
+                                    <field name="committed_amount" sum="Total"/>
+                                    <field name="pending_amount" sum="Total"/>
+                                    <field name="remaining_amount" sum="Total"/>
+                                    <field name="used_pct" widget="progressbar"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="Purchase Orders">
-                            <button name="action_export_all_bom_excel" type="object" string="Export All BOM to Excel" class="btn-secondary mb-2" icon="fa-file-excel-o"/>
-                            <field name="po_ids">
-                                <list>
-                                    <field name="name"/>
-                                    <field name="vendor_id"/>
-                                    <field name="po_number"/>
-                                    <field name="amount" sum="Total"/>
-                                    <field name="delivery_status" widget="badge"/>
-                                    <field name="invoice_status" widget="badge"/>
-                                    <field name="state" widget="badge"/>
-                                </list>
-                            </field>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="Scope, notes..."/>
                         </page>
-                        <page string="Item Receipts (Inventory)">
-                            <field name="receipt_ids" readonly="1">
-                                <list>
-                                    <field name="name"/>
-                                    <field name="po_id"/>
-                                    <field name="vendor_id"/>
-                                    <field name="date"/>
-                                    <field name="reference"/>
-                                    <field name="state" widget="badge"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Vendor Bills (Invoices)">
-                            <field name="construction_invoice_ids" readonly="1">
-                                <list>
-                                    <field name="name"/>
-                                    <field name="vendor_bill_ref"/>
-                                    <field name="po_id"/>
-                                    <field name="vendor_id"/>
-                                    <field name="date"/>
-                                    <field name="due_date"/>
-                                    <field name="amount" sum="Total Amount"/>
-                                    <field name="state" widget="badge"/>
-                                </list>
-                            </field>
+                        <page string="Approvals" name="approvals">
+                            <group>
+                                <group string="Submission">
+                                    <field name="submitted_by"/>
+                                    <field name="submitted_date"/>
+                                    <field name="gm_required"/>
+                                    <field name="chairman_required"/>
+                                </group>
+                                <group string="Approvals">
+                                    <field name="accounting_user_id"/>
+                                    <field name="accounting_date"/>
+                                    <field name="gm_user_id" invisible="not gm_required"/>
+                                    <field name="gm_date" invisible="not gm_required"/>
+                                    <field name="chairman_user_id" invisible="not chairman_required"/>
+                                    <field name="chairman_date" invisible="not chairman_required"/>
+                                </group>
+                                <group string="Rejection" invisible="not rejected_by">
+                                    <field name="rejected_by"/>
+                                    <field name="rejected_date"/>
+                                    <field name="reject_reason"/>
+                                </group>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
@@ -150,15 +140,19 @@
         <field name="name">construction.project.search</field>
         <field name="model">construction.project</field>
         <field name="arch" type="xml">
-            <search string="Construction Projects">
-                <field name="name"/>
-                <field name="code"/>
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="client_name"/>
                 <field name="project_manager_id"/>
-                <filter string="Active" name="active_projects" domain="[('state', '=', 'active')]"/>
-                <filter string="Planning" name="planning_projects" domain="[('state', '=', 'planning')]"/>
+                <filter name="my_projects" string="My Projects" domain="[('project_manager_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="to_approve" string="Waiting Approval" domain="[('state', 'in', ('accounting', 'gm', 'chairman'))]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
                 <group>
-                    <filter string="Project Manager" name="group_manager" domain="[]" context="{'group_by': 'project_manager_id'}"/>
-                    <filter string="Status" name="group_state" domain="[]" context="{'group_by': 'state'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_pm" string="Project Manager" context="{'group_by': 'project_manager_id'}"/>
                 </group>
             </search>
         </field>
@@ -168,10 +162,58 @@
         <field name="name">Projects</field>
         <field name="res_model">construction.project</field>
         <field name="view_mode">list,form</field>
-        <field name="search_view_id" ref="view_construction_project_search"/>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create your first construction project</p>
-            <p>Set a total budget for the project, define project budget materials, then track Purchase Orders against them.</p>
+            <p class="o_view_nocontent_smiling_face">Create your first project</p>
+            <p>Add the budget by category (Design, Construction, Furniture...) and submit it for approval.</p>
         </field>
+    </record>
+
+    <record id="action_construction_project_to_approve" model="ir.actions.act_window">
+        <field name="name">Budgets to Approve</field>
+        <field name="res_model">construction.project</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('accounting', 'gm', 'chairman'))]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <!-- Budget lines: read-only analysis -->
+    <record id="view_construction_budget_line_list" model="ir.ui.view">
+        <field name="name">construction.budget.line.list</field>
+        <field name="model">construction.budget.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="remaining_amount &lt; 0">
+                <field name="project_id"/>
+                <field name="category_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="planned_amount" sum="Total"/>
+                <field name="committed_amount"/>
+                <field name="pending_amount"/>
+                <field name="remaining_amount"/>
+                <field name="used_pct" widget="progressbar"/>
+                <field name="project_state" widget="badge" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_construction_budget_line_search" model="ir.ui.view">
+        <field name="name">construction.budget.line.search</field>
+        <field name="model">construction.budget.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="category_id"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_budget_line" model="ir.actions.act_window">
+        <field name="name">Budget Overview</field>
+        <field name="res_model">construction.budget.line</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_project': 1}</field>
     </record>
 </odoo>

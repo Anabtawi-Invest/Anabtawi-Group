@@ -1,33 +1,31 @@
 {
-    "name": "Construction Budget & PO Approval Control",
-    "version": "19.0.1.0.0",
+    "name": "Construction Project Control",
+    "version": "19.0.2.0.0",
     "category": "Construction",
-    "summary": "Budget control and multi-level Purchase Order approval workflow for construction projects",
+    "summary": "Simple project budget, RFQ, vendor offer and PO control with approvals",
     "description": """
-Construction Budget & PO Approval Control
-==========================================
+Construction Project Control
+============================
 
-A standalone control layer for construction projects. It does NOT create any
-accounting entries, vendor bills, or Purchase Orders in Odoo's Purchasing app -
-it is purely a budget tracking and approval workflow tool that sits on top of
-your existing accounting setup without touching it.
+A simple, standalone control flow for construction projects. It does NOT
+create accounting entries or Odoo Purchase Orders - it only tracks budgets
+and approvals.
 
-Features
---------
-* Define a total budget per construction project.
-* Users upload a Purchase Order (PDF/scan) together with a Bill of Materials
-  (BOM) breakdown of quantities, unit prices and subtotals.
-* Threshold-based, multi-level approval routing:
-    - Accounting review (always required first)
-    - General Manager review (required above a configurable amount)
-    - Chairman review (required above a configurable amount)
-* Hard budget block: a PO cannot be submitted if it would exceed the
-  project's remaining budget (already-approved + currently pending POs are
-  reserved against the budget).
-* Full approval audit trail (who approved, when, rejection reasons) via
-  chatter, tracking and dedicated approval fields.
-* Export the Bill of Materials of a single PO, or of an entire project (all
-  its POs), to a formatted Excel workbook.
+Flow
+----
+1. Project: define the budget by category (Design, Construction, Interior
+   Design, Interior Work, Furniture, ...) and submit it for approval.
+2. RFQ: for an approved project, create an RFQ against one budget line,
+   invite vendors and record their offers.
+3. Offer selection: choose the winning offer and submit it for approval.
+   Blocked if it exceeds the budget line's remaining amount.
+4. PO: created automatically from the approved offer, then approved on its
+   own. After approval it can be marked Received and Paid.
+
+Approval chain (same for budget, offer selection and PO)
+--------------------------------------------------------
+Accounting -> General Manager (at/above GM threshold)
+-> Chairman (at/above Chairman threshold). Thresholds are set in Settings.
 """,
     "author": "Custom Development",
     "license": "LGPL-3",
@@ -36,11 +34,12 @@ Features
     "data": [
         "security/construction_security.xml",
         "security/ir.model.access.csv",
-        "data/ir_sequence_data.xml",
+        "data/construction_data.xml",
+        "wizard/construction_reject_wizard_views.xml",
         "views/construction_vendor_views.xml",
+        "views/construction_budget_category_views.xml",
         "views/construction_project_views.xml",
-        "views/construction_receipt_views.xml",
-        "views/construction_invoice_views.xml",
+        "views/construction_rfq_views.xml",
         "views/construction_po_views.xml",
         "views/res_config_settings_views.xml",
         "views/construction_menus.xml",
