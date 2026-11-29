@@ -46,6 +46,7 @@ Accounting -> General Manager (at/above GM threshold)
         "views/res_config_settings_views.xml",
         "views/construction_menus.xml",
         "report/construction_rfq_report.xml",
+        "report/construction_po_report.xml",
     ],
     "installable": True,
     "application": True,

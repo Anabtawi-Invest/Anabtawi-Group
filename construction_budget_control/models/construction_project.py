@@ -144,6 +144,18 @@ class ConstructionProject(models.Model):
         for project in self:
             if project.state != "approved":
                 raise UserError(_("Only approved projects can be closed."))
+            open_pos = project.po_ids.filtered(lambda p: p.state not in ("closed", "cancelled"))
+            if open_pos:
+                raise UserError(_(
+                    "All Purchase Orders must be closed or cancelled before closing the project (open: %s).",
+                    ", ".join(open_pos.mapped("name")),
+                ))
+            pending_rfqs = project.rfq_ids.filtered(lambda r: r.state not in ("approved", "rejected", "cancelled"))
+            if pending_rfqs:
+                raise UserError(_(
+                    "Finish or cancel all pending RFQs before closing the project (%s).",
+                    ", ".join(pending_rfqs.mapped("name")),
+                ))
             project._write_state({"state": "closed"})
             project.message_post(body=_("Project closed by %s.", self.env.user.name))
         return True

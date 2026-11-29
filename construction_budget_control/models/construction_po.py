@@ -225,6 +225,13 @@ class ConstructionPo(models.Model):
                 raise UserError(_("All PO payments must be completed before closing this Purchase Order."))
             if not po.invoice_ids or not any(inv.invoice_file for inv in po.invoice_ids):
                 raise UserError(_("You must attach at least one vendor invoice before closing this Purchase Order."))
+            inv_total = sum(po.invoice_ids.mapped("amount"))
+            if po.paid_amount > 0 and inv_total + 0.01 < po.paid_amount:
+                raise UserError(_(
+                    "Total attached invoice amount (%(inv)s) is less than the paid amount (%(paid)s). "
+                    "Please enter the invoice amounts covering all payments before closing.",
+                    inv=inv_total, paid=po.paid_amount,
+                ))
             po._write_state({
                 "state": "closed",
                 "closed_date": fields.Date.context_today(po),
@@ -232,6 +239,9 @@ class ConstructionPo(models.Model):
             })
             po.message_post(body=_("Purchase Order closed by %s.", self.env.user.name))
         return True
+
+    def action_print_po(self):
+        return self.env.ref("construction_budget_control.action_report_construction_po").report_action(self)
 
     def action_view_payment_requests(self):
         self.ensure_one()

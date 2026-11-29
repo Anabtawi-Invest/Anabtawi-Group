@@ -95,9 +95,9 @@
                             <field name="description" placeholder="Scope of work / requirements..."
                                    readonly="state not in ('draft', 'sent')"/>
                         </page>
-                        <page string="Offers" name="offers" invisible="state == 'draft'">
-                            <div class="alert alert-info mb-2" role="alert" invisible="state != 'sent'">
-                                Add each vendor's offer, then press <b>Select</b> on the winning one and submit it for approval.
+                        <page string="Offers" name="offers">
+                            <div class="alert alert-info mb-2" role="alert" invisible="state not in ('draft', 'sent')">
+                                Upload each vendor's quotation below, then press <b>Select</b> on the winning offer (while Collecting Offers) and submit it for approval.
                             </div>
                             <field name="offer_ids" readonly="state not in ('draft', 'sent')"
                                    context="{'default_rfq_id': id}">
@@ -207,7 +207,7 @@
         <field name="name">construction.rfq.offer.list</field>
         <field name="model">construction.rfq.offer</field>
         <field name="arch" type="xml">
-            <list create="0" decoration-success="is_selected">
+            <list decoration-success="is_selected">
                 <field name="rfq_id"/>
                 <field name="project_id"/>
                 <field name="vendor_id"/>

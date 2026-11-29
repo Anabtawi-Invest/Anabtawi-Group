@@ -42,6 +42,8 @@
                             invisible="state not in ('approved', 'partially_paid', 'paid') or received_date"/>
                     <button name="action_close" string="Close PO" type="object" class="btn-primary"
                             invisible="state not in ('approved', 'partially_paid', 'received', 'paid')"/>
+                    <button name="action_print_po" string="Print PO" type="object" icon="fa-print"
+                            invisible="not id"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state not in ('rejected', 'cancelled')"/>
                     <button name="action_cancel" string="Cancel PO" type="object"
