@@ -31,15 +31,19 @@
                         <table class="table table-sm table-borderless mb-0">
                             <tr>
                                 <td class="ps-0 text-muted" style="width: 35%;"><strong>Subject:</strong></td>
-                                <td t-field="o.title"/>
+                                <td><span t-field="o.title"/></td>
                             </tr>
                             <tr>
                                 <td class="ps-0 text-muted"><strong>Project:</strong></td>
-                                <td t-field="o.project_id.display_name"/>
+                                <td><span t-field="o.project_id.display_name"/></td>
+                            </tr>
+                            <tr t-if="o.project_company_id">
+                                <td class="ps-0 text-muted"><strong>Company:</strong></td>
+                                <td><span t-field="o.project_company_id.name"/></td>
                             </tr>
                             <tr t-if="o.project_id.location">
                                 <td class="ps-0 text-muted"><strong>Location:</strong></td>
-                                <td t-field="o.project_id.location"/>
+                                <td><span t-field="o.project_id.location"/></td>
                             </tr>
                         </table>
                     </div>
@@ -47,11 +51,11 @@
                         <table class="table table-sm table-borderless mb-0">
                             <tr>
                                 <td class="ps-0 text-muted" style="width: 40%;"><strong>Requested By:</strong></td>
-                                <td t-field="o.requested_by.name"/>
+                                <td><span t-field="o.requested_by.name"/></td>
                             </tr>
                             <tr t-if="o.budget_line_id">
                                 <td class="ps-0 text-muted"><strong>Category:</strong></td>
-                                <td t-field="o.budget_line_id.category_id.name"/>
+                                <td><span t-field="o.budget_line_id.category_id.name"/></td>
                             </tr>
                             <tr t-if="o.vendor_ids">
                                 <td class="ps-0 text-muted"><strong>Invited Vendors:</strong></td>
@@ -77,11 +81,11 @@
                     <tbody>
                         <t t-if="o.line_ids">
                             <tr t-foreach="o.line_ids" t-as="line">
-                                <td class="text-center" t-esc="line_index + 1"/>
-                                <td t-field="line.name"/>
-                                <td class="text-end" t-field="line.quantity"/>
-                                <td t-field="line.uom"/>
-                                <td t-field="line.notes"/>
+                                <td class="text-center"><span t-esc="line_index + 1"/></td>
+                                <td><span t-field="line.name"/></td>
+                                <td class="text-end"><span t-field="line.quantity"/></td>
+                                <td><span t-field="line.uom"/></td>
+                                <td><span t-field="line.notes"/></td>
                             </tr>
                         </t>
                         <tr t-else="">

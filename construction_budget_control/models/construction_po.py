@@ -19,6 +19,7 @@ class ConstructionPo(models.Model):
     project_id = fields.Many2one(related="rfq_id.project_id", store=True, index=True)
     budget_line_id = fields.Many2one(related="rfq_id.budget_line_id", string="Budget Category", store=True, index=True)
     company_id = fields.Many2one(related="rfq_id.company_id", store=True)
+    project_company_id = fields.Many2one(related="rfq_id.project_company_id", store=True)
     currency_id = fields.Many2one(related="rfq_id.currency_id")
     vendor_id = fields.Many2one("construction.vendor", string="Vendor", required=True, tracking=True)
     amount = fields.Monetary(string="PO Amount", required=True, tracking=True)

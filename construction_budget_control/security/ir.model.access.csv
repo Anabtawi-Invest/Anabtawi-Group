@@ -1,6 +1,8 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_construction_vendor_user,construction.vendor.user,model_construction_vendor,group_construction_user,1,1,1,0
 access_construction_vendor_manager,construction.vendor.manager,model_construction_vendor,group_construction_manager,1,1,1,1
+access_construction_company_user,construction.company.user,model_construction_company,group_construction_user,1,1,1,0
+access_construction_company_manager,construction.company.manager,model_construction_company,group_construction_manager,1,1,1,1
 access_construction_budget_category_user,construction.budget.category.user,model_construction_budget_category,group_construction_user,1,0,0,0
 access_construction_budget_category_manager,construction.budget.category.manager,model_construction_budget_category,group_construction_manager,1,1,1,1
 access_construction_project_user,construction.project.user,model_construction_project,group_construction_user,1,1,1,1

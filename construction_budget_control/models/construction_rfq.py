@@ -23,6 +23,7 @@ class ConstructionRfq(models.Model):
         domain="[('project_id', '=', project_id)]",
     )
     company_id = fields.Many2one(related="project_id.company_id", store=True)
+    project_company_id = fields.Many2one(related="project_id.project_company_id", store=True)
     currency_id = fields.Many2one(related="project_id.currency_id")
     requested_by = fields.Many2one("res.users", default=lambda self: self.env.user, tracking=True)
     date = fields.Date(string="RFQ Date", default=fields.Date.context_today)

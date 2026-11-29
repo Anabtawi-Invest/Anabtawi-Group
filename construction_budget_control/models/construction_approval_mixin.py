@@ -154,8 +154,15 @@ class ConstructionApprovalMixin(models.AbstractModel):
             rec._check_before_submit()
             amount = rec._get_approval_amount()
             company = rec.company_id or self.env.company
-            chairman_required = amount >= company.construction_chairman_threshold
-            gm_required = chairman_required or amount >= company.construction_gm_threshold
+            rec_currency = rec.currency_id or company.currency_id
+            if rec_currency and company.currency_id and rec_currency != company.currency_id:
+                amount_company = rec_currency._convert(
+                    amount, company.currency_id, company, fields.Date.context_today(rec)
+                )
+            else:
+                amount_company = amount
+            chairman_required = amount_company >= company.construction_chairman_threshold
+            gm_required = chairman_required or amount_company >= company.construction_gm_threshold
             rec._clear_approval_activities()
             rec._write_state({
                 "state": "accounting",

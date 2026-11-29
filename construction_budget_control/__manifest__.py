@@ -1,5 +1,5 @@
 {
-    "name": "Construction Project Control",
+    "name": "Project Budget Control",
     "version": "19.0.2.0.0",
     "category": "Construction",
     "summary": "Simple project budget, RFQ, vendor offer and PO control with approvals",
@@ -37,6 +37,7 @@ Accounting -> General Manager (at/above GM threshold)
         "data/construction_data.xml",
         "wizard/construction_reject_wizard_views.xml",
         "views/construction_vendor_views.xml",
+        "views/construction_company_views.xml",
         "views/construction_budget_category_views.xml",
         "views/construction_project_views.xml",
         "views/construction_rfq_views.xml",

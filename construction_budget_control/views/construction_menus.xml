@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_construction_root" name="Construction Control" web_icon="construction_budget_control,static/description/icon.png"
+    <menuitem id="menu_construction_root" name="Project Budget Control" web_icon="construction_budget_control,static/description/icon.png"
               groups="group_construction_user" sequence="60"/>
 
     <menuitem id="menu_construction_projects" name="Projects" parent="menu_construction_root"
@@ -26,6 +26,8 @@
     <menuitem id="menu_construction_config" name="Configuration" parent="menu_construction_root" sequence="90"/>
     <menuitem id="menu_construction_vendors" name="Vendors" parent="menu_construction_config"
               action="action_construction_vendor" sequence="10"/>
+    <menuitem id="menu_construction_companies" name="Project Companies" parent="menu_construction_config"
+              action="action_construction_company" sequence="15"/>
     <menuitem id="menu_construction_categories" name="Budget Categories" parent="menu_construction_config"
               action="action_construction_budget_category" sequence="20" groups="group_construction_manager"/>
     <menuitem id="menu_construction_settings" name="Settings" parent="menu_construction_config"

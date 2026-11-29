@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app string="Construction Project Control" name="construction_budget_control"
+                <app string="Project Budget Control" name="construction_budget_control"
                      groups="construction_budget_control.group_construction_manager">
                     <field name="construction_currency_id" invisible="1"/>
                     <block title="Approval Thresholds" name="construction_approval_thresholds">

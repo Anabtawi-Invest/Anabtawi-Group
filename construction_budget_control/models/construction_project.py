@@ -20,7 +20,14 @@ class ConstructionProject(models.Model):
         ondelete={"closed": "set default"},
     )
     company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company)
-    currency_id = fields.Many2one(related="company_id.currency_id", string="Currency")
+    project_company_id = fields.Many2one("construction.company", string="Project Company", tracking=True, index=True)
+    currency_id = fields.Many2one(
+        "res.currency",
+        string="Currency",
+        required=True,
+        tracking=True,
+        default=lambda self: self.env.company.currency_id,
+    )
     client_name = fields.Char(string="Client")
     location = fields.Char()
     project_manager_id = fields.Many2one("res.users", string="Project Manager", tracking=True,
@@ -61,6 +68,11 @@ class ConstructionProject(models.Model):
         for project in self:
             project.rfq_count = len(project.rfq_ids)
             project.po_count = len(project.po_ids)
+
+    @api.onchange("project_company_id")
+    def _onchange_project_company_id(self):
+        if self.project_company_id and self.project_company_id.currency_id:
+            self.currency_id = self.project_company_id.currency_id
 
     @api.model_create_multi
     def create(self, vals_list):

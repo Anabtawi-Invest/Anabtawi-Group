@@ -1,6 +1,7 @@
 from . import res_company
 from . import res_config_settings
 from . import construction_approval_mixin
+from . import construction_company
 from . import construction_vendor
 from . import construction_budget_category
 from . import construction_project
