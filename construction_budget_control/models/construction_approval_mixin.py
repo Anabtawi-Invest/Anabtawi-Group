@@ -38,7 +38,7 @@ class ConstructionApprovalMixin(models.AbstractModel):
 
     state = fields.Selection(
         APPROVAL_STATES, string="Status", default="draft", required=True,
-        tracking=True, copy=False, index=True,
+        readonly=True, tracking=True, copy=False, index=True,
     )
     gm_required = fields.Boolean(string="Needs GM Approval", readonly=True, copy=False)
     chairman_required = fields.Boolean(string="Needs Chairman Approval", readonly=True, copy=False)
@@ -101,8 +101,9 @@ class ConstructionApprovalMixin(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         if not self.env.su and not self.env.context.get("construction_workflow_write"):
+            protected = self._get_protected_fields() - {"state"}
             for vals in vals_list:
-                if self._get_protected_fields() & set(vals):
+                if (protected & set(vals)) or (vals.get("state") and vals["state"] != "draft"):
                     raise AccessError(_("Status and approval fields cannot be set on creation."))
         return super().create(vals_list)
 
