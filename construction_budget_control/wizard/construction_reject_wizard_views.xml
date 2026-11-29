@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_construction_reject_wizard_form" model="ir.ui.view">
+        <field name="name">construction.reject.wizard.form</field>
+        <field name="model">construction.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject">
+                <field name="res_model" invisible="1"/>
+                <field name="res_id" invisible="1"/>
+                <group>
+                    <field name="reason" placeholder="Why is this rejected?"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Reject" type="object" class="btn-danger"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
