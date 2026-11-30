@@ -20,7 +20,8 @@ LEAVE_CTX = dict(
     leave_fast_create=True,
 )
 ALLOC_CTX = dict(mail_create_nolog=True, mail_notrack=True, tracking_disable=True,
-                 leave_fast_create=True, mail_activity_automation_skip=True)
+                 leave_fast_create=True, mail_activity_automation_skip=True,
+                 pfr_allow_terminated_leave=True)
 
 
 class HrPayslip(models.Model):
