@@ -100,6 +100,7 @@
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="planned_amount" sum="Total"/>
                                     <field name="committed_amount" sum="Total"/>
+                                    <field name="paid_amount" sum="Total"/>
                                     <field name="pending_amount" sum="Total"/>
                                     <field name="remaining_amount" sum="Total"/>
                                     <field name="used_pct" widget="progressbar"/>
@@ -190,6 +191,7 @@
                 <field name="currency_id" column_invisible="1"/>
                 <field name="planned_amount" sum="Total"/>
                 <field name="committed_amount"/>
+                <field name="paid_amount"/>
                 <field name="pending_amount"/>
                 <field name="remaining_amount"/>
                 <field name="used_pct" widget="progressbar"/>

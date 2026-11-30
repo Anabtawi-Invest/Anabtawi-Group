@@ -20,7 +20,9 @@ class ConstructionBudgetLine(models.Model):
 
     planned_amount = fields.Monetary(string="Budget", required=True)
     committed_amount = fields.Monetary(string="Committed", compute="_compute_amounts",
-                                       help="Approved, received and paid POs.")
+                                       help="Approved, partially paid, paid and closed POs.")
+    paid_amount = fields.Monetary(string="Paid", compute="_compute_amounts",
+                                  help="Total amount paid across POs for this category.")
     pending_amount = fields.Monetary(string="Pending", compute="_compute_amounts",
                                      help="Offer selections and POs waiting for approval, "
                                           "and approved offers whose PO is not approved yet.")
@@ -38,11 +40,14 @@ class ConstructionBudgetLine(models.Model):
     )
 
     @api.depends("planned_amount", "rfq_ids.state", "rfq_ids.selected_amount",
-                 "po_ids.state", "po_ids.amount")
+                 "po_ids.state", "po_ids.amount", "po_ids.paid_amount")
     def _compute_amounts(self):
         for line in self:
             committed, pending = line._get_usage()
             line.committed_amount = committed
+            line.paid_amount = sum(
+                line.po_ids.filtered(lambda p: p.state in COMMITTED_PO_STATES).mapped("paid_amount")
+            )
             line.pending_amount = pending
             line.remaining_amount = line.planned_amount - committed - pending
             line.used_pct = (committed + pending) / line.planned_amount * 100 if line.planned_amount else 0.0

@@ -213,13 +213,13 @@ class ConstructionProject(models.Model):
 
         ws = wb.add_worksheet("Budget")
         ws.set_column(0, 0, 28)
-        ws.set_column(1, 5, 16)
+        ws.set_column(1, 6, 16)
         ws.write(0, 0, self.display_name, title)
         ws.write(1, 0, _("Client: %s", self.client_name or "-"))
         ws.write(2, 0, _("Status: %s", state_labels.get(self.state, self.state)))
         ws.write(3, 0, _("Currency: %s", self.currency_id.name or ""))
 
-        headers = [_("Category"), _("Budget"), _("Committed"), _("Pending"), _("Remaining"), _("% Used")]
+        headers = [_("Category"), _("Budget"), _("Committed"), _("Paid"), _("Pending"), _("Remaining"), _("% Used")]
         for col, h in enumerate(headers):
             ws.write(5, col, h, head)
         row = 6
@@ -227,16 +227,18 @@ class ConstructionProject(models.Model):
             ws.write(row, 0, line.category_id.name, cell)
             ws.write_number(row, 1, line.planned_amount, money)
             ws.write_number(row, 2, line.committed_amount, money)
-            ws.write_number(row, 3, line.pending_amount, money)
-            ws.write_number(row, 4, line.remaining_amount, money)
-            ws.write_number(row, 5, line.used_pct, pct)
+            ws.write_number(row, 3, line.paid_amount, money)
+            ws.write_number(row, 4, line.pending_amount, money)
+            ws.write_number(row, 5, line.remaining_amount, money)
+            ws.write_number(row, 6, line.used_pct, pct)
             row += 1
         ws.write(row, 0, _("Total"), head)
         ws.write_number(row, 1, self.total_budget, money_bold)
         ws.write_number(row, 2, self.committed_amount, money_bold)
-        ws.write_number(row, 3, self.pending_amount, money_bold)
-        ws.write_number(row, 4, self.remaining_amount, money_bold)
-        ws.write_number(row, 5, self.used_pct, pct)
+        ws.write_number(row, 3, self.paid_amount, money_bold)
+        ws.write_number(row, 4, self.pending_amount, money_bold)
+        ws.write_number(row, 5, self.remaining_amount, money_bold)
+        ws.write_number(row, 6, self.used_pct, pct)
 
         ws2 = wb.add_worksheet("Purchase Orders")
         ws2.set_column(0, 8, 18)
