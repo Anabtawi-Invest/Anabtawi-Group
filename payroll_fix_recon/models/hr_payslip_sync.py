@@ -8,7 +8,6 @@ from datetime import datetime, time, timedelta
 
 from odoo import models
 
-from . import pfr_utils as U
 from .pfr_settlement import recon_alloc_name, pto_recon_alloc_name
 
 _logger = logging.getLogger(__name__)
@@ -169,17 +168,23 @@ class HrPayslip(models.Model):
                 self._pfr_create_settlement_leaves(leave_type, -gap, consume_label)
 
     def _pfr_force_extra_hours(self, extra_type):
-        """Make the Extra Hours time-off balance equal Remaining Extra Hours Balance x 1.25."""
+        """Store the Extra Hours time-off balance as real hours.
+
+        The next month re-weights this balance (x1.25) when it opens.
+        """
         self.ensure_one()
-        target = round((self.remaining_extra_hours_balance or 0.0) * U.OT_RATE, 2)
+        target = round(self.remaining_extra_hours_balance or 0.0, 2)
         self._pfr_force_leave_balance(
             extra_type, target, recon_alloc_name(self),
             'extra_hours_allocated_days', 'Extra Hours')
 
     def _pfr_force_pto(self, pto_type):
-        """Make the Paid Time Off balance equal Remaining Paid Time Off Available x 1.5."""
+        """Store the Paid Time Off balance as real hours.
+
+        The next month re-weights this balance (x1.5) when it opens.
+        """
         self.ensure_one()
-        target = round((self.remaining_pto_balance or 0.0) * U.PH_RATE, 2)
+        target = round(self.remaining_pto_balance or 0.0, 2)
         self._pfr_force_leave_balance(
             pto_type, target, pto_recon_alloc_name(self),
             'pto_allocated_days', 'Paid Time Off')

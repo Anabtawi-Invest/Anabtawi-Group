@@ -5,13 +5,14 @@
     Public holiday (x1.5) + unused rest days (12h each) -> Paid Time Off bank
 
     gross lateness = daily punch undertime + ABSENT work entry hours
-    step 1  deduct 1:1 from banked Extra Hours (previous balance + regular OT)
-    step 2  deduct from Paid Time Off (previous balance + PH/rest earned; if employee opted in)
+    step 1  deduct 1:1 from banked Extra Hours (previous real balance x1.25 + regular OT)
+    step 2  deduct from Paid Time Off (previous real balance x1.5 + PH/rest earned; if employee opted in)
     step 3  deduct from Annual Leave (only if the employee opted in)
     step 4  whatever is left is deducted from cash (hours x wage / 240)
 
-    Remaining balances written to Time Off are REAL hours: leftover earned OT is
-    divided by 1.25 (Extra Hours) or 1.5 (PH/rest -> PTO); prior leave stays 1:1.
+    Remaining balances written to Time Off are REAL hours. The next month
+    re-weights that bank (x1.25 Extra Hours, x1.5 PTO) before adding newly
+    earned overtime. Leftover weighted hours are divided back to real hours.
 
 Pure computation: nothing is written here.
 """
@@ -287,33 +288,33 @@ class PfrSettlement(models.AbstractModel):
         gross_ot = round(reg_ot + ph_ot + rest_ot, 2)        # all OT earned (audit)
         gross_ut = round(punch + L.absent_hours, 2)          # absent days are settled like lateness
 
-        # Extra Hours = previous Time Off bank + regular OT (already weighted x1.25)
+        # Extra Hours bank is real hours. Re-weight it (x1.25) and add this
+        # month's regular OT, which is already weighted.
         types = pre['types']
         bal = pre['balance']
         current_recon = max((slip.extra_hours_allocated_days or 0.0) * 8.0,
                             pre['recon_alloc'].get((emp.id, recon_alloc_name(slip)), 0.0))
         prior_alloc = max(0.0, sum(bal.get((emp.id, t), 0.0) for t in types['extra'].ids) - current_recon)
-        total_avail = round(prior_alloc + reg_ot, 2)
+        total_avail = round(prior_alloc * U.OT_RATE + reg_ot, 2)
 
         covered_extra = round(min(gross_ut, total_avail), 2)                       # step 1
         remaining = round(gross_ut - covered_extra, 2)
-        # Stored bank and total_avail are weighted (x1.25). The remaining balance
-        # displays REAL physical hours (divided by 1.25).
+        # total_avail is weighted (x1.25). The remaining balance is real hours.
         net_extra_weighted = max(0.0, total_avail - covered_extra)
         remaining_extra_real = round(net_extra_weighted / U.OT_RATE, 2)
 
-        # PTO = previous bank + public holiday (x1.5) + unused rest days (12h)
+        # PTO bank is real hours. Re-weight it (x1.5) and add this month's
+        # public-holiday and unused-rest hours, which are already weighted.
         current_pto_recon = max((slip.pto_allocated_days or 0.0) * 8.0,
                                 pre['recon_alloc'].get((emp.id, pto_recon_alloc_name(slip)), 0.0))
         prior_pto = max(0.0, sum(bal.get((emp.id, t), 0.0) for t in types['pto'].ids) - current_pto_recon)
         pto_earned = round(ph_ot + rest_ot, 2)
-        total_pto = round(prior_pto + pto_earned, 2)
+        total_pto = round(prior_pto * U.PH_RATE + pto_earned, 2)
         covered_pto = 0.0
         if remaining > 0.01 and total_pto > 0.01 and emp.allow_pto_lateness_deduction:  # step 2
             covered_pto = round(min(remaining, math.floor(total_pto * 100) / 100.0), 2)
             remaining = round(remaining - covered_pto, 2)
-        # Stored bank and total_pto are weighted (x1.5). The remaining balance
-        # displays REAL physical hours (divided by 1.5).
+        # total_pto is weighted (x1.5). The remaining balance is real hours.
         net_pto_weighted = max(0.0, total_pto - covered_pto)
         remaining_pto_real = round(net_pto_weighted / U.PH_RATE, 2)
 
