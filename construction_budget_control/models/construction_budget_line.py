@@ -23,10 +23,13 @@ class ConstructionBudgetLine(models.Model):
                                        help="Approved, partially paid, paid and closed POs.")
     paid_amount = fields.Monetary(string="Paid", compute="_compute_amounts",
                                   help="Total amount paid across POs for this category.")
+    remaining_committed = fields.Monetary(string="Remaining Committed", compute="_compute_amounts",
+                                          help="Committed PO amount still unpaid (Committed - Paid).")
     pending_amount = fields.Monetary(string="Pending", compute="_compute_amounts",
                                      help="Offer selections and POs waiting for approval, "
                                           "and approved offers whose PO is not approved yet.")
-    remaining_amount = fields.Monetary(string="Remaining", compute="_compute_amounts")
+    remaining_amount = fields.Monetary(string="Remaining Budget", compute="_compute_amounts",
+                                       help="Total budget minus paid amount (Budget - Paid).")
     used_pct = fields.Float(string="% Used", compute="_compute_amounts")
 
     rfq_ids = fields.One2many("construction.rfq", "budget_line_id", string="RFQs")
@@ -44,12 +47,12 @@ class ConstructionBudgetLine(models.Model):
     def _compute_amounts(self):
         for line in self:
             committed, pending = line._get_usage()
+            paid = sum(line.po_ids.filtered(lambda p: p.state in COMMITTED_PO_STATES).mapped("paid_amount"))
             line.committed_amount = committed
-            line.paid_amount = sum(
-                line.po_ids.filtered(lambda p: p.state in COMMITTED_PO_STATES).mapped("paid_amount")
-            )
+            line.paid_amount = paid
+            line.remaining_committed = max(0.0, committed - paid)
             line.pending_amount = pending
-            line.remaining_amount = line.planned_amount - committed - pending
+            line.remaining_amount = line.planned_amount - paid
             line.used_pct = (committed + pending) / line.planned_amount * 100 if line.planned_amount else 0.0
 
     def _get_usage(self, exclude_rfq=None, exclude_po=None):

@@ -39,9 +39,10 @@ class ConstructionProject(models.Model):
     budget_line_ids = fields.One2many("construction.budget.line", "project_id", string="Budget Lines", copy=True)
     total_budget = fields.Monetary(string="Total Budget", compute="_compute_total_budget", store=True, tracking=True)
     committed_amount = fields.Monetary(string="Committed", compute="_compute_usage")
-    pending_amount = fields.Monetary(string="Pending", compute="_compute_usage")
-    remaining_amount = fields.Monetary(string="Remaining", compute="_compute_usage")
     paid_amount = fields.Monetary(string="Paid", compute="_compute_usage")
+    remaining_committed = fields.Monetary(string="Remaining Committed", compute="_compute_usage")
+    pending_amount = fields.Monetary(string="Pending", compute="_compute_usage")
+    remaining_amount = fields.Monetary(string="Remaining Budget", compute="_compute_usage")
     used_pct = fields.Float(string="% Used", compute="_compute_usage")
 
     rfq_ids = fields.One2many("construction.rfq", "project_id", string="RFQs")
@@ -59,13 +60,16 @@ class ConstructionProject(models.Model):
     def _compute_usage(self):
         for project in self:
             lines = project.budget_line_ids
-            project.committed_amount = sum(lines.mapped("committed_amount"))
-            project.pending_amount = sum(lines.mapped("pending_amount"))
-            project.remaining_amount = project.total_budget - project.committed_amount - project.pending_amount
-            project.paid_amount = sum(
+            committed = sum(lines.mapped("committed_amount"))
+            paid = sum(
                 project.po_ids.filtered(lambda p: p.state not in ("draft", "rejected", "cancelled")).mapped("paid_amount")
             )
-            used = project.committed_amount + project.pending_amount
+            project.committed_amount = committed
+            project.paid_amount = paid
+            project.remaining_committed = max(0.0, committed - paid)
+            project.pending_amount = sum(lines.mapped("pending_amount"))
+            project.remaining_amount = project.total_budget - paid
+            used = committed + project.pending_amount
             project.used_pct = used / project.total_budget * 100 if project.total_budget else 0.0
 
     @api.depends("rfq_ids", "po_ids")
@@ -213,13 +217,16 @@ class ConstructionProject(models.Model):
 
         ws = wb.add_worksheet("Budget")
         ws.set_column(0, 0, 28)
-        ws.set_column(1, 6, 16)
+        ws.set_column(1, 7, 18)
         ws.write(0, 0, self.display_name, title)
         ws.write(1, 0, _("Client: %s", self.client_name or "-"))
         ws.write(2, 0, _("Status: %s", state_labels.get(self.state, self.state)))
         ws.write(3, 0, _("Currency: %s", self.currency_id.name or ""))
 
-        headers = [_("Category"), _("Budget"), _("Committed"), _("Paid"), _("Pending"), _("Remaining"), _("% Used")]
+        headers = [
+            _("Category"), _("Budget"), _("Committed"), _("Paid"),
+            _("Remaining Committed"), _("Pending"), _("Remaining Budget"), _("% Used"),
+        ]
         for col, h in enumerate(headers):
             ws.write(5, col, h, head)
         row = 6
@@ -228,17 +235,19 @@ class ConstructionProject(models.Model):
             ws.write_number(row, 1, line.planned_amount, money)
             ws.write_number(row, 2, line.committed_amount, money)
             ws.write_number(row, 3, line.paid_amount, money)
-            ws.write_number(row, 4, line.pending_amount, money)
-            ws.write_number(row, 5, line.remaining_amount, money)
-            ws.write_number(row, 6, line.used_pct, pct)
+            ws.write_number(row, 4, line.remaining_committed, money)
+            ws.write_number(row, 5, line.pending_amount, money)
+            ws.write_number(row, 6, line.remaining_amount, money)
+            ws.write_number(row, 7, line.used_pct, pct)
             row += 1
         ws.write(row, 0, _("Total"), head)
         ws.write_number(row, 1, self.total_budget, money_bold)
         ws.write_number(row, 2, self.committed_amount, money_bold)
         ws.write_number(row, 3, self.paid_amount, money_bold)
-        ws.write_number(row, 4, self.pending_amount, money_bold)
-        ws.write_number(row, 5, self.remaining_amount, money_bold)
-        ws.write_number(row, 6, self.used_pct, pct)
+        ws.write_number(row, 4, self.remaining_committed, money_bold)
+        ws.write_number(row, 5, self.pending_amount, money_bold)
+        ws.write_number(row, 6, self.remaining_amount, money_bold)
+        ws.write_number(row, 7, self.used_pct, pct)
 
         ws2 = wb.add_worksheet("Purchase Orders")
         ws2.set_column(0, 8, 18)

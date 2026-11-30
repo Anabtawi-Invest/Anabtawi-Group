@@ -85,6 +85,7 @@
                             <field name="total_budget" class="fw-bold"/>
                             <field name="committed_amount"/>
                             <field name="paid_amount"/>
+                            <field name="remaining_committed"/>
                             <field name="pending_amount"/>
                             <field name="remaining_amount" class="fw-bold"/>
                             <field name="used_pct" widget="progressbar"/>
@@ -101,6 +102,7 @@
                                     <field name="planned_amount" sum="Total"/>
                                     <field name="committed_amount" sum="Total"/>
                                     <field name="paid_amount" sum="Total"/>
+                                    <field name="remaining_committed" sum="Total"/>
                                     <field name="pending_amount" sum="Total"/>
                                     <field name="remaining_amount" sum="Total"/>
                                     <field name="used_pct" widget="progressbar"/>
@@ -192,6 +194,7 @@
                 <field name="planned_amount" sum="Total"/>
                 <field name="committed_amount"/>
                 <field name="paid_amount"/>
+                <field name="remaining_committed"/>
                 <field name="pending_amount"/>
                 <field name="remaining_amount"/>
                 <field name="used_pct" widget="progressbar"/>
