@@ -56,25 +56,24 @@ class HrPayslip(models.Model):
         string="Net Reconciled Hours", compute="_compute_attendance_reconciliation_fields", store=True)
     total_extra_hours_available = fields.Float(
         string="Total Extra Hours Available", compute="_compute_attendance_reconciliation_fields", store=True,
-        help="Previous Extra Hours balance plus regular overtime (x1.25).")
+        help="Previous Extra Hours balance (real hours x1.25) plus this month's regular overtime (already x1.25).")
     remaining_extra_hours_balance = fields.Float(
         string="Remaining Extra Hours Balance", compute="_compute_attendance_reconciliation_fields", store=True,
-        help="Real hours left after step 1 (leftover earned OT divided by 1.25). Allocated on confirm.")
+        help="Real hours left after step 1 (weighted total divided by 1.25). Stored on confirm.")
     lateness_covered_by_extra_hours = fields.Float(
         string="Step 1: Lateness Deducted from Extra Hours",
         compute="_compute_attendance_reconciliation_fields", store=True)
     total_pto_available = fields.Float(
         string="Total Paid Time Off Available", compute="_compute_attendance_reconciliation_fields",
         store=True,
-        help="Previous PTO balance plus public-holiday overtime (x1.5) and unused rest days (12h each).")
+        help="Previous PTO balance (real hours x1.5) plus this month's public-holiday overtime and unused rest days (already x1.5).")
     lateness_covered_by_pto = fields.Float(
         string="Step 2: Lateness Deducted from Paid Time Off",
         compute="_compute_attendance_reconciliation_fields", store=True)
     remaining_pto_balance = fields.Float(
         string="Remaining Paid Time Off Available", compute="_compute_attendance_reconciliation_fields",
         store=True,
-        help="Real hours left after step 2 (leftover PH/rest divided by 1.5; prior PTO 1:1). "
-             "Allocated on confirm.")
+        help="Real hours left after step 2 (weighted total divided by 1.5). Stored on confirm.")
     lateness_covered_by_annual_leave = fields.Float(
         string="Step 3: Lateness Deducted from Annual Leave",
         compute="_compute_attendance_reconciliation_fields", store=True)

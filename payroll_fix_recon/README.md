@@ -38,9 +38,9 @@ when covered by Extra Hours / PTO / Annual Leave. PTO and Annual cover are gated
 checkboxes **Accept PTO Deduction** and **Accept Annual Deduction**.
 
 Banking: regular OT (x1.25) goes to Extra Hours; public-holiday OT (x1.5) and unused rest days
-(12h each) go to Paid Time Off. Settlement uses the weighted credit; before Time Off allocation,
-leftover earned Extra Hours are divided by 1.25 and leftover earned PH/rest by 1.5 (prior leave
-balances stay 1:1).
+(12h each) go to Paid Time Off. Time Off stores the remaining balance in real hours. The next
+month re-weights that bank (x1.25 Extra Hours, x1.5 PTO) before adding newly earned overtime.
+Lateness is deducted from the weighted total, and the leftover is divided back to real hours.
 
 ## Migration
 
