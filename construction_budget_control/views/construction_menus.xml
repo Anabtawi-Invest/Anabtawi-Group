@@ -1,17 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_construction_root"
-              name="Construction Budget Control"
-              action="action_construction_project"
-              web_icon="construction_budget_control,static/description/icon.png"
-              groups="group_construction_user"
-              sequence="60"/>
-    <menuitem id="menu_construction_projects" name="Projects" parent="menu_construction_root" action="action_construction_project" sequence="10"/>
-    <menuitem id="menu_construction_pos" name="Purchase Orders" parent="menu_construction_root" action="action_construction_po" sequence="20"/>
-    <menuitem id="menu_construction_receipts" name="Item Receipts" parent="menu_construction_root" action="action_construction_receipt" sequence="25"/>
-    <menuitem id="menu_construction_invoices" name="Vendor Bills" parent="menu_construction_root" action="action_construction_invoice" sequence="28"/>
-    <menuitem id="menu_construction_vendors" name="Vendors" parent="menu_construction_root" action="action_construction_vendor" sequence="30"/>
-    <menuitem id="menu_construction_config" name="Configuration" parent="menu_construction_root" sequence="90" groups="group_construction_manager"/>
-    <menuitem id="menu_construction_config_settings" name="Settings" parent="menu_construction_config" action="action_construction_config_settings" sequence="10"/>
+    <menuitem id="menu_construction_root" name="Project Budget Control" web_icon="construction_budget_control,static/description/icon.png"
+              groups="group_construction_user" sequence="60"/>
+
+    <menuitem id="menu_construction_projects" name="Projects" parent="menu_construction_root"
+              action="action_construction_project" sequence="10"/>
+    <menuitem id="menu_construction_rfqs" name="RFQs" parent="menu_construction_root"
+              action="action_construction_rfq" sequence="20"/>
+    <menuitem id="menu_construction_pos" name="Purchase Orders" parent="menu_construction_root"
+              action="action_construction_po" sequence="30"/>
+
+    <menuitem id="menu_construction_approvals" name="To Approve" parent="menu_construction_root" sequence="40"
+              groups="group_construction_accounting,group_construction_gm,group_construction_chairman"/>
+    <menuitem id="menu_construction_approve_budgets" name="Budgets" parent="menu_construction_approvals"
+              action="action_construction_project_to_approve" sequence="10"/>
+    <menuitem id="menu_construction_approve_rfqs" name="Vendor Selections" parent="menu_construction_approvals"
+              action="action_construction_rfq_to_approve" sequence="20"/>
+    <menuitem id="menu_construction_approve_pos" name="Purchase Orders" parent="menu_construction_approvals"
+              action="action_construction_po_to_approve" sequence="30"/>
+    <menuitem id="menu_construction_approve_payments" name="Payment Requests" parent="menu_construction_approvals"
+              action="action_construction_payment_request_to_approve" sequence="40"
+              groups="group_construction_accounting"/>
+
+    <menuitem id="menu_construction_reporting" name="Reporting" parent="menu_construction_root" sequence="50"/>
+    <menuitem id="menu_construction_budget_overview" name="Budget Overview" parent="menu_construction_reporting"
+              action="action_construction_budget_line" sequence="10"/>
+    <menuitem id="menu_construction_payment_report" name="Payment Requests" parent="menu_construction_reporting"
+              action="action_construction_payment_request" sequence="20"/>
+    <menuitem id="menu_construction_po_missing_invoices" name="POs Missing Invoices" parent="menu_construction_reporting"
+              action="action_construction_po_missing_invoices" sequence="30"/>
+
+    <menuitem id="menu_construction_config" name="Configuration" parent="menu_construction_root" sequence="90"/>
+    <menuitem id="menu_construction_vendors" name="Vendors" parent="menu_construction_config"
+              action="action_construction_vendor" sequence="10"/>
+    <menuitem id="menu_construction_companies" name="Project Companies" parent="menu_construction_config"
+              action="action_construction_company" sequence="15"/>
+    <menuitem id="menu_construction_categories" name="Budget Categories" parent="menu_construction_config"
+              action="action_construction_budget_category" sequence="20" groups="group_construction_manager"/>
+    <menuitem id="menu_construction_settings" name="Settings" parent="menu_construction_config"
+              action="action_construction_config_settings" sequence="90" groups="group_construction_manager"/>
 </odoo>
-
-

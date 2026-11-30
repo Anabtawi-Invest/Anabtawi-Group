@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_construction_rfq" model="ir.actions.report">
+        <field name="name">Request for Quotation (PDF)</field>
+        <field name="model">construction.rfq</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_budget_control.report_construction_rfq</field>
+        <field name="report_file">construction_budget_control.report_construction_rfq</field>
+        <field name="print_report_name">'RFQ - %s' % (object.name or 'Draft')</field>
+        <field name="binding_model_id" ref="model_construction_rfq"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_construction_rfq_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.requested_by.lang or o.env.lang)"/>
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-8">
+                        <h2 class="mb-1">Request for Quotation</h2>
+                        <h4 class="text-muted" t-field="o.name"/>
+                    </div>
+                    <div class="col-4 text-end">
+                        <div><strong>RFQ Date:</strong> <span t-field="o.date"/></div>
+                        <div t-if="o.deadline"><strong>Offers Deadline:</strong> <span t-field="o.deadline"/></div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td class="ps-0 text-muted" style="width: 35%;"><strong>Subject:</strong></td>
+                                <td><span t-field="o.title"/></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-0 text-muted"><strong>Project:</strong></td>
+                                <td><span t-field="o.project_id.display_name"/></td>
+                            </tr>
+                            <tr t-if="o.project_company_id">
+                                <td class="ps-0 text-muted"><strong>Company:</strong></td>
+                                <td><span t-field="o.project_company_id.name"/></td>
+                            </tr>
+                            <tr t-if="o.project_id.location">
+                                <td class="ps-0 text-muted"><strong>Location:</strong></td>
+                                <td><span t-field="o.project_id.location"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td class="ps-0 text-muted" style="width: 40%;"><strong>Requested By:</strong></td>
+                                <td><span t-field="o.requested_by.name"/></td>
+                            </tr>
+                            <tr t-if="o.budget_line_id">
+                                <td class="ps-0 text-muted"><strong>Category:</strong></td>
+                                <td><span t-field="o.budget_line_id.category_id.name"/></td>
+                            </tr>
+                            <tr t-if="o.vendor_ids">
+                                <td class="ps-0 text-muted"><strong>Invited Vendors:</strong></td>
+                                <td>
+                                    <span t-esc="', '.join(o.vendor_ids.mapped('name'))"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <h5 class="mb-2">Requested Items</h5>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th style="width: 6%;" class="text-center">#</th>
+                            <th style="width: 52%;">Description</th>
+                            <th style="width: 12%;" class="text-end">Qty</th>
+                            <th style="width: 12%;">Unit</th>
+                            <th style="width: 18%;">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="o.line_ids">
+                            <tr t-foreach="o.line_ids" t-as="line">
+                                <td class="text-center"><span t-esc="line_index + 1"/></td>
+                                <td><span t-field="line.name"/></td>
+                                <td class="text-end"><span t-field="line.quantity"/></td>
+                                <td><span t-field="line.uom"/></td>
+                                <td><span t-field="line.notes"/></td>
+                            </tr>
+                        </t>
+                        <tr t-else="">
+                            <td colspan="5" class="text-center text-muted">See scope / requirements below.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div t-if="o.description" class="mt-4">
+                    <h5>Scope / Requirements</h5>
+                    <div class="border rounded p-2" t-field="o.description"/>
+                </div>
+
+                <div class="mt-4 pt-2 border-top text-muted small">
+                    <p class="mb-1">
+                        Please submit your official quotation referencing <strong t-field="o.name"/>
+                        <t t-if="o.deadline"> on or before <strong t-field="o.deadline"/></t>,
+                        including unit prices, total amount, delivery/execution duration, validity, and payment terms.
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_construction_rfq">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="construction_budget_control.report_construction_rfq_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

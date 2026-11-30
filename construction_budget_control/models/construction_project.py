@@ -2,236 +2,292 @@ import base64
 import io
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import UserError
 
-
-try:
-    import xlsxwriter
-except ImportError:
-    xlsxwriter = None
+from .construction_approval_mixin import APPROVAL_STATES
 
 
 class ConstructionProject(models.Model):
     _name = "construction.project"
-    _description = "Construction Project (Budget Control)"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
-    _order = "name"
+    _description = "Construction Project"
+    _inherit = ["construction.approval.mixin"]
+    _order = "id desc"
 
-    name = fields.Char(required=True, tracking=True)
-    code = fields.Char(string="Project Code", tracking=True)
-    active = fields.Boolean(default=True)
-    company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company)
-    currency_id = fields.Many2one(related="company_id.currency_id", string="Currency", readonly=True)
-    partner_id = fields.Many2one("construction.vendor", string="Client / Subcontractor")
-    project_manager_id = fields.Many2one("res.users", string="Project Manager", tracking=True)
-    site_address = fields.Text(string="Site Address")
-    date_start = fields.Date(string="Start Date")
-    date_end = fields.Date(string="Target End Date")
+    name = fields.Char(string="Project Name", required=True, tracking=True)
+    code = fields.Char(string="Reference", readonly=True, copy=False, default=lambda self: _("New"))
     state = fields.Selection(
-        [("planning", "Planning"), ("active", "Active"), ("on_hold", "On Hold"), ("closed", "Closed")],
-        default="planning",
+        selection_add=[("closed", "Closed")],
+        ondelete={"closed": "set default"},
+    )
+    company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company)
+    project_company_id = fields.Many2one("construction.company", string="Project Company", tracking=True, index=True)
+    currency_id = fields.Many2one(
+        "res.currency",
+        string="Currency",
+        required=True,
         tracking=True,
+        default=lambda self: self.env.company.currency_id,
     )
-    total_budget = fields.Monetary(string="Total Approved Budget", required=True, tracking=True)
+    client_name = fields.Char(string="Client")
+    location = fields.Char()
+    project_manager_id = fields.Many2one("res.users", string="Project Manager", tracking=True,
+                                         default=lambda self: self.env.user)
+    start_date = fields.Date()
+    end_date = fields.Date()
+    description = fields.Html()
 
-    material_ids = fields.One2many(
-        "construction.project.budget.material", "project_id", string="Project Budget Materials"
-    )
-    material_count = fields.Integer(compute="_compute_material_stats", string="Material Count")
-    materials_total_cost = fields.Monetary(
-        compute="_compute_material_stats", string="Approved Materials Total Cost", store=True
-    )
+    budget_line_ids = fields.One2many("construction.budget.line", "project_id", string="Budget Lines", copy=True)
+    total_budget = fields.Monetary(string="Total Budget", compute="_compute_total_budget", store=True, tracking=True)
+    committed_amount = fields.Monetary(string="Committed", compute="_compute_usage")
+    pending_amount = fields.Monetary(string="Pending", compute="_compute_usage")
+    remaining_amount = fields.Monetary(string="Remaining", compute="_compute_usage")
+    paid_amount = fields.Monetary(string="Paid", compute="_compute_usage")
+    used_pct = fields.Float(string="% Used", compute="_compute_usage")
 
-    po_ids = fields.One2many("construction.budget.po", "project_id", string="Purchase Orders")
-    po_count = fields.Integer(compute="_compute_po_stats")
-    approved_amount = fields.Monetary(compute="_compute_po_stats", store=True)
-    pending_amount = fields.Monetary(compute="_compute_po_stats", store=True)
-    remaining_budget = fields.Monetary(compute="_compute_po_stats", store=True)
-    budget_used_pct = fields.Float(compute="_compute_po_stats", string="% Committed")
+    rfq_ids = fields.One2many("construction.rfq", "project_id", string="RFQs")
+    po_ids = fields.One2many("construction.po", "project_id", string="Purchase Orders")
+    rfq_count = fields.Integer(compute="_compute_counts")
+    po_count = fields.Integer(compute="_compute_counts")
 
-    construction_invoice_ids = fields.One2many("construction.budget.invoice", "project_id", string="Vendor Invoices")
-    construction_invoice_count = fields.Integer(compute="_compute_project_counts", string="Invoice Count")
-
-    receipt_ids = fields.One2many("construction.budget.receipt", "project_id", string="Item Receipts")
-    receipt_count = fields.Integer(compute="_compute_project_counts", string="Receipt Count")
-
-    @api.depends("material_ids", "material_ids.state", "material_ids.total_cost")
-    def _compute_material_stats(self):
+    @api.depends("budget_line_ids.planned_amount")
+    def _compute_total_budget(self):
         for project in self:
-            project.material_count = len(project.material_ids)
-            project.materials_total_cost = sum(
-                project.material_ids.filtered(lambda m: m.state == "approved").mapped("total_cost")
+            project.total_budget = sum(project.budget_line_ids.mapped("planned_amount"))
+
+    @api.depends("budget_line_ids.committed_amount", "budget_line_ids.pending_amount", "total_budget",
+                 "po_ids.paid_amount", "po_ids.state")
+    def _compute_usage(self):
+        for project in self:
+            lines = project.budget_line_ids
+            project.committed_amount = sum(lines.mapped("committed_amount"))
+            project.pending_amount = sum(lines.mapped("pending_amount"))
+            project.remaining_amount = project.total_budget - project.committed_amount - project.pending_amount
+            project.paid_amount = sum(
+                project.po_ids.filtered(lambda p: p.state not in ("draft", "rejected", "cancelled")).mapped("paid_amount")
             )
+            used = project.committed_amount + project.pending_amount
+            project.used_pct = used / project.total_budget * 100 if project.total_budget else 0.0
 
-    @api.depends("po_ids", "construction_invoice_ids", "receipt_ids")
-    def _compute_project_counts(self):
+    @api.depends("rfq_ids", "po_ids")
+    def _compute_counts(self):
         for project in self:
-            project.construction_invoice_count = len(project.construction_invoice_ids)
-            project.receipt_count = len(project.receipt_ids)
+            project.rfq_count = len(project.rfq_ids)
+            project.po_count = len(project.po_ids)
 
-    def _check_three_approvers_deletion_auth(self):
-        user = self.env.user
-        if user.has_group("base.group_system"):
-            return
-        manager_group = self.env.ref("construction_budget_control.group_construction_manager", raise_if_not_found=False)
-        accounting_group = self.env.ref("construction_budget_control.group_construction_accounting_approver", raise_if_not_found=False)
-        gm_group = self.env.ref("construction_budget_control.group_construction_gm_approver", raise_if_not_found=False)
-        chairman_group = self.env.ref("construction_budget_control.group_construction_chairman_approver", raise_if_not_found=False)
+    @api.onchange("project_company_id")
+    def _onchange_project_company_id(self):
+        if self.project_company_id and self.project_company_id.currency_id:
+            self.currency_id = self.project_company_id.currency_id
 
-        is_manager = manager_group and user in manager_group.user_ids
-        has_all_three = (
-            accounting_group and user in accounting_group.user_ids and
-            gm_group and user in gm_group.user_ids and
-            chairman_group and user in chairman_group.user_ids
-        )
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("code", _("New")) == _("New"):
+                vals["code"] = self.env["ir.sequence"].next_by_code("construction.project") or _("New")
+        return super().create(vals_list)
 
-        if not (is_manager or has_all_three):
-            raise AccessError(_(
-                "Deletion Restricted: You cannot delete records without the approval authorization of all three approver roles "
-                "(Accounting Manager, CEO, and Chairman)."
-            ))
-
-    def unlink(self):
-        self._check_three_approvers_deletion_auth()
-        return super().unlink()
-
-    def action_submit_draft_materials(self):
-
-        self.ensure_one()
-        draft_materials = self.material_ids.filtered(lambda m: m.state == "draft")
-        if not draft_materials:
-            raise UserError(_("There are no draft budget materials to submit."))
-        draft_materials.action_submit()
-        return True
-
-    def action_accounting_approve_materials(self):
-        self.ensure_one()
-        materials = self.material_ids.filtered(lambda m: m.state == "accounting_review")
-        if not materials:
-            raise UserError(_("There are no materials waiting for Accounting approval."))
-        materials.action_accounting_approve()
-        return True
-
-    def action_ceo_approve_materials(self):
-        self.ensure_one()
-        materials = self.material_ids.filtered(lambda m: m.state == "ceo_review")
-        if not materials:
-            raise UserError(_("There are no materials waiting for CEO approval."))
-        materials.action_ceo_approve()
-        return True
-
-    def action_chairman_approve_materials(self):
-        self.ensure_one()
-        materials = self.material_ids.filtered(lambda m: m.state == "chairman_review")
-        if not materials:
-            raise UserError(_("There are no materials waiting for Chairman approval."))
-        materials.action_chairman_approve()
-        return True
-
-
-    @api.depends("total_budget", "po_ids.amount", "po_ids.state")
-    def _compute_po_stats(self):
-        pending_states = ("accounting_review", "gm_review", "chairman_review")
+    @api.depends("name", "code")
+    def _compute_display_name(self):
         for project in self:
-            pos = project.po_ids
-            approved = sum(pos.filtered(lambda p: p.state == "approved").mapped("amount"))
-            pending = sum(pos.filtered(lambda p: p.state in pending_states).mapped("amount"))
-            project.po_count = len(pos)
-            project.approved_amount = approved
-            project.pending_amount = pending
-            project.remaining_budget = project.total_budget - approved - pending
-            project.budget_used_pct = (
-                (approved + pending) / project.total_budget * 100 if project.total_budget else 0.0
-            )
+            if project.code and project.code != _("New"):
+                project.display_name = "[%s] %s" % (project.code, project.name or "")
+            else:
+                project.display_name = project.name or ""
+
+    def write(self, vals):
+        if "budget_line_ids" in vals:
+            locked = self.filtered(lambda p: p.state not in ("draft", "rejected"))
+            if locked:
+                raise UserError(_("Budget lines can only be changed while the project is in Draft. "
+                                  "Use 'Revise Budget' to reopen it."))
+        return super().write(vals)
+
+    # ------------------------------------------------------------------
+    # Approval hooks
+    # ------------------------------------------------------------------
+    def _get_approval_amount(self):
+        return self.total_budget
+
+    def _get_submit_states(self):
+        return ("draft",)
+
+    def _check_before_submit(self):
+        if not self.budget_line_ids:
+            raise UserError(_("Add at least one budget line before submitting."))
+        if self.total_budget <= 0:
+            raise UserError(_("The total budget must be greater than zero."))
+        for line in self.budget_line_ids:
+            committed, pending = line._get_usage()
+            if line.planned_amount < committed + pending:
+                raise UserError(_(
+                    "Budget for '%(cat)s' (%(planned)s) is lower than what is already committed/pending "
+                    "(%(used)s).", cat=line.category_id.name, planned=line.planned_amount,
+                    used=committed + pending,
+                ))
+
+    # ------------------------------------------------------------------
+    # Actions
+    # ------------------------------------------------------------------
+    def action_revise_budget(self):
+        """Reopen an approved budget for changes. It must be approved again."""
+        if not self.env.user.has_group("construction_budget_control.group_construction_manager"):
+            raise UserError(_("Only Construction Administrators can revise an approved budget."))
+        for project in self:
+            if project.state != "approved":
+                raise UserError(_("Only approved budgets can be revised."))
+            project._write_state({"state": "draft"})
+            project.message_post(body=_("Budget reopened for revision by %s. "
+                                        "New RFQs are blocked until it is approved again.", self.env.user.name))
+        return True
+
+    def action_close(self):
+        for project in self:
+            if project.state != "approved":
+                raise UserError(_("Only approved projects can be closed."))
+            open_pos = project.po_ids.filtered(lambda p: p.state not in ("closed", "cancelled"))
+            if open_pos:
+                raise UserError(_(
+                    "All Purchase Orders must be closed or cancelled before closing the project (open: %s).",
+                    ", ".join(open_pos.mapped("name")),
+                ))
+            pending_rfqs = project.rfq_ids.filtered(lambda r: r.state not in ("approved", "rejected", "cancelled"))
+            if pending_rfqs:
+                raise UserError(_(
+                    "Finish or cancel all pending RFQs before closing the project (%s).",
+                    ", ".join(pending_rfqs.mapped("name")),
+                ))
+            project._write_state({"state": "closed"})
+            project.message_post(body=_("Project closed by %s.", self.env.user.name))
+        return True
+
+    def action_reopen(self):
+        for project in self:
+            if project.state != "closed":
+                raise UserError(_("Only closed projects can be reopened."))
+            project._write_state({"state": "approved"})
+            project.message_post(body=_("Project reopened by %s.", self.env.user.name))
+        return True
+
+    def action_view_rfqs(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("RFQs"),
+            "res_model": "construction.rfq",
+            "view_mode": "list,form",
+            "domain": [("project_id", "=", self.id)],
+            "context": {"default_project_id": self.id},
+        }
 
     def action_view_pos(self):
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
             "name": _("Purchase Orders"),
-            "res_model": "construction.budget.po",
+            "res_model": "construction.po",
             "view_mode": "list,form",
             "domain": [("project_id", "=", self.id)],
-            "context": {"default_project_id": self.id},
+            "context": {"create": False},
         }
 
-    def action_view_invoices(self):
+    def action_export_budget_xlsx(self):
         self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Vendor Bills"),
-            "res_model": "construction.budget.invoice",
-            "view_mode": "list,form",
-            "domain": [("project_id", "=", self.id)],
-            "context": {"default_project_id": self.id},
-        }
+        try:
+            import xlsxwriter
+        except ImportError as e:
+            raise UserError(_("The Python library 'xlsxwriter' is required for Excel export.")) from e
 
-    def action_view_receipts(self):
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Item Receipts"),
-            "res_model": "construction.budget.receipt",
-            "view_mode": "list,form",
-            "domain": [("project_id", "=", self.id)],
-            "context": {"default_project_id": self.id},
-        }
-
-    def action_export_all_bom_excel(self):
-        self.ensure_one()
-        if not xlsxwriter:
-            raise UserError(_(
-                "The 'xlsxwriter' Python library is required for Excel export. "
-                "Please ask your administrator to install it (pip install xlsxwriter)."
-            ))
-        if not self.po_ids:
-            raise UserError(_("This project has no Purchase Orders to export."))
-
+        state_labels = dict(APPROVAL_STATES + [
+            ("partially_paid", "Partially Paid"), ("received", "Received"),
+            ("paid", "Paid"), ("closed", "Closed"),
+        ])
         output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {"in_memory": True})
-        bold = workbook.add_format({"bold": True, "font_size": 14})
-        header_fmt = workbook.add_format({"bold": True, "bg_color": "#D9D9D9", "border": 1})
-        cell_fmt = workbook.add_format({"border": 1})
-        money_fmt = workbook.add_format({"border": 1, "num_format": "#,##0.00"})
-        total_fmt = workbook.add_format({"bold": True, "border": 1, "num_format": "#,##0.00"})
+        wb = xlsxwriter.Workbook(output, {"in_memory": True})
+        title = wb.add_format({"bold": True, "font_size": 14})
+        bold = wb.add_format({"bold": True})
+        head = wb.add_format({"bold": True, "bg_color": "#D9E1F2", "border": 1})
+        money = wb.add_format({"num_format": "#,##0.00", "border": 1})
+        money_bold = wb.add_format({"num_format": "#,##0.00", "border": 1, "bold": True})
+        cell = wb.add_format({"border": 1})
+        pct = wb.add_format({"num_format": "0.0\"%\"", "border": 1})
 
-        summary = workbook.add_worksheet("Summary")
-        summary.write(0, 0, "Project BOM Export - %s" % self.name, bold)
-        headers = ["PO Reference", "Vendor", "Status", "PO Amount", "BOM Lines Total"]
+        ws = wb.add_worksheet("Budget")
+        ws.set_column(0, 0, 28)
+        ws.set_column(1, 6, 16)
+        ws.write(0, 0, self.display_name, title)
+        ws.write(1, 0, _("Client: %s", self.client_name or "-"))
+        ws.write(2, 0, _("Status: %s", state_labels.get(self.state, self.state)))
+        ws.write(3, 0, _("Currency: %s", self.currency_id.name or ""))
+
+        headers = [_("Category"), _("Budget"), _("Committed"), _("Paid"), _("Pending"), _("Remaining"), _("% Used")]
         for col, h in enumerate(headers):
-            summary.write(2, col, h, header_fmt)
-        row = 3
-        used_names = set()
-        for po in self.po_ids:
-            summary.write(row, 0, po.name, cell_fmt)
-            summary.write(row, 1, po.vendor_id.name or "", cell_fmt)
-            summary.write(row, 2, dict(po._fields["state"].selection).get(po.state), cell_fmt)
-            summary.write(row, 3, po.amount, money_fmt)
-            summary.write(row, 4, po.lines_total, money_fmt)
+            ws.write(5, col, h, head)
+        row = 6
+        for line in self.budget_line_ids:
+            ws.write(row, 0, line.category_id.name, cell)
+            ws.write_number(row, 1, line.planned_amount, money)
+            ws.write_number(row, 2, line.committed_amount, money)
+            ws.write_number(row, 3, line.paid_amount, money)
+            ws.write_number(row, 4, line.pending_amount, money)
+            ws.write_number(row, 5, line.remaining_amount, money)
+            ws.write_number(row, 6, line.used_pct, pct)
             row += 1
+        ws.write(row, 0, _("Total"), head)
+        ws.write_number(row, 1, self.total_budget, money_bold)
+        ws.write_number(row, 2, self.committed_amount, money_bold)
+        ws.write_number(row, 3, self.paid_amount, money_bold)
+        ws.write_number(row, 4, self.pending_amount, money_bold)
+        ws.write_number(row, 5, self.remaining_amount, money_bold)
+        ws.write_number(row, 6, self.used_pct, pct)
 
-            base_name = (po.name or "PO%s" % po.id).replace("/", "-")[:28]
-            sheet_name = base_name
-            i = 1
-            while sheet_name in used_names:
-                sheet_name = ("%s_%s" % (base_name, i))[:31]
-                i += 1
-            used_names.add(sheet_name)
+        ws2 = wb.add_worksheet("Purchase Orders")
+        ws2.set_column(0, 8, 18)
+        po_headers = [_("PO"), _("Category"), _("Vendor"), _("RFQ"), _("Amount"), _("Paid"), _("Remaining"), _("Invoices"), _("Status"), _("Date")]
+        for col, h in enumerate(po_headers):
+            ws2.write(0, col, h, head)
+        r = 1
+        for po in self.po_ids.sorted("id"):
+            ws2.write(r, 0, po.name, cell)
+            ws2.write(r, 1, po.budget_line_id.category_id.name or "", cell)
+            ws2.write(r, 2, po.vendor_id.name or "", cell)
+            ws2.write(r, 3, po.rfq_id.name or "", cell)
+            ws2.write_number(r, 4, po.amount, money)
+            ws2.write_number(r, 5, po.paid_amount, money)
+            ws2.write_number(r, 6, po.remaining_to_pay, money)
+            ws2.write_number(r, 7, po.invoice_count, cell)
+            ws2.write(r, 8, state_labels.get(po.state, po.state), cell)
+            ws2.write(r, 9, fields.Date.to_string(po.date) if po.date else "", cell)
+            r += 1
+        live_pos = self.po_ids.filtered(lambda p: p.state != "cancelled")
+        ws2.write(r + 1, 3, _("Total"), bold)
+        ws2.write_number(r + 1, 4, sum(live_pos.mapped("amount")), money_bold)
+        ws2.write_number(r + 1, 5, sum(live_pos.mapped("paid_amount")), money_bold)
+        ws2.write_number(r + 1, 6, sum(live_pos.mapped("remaining_to_pay")), money_bold)
 
-            po_sheet = workbook.add_worksheet(sheet_name)
-            po_sheet.write(0, 0, "%s - %s" % (po.name, po.vendor_id.name or ""), bold)
-            po._write_bom_lines(po_sheet, header_fmt, cell_fmt, money_fmt, total_fmt, start_row=2)
+        ws3 = wb.add_worksheet("Payment Requests")
+        ws3.set_column(0, 7, 18)
+        pay_headers = [_("Request"), _("PO"), _("Item"), _("Vendor"), _("Amount"), _("Status"), _("Paid Date"), _("Reference")]
+        for col, h in enumerate(pay_headers):
+            ws3.write(0, col, h, head)
+        pr = 1
+        pay_reqs = self.env["construction.payment.request"].search([("project_id", "=", self.id)], order="id asc")
+        for req in pay_reqs:
+            ws3.write(pr, 0, req.name, cell)
+            ws3.write(pr, 1, req.po_id.name or "", cell)
+            ws3.write(pr, 2, req.po_line_id.name or "", cell)
+            ws3.write(pr, 3, req.vendor_id.name or "", cell)
+            ws3.write_number(pr, 4, req.amount, money)
+            ws3.write(pr, 5, state_labels.get(req.state, req.state), cell)
+            ws3.write(pr, 6, fields.Date.to_string(req.paid_date) if req.paid_date else "", cell)
+            ws3.write(pr, 7, req.payment_reference or "", cell)
+            pr += 1
+        wb.close()
 
-        summary.set_column(0, 0, 20)
-        summary.set_column(1, 1, 30)
-        summary.set_column(2, 2, 18)
-        summary.set_column(3, 4, 16)
-
-        workbook.close()
-        output.seek(0)
+        filename = "%s_budget.xlsx" % (self.code or self.name).replace("/", "-")
         attachment = self.env["ir.attachment"].create({
-            "name": "BOM_Export_%s.xlsx" % self.name,
-            "datas": base64.b64encode(output.read()),
+            "name": filename,
+            "type": "binary",
+            "datas": base64.b64encode(output.getvalue()),
             "res_model": self._name,
             "res_id": self.id,
             "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
