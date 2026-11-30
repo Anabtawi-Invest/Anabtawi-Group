@@ -107,7 +107,8 @@ class HrPayslip(models.Model):
         alloc = self.env['hr.leave.allocation'].sudo().search([
             ('employee_id', '=', self.employee_id.id), ('holiday_status_id', '=', leave_type.id),
             ('state', '=', 'validate')], order='date_to desc, id desc', limit=1)
-        ctx_leave = Leave.with_context(employee_id=self.employee_id.id, **LEAVE_CTX)
+        ctx_leave = Leave.with_context(
+            employee_id=self.employee_id.id, pfr_allow_terminated_leave=True, **LEAVE_CTX)
 
         remaining, day = hours, self.date_from
         while remaining > 0.01 and day <= self.date_to:
@@ -137,7 +138,12 @@ class HrPayslip(models.Model):
             day += timedelta(days=1)
 
     def _pfr_force_leave_balance(self, leave_type, target_hours, alloc_name, allocated_field, consume_label):
-        """Make `leave_type` balance equal `target_hours` via allocation (gap>0) or settlement leave (gap<0)."""
+        """Make `leave_type` balance equal `target_hours` via allocation.
+
+        gap>0  -> positive allocation
+        gap<0  -> negative allocation (works for terminated employees; settlement
+                 leaves are blocked for them by anabtawi_payrun_status_filter)
+        """
         self.ensure_one()
         Alloc = self.env['hr.leave.allocation'].sudo()
         settlement = self.env['pfr.settlement']
@@ -153,19 +159,17 @@ class HrPayslip(models.Model):
         target = round(target_hours or 0.0, 2)
         current = round(sum(settlement.balance_hours([self.employee_id.id], leave_type.ids).values()), 2)
         gap = round(target - current, 2)
-        if gap > 0.01:
-            vals = {'name': alloc_name, 'employee_id': self.employee_id.id, 'holiday_status_id': leave_type.id,
-                    'number_of_days': round(gap / 8.0, 4), 'date_from': self.date_from}
-            for fname, val in (('holiday_type', 'employee'), ('allocation_type', 'regular')):
-                if fname in Alloc._fields:
-                    vals[fname] = val
-            alloc = Alloc.with_context(employee_id=self.employee_id.id, **ALLOC_CTX).create(vals)
-            self._pfr_validate_allocation(alloc)
-            self._pfr_set({allocated_field: vals['number_of_days']})
-        else:
+        if abs(gap) <= 0.01:
             self._pfr_set({allocated_field: 0.0})
-            if gap < -0.01:
-                self._pfr_create_settlement_leaves(leave_type, -gap, consume_label)
+            return
+        vals = {'name': alloc_name, 'employee_id': self.employee_id.id, 'holiday_status_id': leave_type.id,
+                'number_of_days': round(gap / 8.0, 4), 'date_from': self.date_from}
+        for fname, val in (('holiday_type', 'employee'), ('allocation_type', 'regular')):
+            if fname in Alloc._fields:
+                vals[fname] = val
+        alloc = Alloc.with_context(employee_id=self.employee_id.id, **ALLOC_CTX).create(vals)
+        self._pfr_validate_allocation(alloc)
+        self._pfr_set({allocated_field: vals['number_of_days']})
 
     def _pfr_force_extra_hours(self, extra_type):
         """Store the Extra Hours time-off balance as real hours.
