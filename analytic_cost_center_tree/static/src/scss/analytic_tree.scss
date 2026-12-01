@@ -96,13 +96,19 @@
         th:first-child,
         td:first-child {
             white-space: normal;
+            width: auto;
             min-width: 280px;
         }
-    }
 
-    .o_act_num {
-        text-align: end;
-        font-variant-numeric: tabular-nums;
+        // Keep ID, Lines, Debit, Credit and Balance only as wide as the
+        // figures, and put the title on the same edge as the number.
+        th.o_act_num,
+        td.o_act_num {
+            width: 1%;
+            text-align: end;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     .o_act_plan {

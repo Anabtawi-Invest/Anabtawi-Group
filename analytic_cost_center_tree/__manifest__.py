@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Analytic Cost Center Tree",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "category": "Accounting/Reporting",
     "summary": "Expandable tree of analytic plans and cost centers with debit, credit, and balance.",
     "description": """
