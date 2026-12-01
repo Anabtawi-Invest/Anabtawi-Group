@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_anabtawi_wa" model="ir.ui.view">
+        <field name="name">res.config.settings.form.anabtawi.wa</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <div class="app_settings_block" data-string="WhatsApp Orders"
+                     string="WhatsApp Orders" data-key="anabtawi_whatsapp_orders">
+                    <h2>Customer Contact</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="anabtawi_customer_wa_number"/>
+                                <field name="anabtawi_customer_wa_number"/>
+                                <div class="text-muted">Used by the QR codes below.</div>
+                                <div class="mt8">
+                                    <a href="/anabtawi/whatsapp/qr" target="_blank">Open WhatsApp chat QR (print this)</a>
+                                </div>
+                                <div class="mt4">
+                                    <a href="/anabtawi/whatsapp/qr-contact" target="_blank">Open save-contact QR (optional)</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h2>WhatsApp Cloud API</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="anabtawi_wa_verify_token"/>
+                                <field name="anabtawi_wa_verify_token"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="anabtawi_wa_app_secret"/>
+                                <field name="anabtawi_wa_app_secret"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="anabtawi_wa_access_token"/>
+                                <field name="anabtawi_wa_access_token"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="anabtawi_wa_graph_version"/>
+                                <field name="anabtawi_wa_graph_version"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

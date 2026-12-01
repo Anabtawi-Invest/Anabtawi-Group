@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_anabtawi_branch_list" model="ir.ui.view">
+        <field name="name">anabtawi.branch.list</field>
+        <field name="model">anabtawi.branch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="warehouse_id"/>
+                <field name="delivery_radius_km"/>
+                <field name="accepting_orders"/>
+                <field name="wa_branch_number"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_anabtawi_branch_form" model="ir.ui.view">
+        <field name="name">anabtawi.branch.form</field>
+        <field name="model">anabtawi.branch</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="warehouse_id"/>
+                            <field name="accepting_orders"/>
+                        </group>
+                        <group string="Location and Hours">
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                            <field name="delivery_radius_km"/>
+                            <field name="opening_hour" widget="float_time"/>
+                            <field name="closing_hour" widget="float_time"/>
+                        </group>
+                    </group>
+                    <group string="WhatsApp">
+                        <field name="wa_branch_number"/>
+                        <field name="wa_phone_number_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_anabtawi_branch" model="ir.actions.act_window">
+        <field name="name">Branches</field>
+        <field name="res_model">anabtawi.branch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_anabtawi_root" name="WhatsApp Orders" sequence="50"/>
+    <menuitem id="menu_anabtawi_branches" name="Branches" parent="menu_anabtawi_root"
+              action="action_anabtawi_branch" sequence="10"/>
+</odoo>

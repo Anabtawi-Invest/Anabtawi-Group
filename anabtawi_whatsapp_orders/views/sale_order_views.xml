@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_anabtawi_wa" model="ir.ui.view">
+        <field name="name">sale.order.form.anabtawi.wa</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="WhatsApp" name="anabtawi_wa" invisible="not wa_reference">
+                    <group>
+                        <group string="Order">
+                            <field name="wa_reference"/>
+                            <field name="wa_customer_phone"/>
+                            <field name="branch_id"/>
+                            <field name="wa_status"/>
+                        </group>
+                        <group string="Timing">
+                            <field name="wa_received_at"/>
+                            <field name="wa_accepted_at"/>
+                            <field name="wa_ready_at"/>
+                            <field name="wa_out_at"/>
+                            <field name="wa_delivered_at"/>
+                            <field name="wa_prep_minutes"/>
+                            <field name="wa_total_minutes"/>
+                        </group>
+                    </group>
+                    <field name="wa_status_log_ids">
+                        <list editable="bottom">
+                            <field name="timestamp"/>
+                            <field name="status"/>
+                            <field name="actor"/>
+                            <field name="source"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
