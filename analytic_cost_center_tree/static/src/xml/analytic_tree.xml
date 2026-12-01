@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="analytic_cost_center_tree.Tree">
+        <div class="o_act o_action">
+            <div class="o_act_bar">
+                <div class="o_act_field">
+                    <label>Company</label>
+                    <select class="o_input" t-on-change="(ev) => this.onCompanyChange(ev)">
+                        <t t-foreach="state.companies" t-as="company" t-key="company.id">
+                            <option t-att-value="company.id" t-att-selected="company.id === state.companyId" t-out="company.name"/>
+                        </t>
+                    </select>
+                </div>
+                <div class="o_act_field">
+                    <label>From</label>
+                    <input type="date" class="o_input" t-att-value="state.dateFrom" t-on-change="(ev) => this.onDateFrom(ev)"/>
+                </div>
+                <div class="o_act_field">
+                    <label>To</label>
+                    <input type="date" class="o_input" t-att-value="state.dateTo" t-on-change="(ev) => this.onDateTo(ev)"/>
+                </div>
+                <label class="o_act_check">
+                    <input type="checkbox" t-att-checked="state.includeArchived" t-on-change="(ev) => this.onArchived(ev)"/>
+                    Include archived
+                </label>
+                <div class="o_act_field o_act_search">
+                    <label>Search</label>
+                    <input type="text" class="o_input" placeholder="Name, code, or id" t-att-value="state.search" t-on-input="(ev) => this.onSearch(ev)"/>
+                </div>
+                <button type="button" class="btn btn-primary" t-on-click="() => this.load()">Refresh</button>
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.expandAll()">Expand all</button>
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.collapseAll()">Collapse</button>
+            </div>
+            <div class="o_act_note">
+                Posted journal items of the selected company. A plan row is the sum of the cost centers under it.
+                Balance = Debit − Credit. The id stays the same when a cost center is renamed.
+                <span class="o_act_counts">
+                    <t t-out="state.counts.plans"/> plans · <t t-out="state.counts.accounts"/> cost centers
+                </span>
+            </div>
+            <div t-if="state.error" class="o_act_error" t-out="state.error"/>
+            <div t-if="state.loading" class="o_act_loading">Loading analytic tree…</div>
+            <div t-else="" class="o_act_scroll">
+                <table class="o_act_table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th class="o_act_num">ID</th>
+                            <th>Company</th>
+                            <th class="o_act_num">Lines</th>
+                            <th class="o_act_num">Debit</th>
+                            <th class="o_act_num">Credit</th>
+                            <th class="o_act_num">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-if="!visibleRows.length">
+                            <td colspan="8" class="o_act_empty">No analytic plans or cost centers for this company.</td>
+                        </tr>
+                        <tr t-foreach="visibleRows" t-as="row" t-key="row.key"
+                            t-on-click="() => this.onRowClick(row)"
+                            t-att-class="{
+                                'o_act_plan': row.node_type === 'plan',
+                                'o_act_account': row.node_type === 'account',
+                                'o_act_archived': row.node_type === 'account' and !row.active,
+                                'o_act_open': this.isOpen(row),
+                                'o_act_branch': row.has_children,
+                            }">
+                            <td>
+                                <span class="o_act_name" t-att-style="'padding-inline-start:' + (row.depth * 18) + 'px'">
+                                    <span t-if="row.has_children" class="o_act_caret">
+                                        <i t-att-class="this.isOpen(row) ? 'fa fa-chevron-down' : 'fa fa-chevron-right'"/>
+                                    </span>
+                                    <span t-else="" class="o_act_caret o_act_leaf"/>
+                                    <span>
+                                        <span t-out="row.name"/>
+                                        <span t-if="row.code" class="o_act_code" t-out="row.code"/>
+                                        <span t-if="row.node_type === 'account' and !row.active" class="o_act_badge">Archived</span>
+                                    </span>
+                                </span>
+                            </td>
+                            <td t-out="row.node_type === 'plan' ? 'Plan' : 'Cost center'"/>
+                            <td class="o_act_num" t-out="row.record_id"/>
+                            <td t-out="row.company_name or ''"/>
+                            <td class="o_act_num" t-out="this.formatCount(row.line_count)"/>
+                            <td class="o_act_num" t-out="this.formatAmount(row.debit)"/>
+                            <td class="o_act_num" t-out="this.formatAmount(row.credit)"/>
+                            <td class="o_act_num" t-out="this.formatAmount(row.balance)"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

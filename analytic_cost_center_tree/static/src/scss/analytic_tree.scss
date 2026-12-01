@@ -1,0 +1,156 @@
+.o_act {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--o-view-background-color, #fff);
+    color: var(--o-main-text-color, #212529);
+
+    .o_act_bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-end;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--o-border-color, #dee2e6);
+    }
+
+    .o_act_field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 140px;
+
+        label {
+            font-size: 12px;
+            color: var(--o-gray-600, #6c757d);
+        }
+    }
+
+    .o_act_search {
+        min-width: 220px;
+        flex: 1;
+    }
+
+    .o_act_check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .o_act_note {
+        padding: 8px 16px;
+        font-size: 12px;
+        color: var(--o-gray-700, #495057);
+        background: var(--o-gray-100, #f8f9fa);
+        border-bottom: 1px solid var(--o-border-color, #dee2e6);
+    }
+
+    .o_act_counts {
+        margin-inline-start: 8px;
+        font-weight: 600;
+    }
+
+    .o_act_error {
+        margin: 12px 16px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .o_act_loading,
+    .o_act_empty {
+        padding: 24px 16px;
+        color: var(--o-gray-600, #6c757d);
+    }
+
+    .o_act_scroll {
+        flex: 1;
+        overflow: auto;
+    }
+
+    .o_act_table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+
+        th,
+        td {
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--o-border-color, #e9ecef);
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: var(--o-list-footer-bg-color, #f8f9fa);
+            font-weight: 600;
+            text-align: start;
+        }
+
+        th:first-child,
+        td:first-child {
+            white-space: normal;
+            min-width: 280px;
+        }
+    }
+
+    .o_act_num {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_act_plan {
+        font-weight: 600;
+        background: #f3f7fb;
+    }
+
+    .o_act_branch {
+        cursor: pointer;
+    }
+
+    .o_act_account:hover,
+    .o_act_plan:hover {
+        background: #e8f0f8;
+    }
+
+    .o_act_archived {
+        color: #6c757d;
+    }
+
+    .o_act_name {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .o_act_caret {
+        display: inline-flex;
+        width: 14px;
+        justify-content: center;
+        color: #5c6b7a;
+    }
+
+    .o_act_code,
+    .o_act_badge {
+        margin-inline-start: 8px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #6c757d;
+    }
+
+    .o_act_badge {
+        border: 1px solid #ced4da;
+        border-radius: 10px;
+        padding: 0 6px;
+    }
+}
+
+html[dir="rtl"] .o_act .fa-chevron-right {
+    transform: scaleX(-1);
+}

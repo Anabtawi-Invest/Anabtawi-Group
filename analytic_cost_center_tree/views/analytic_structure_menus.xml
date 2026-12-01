@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_analytic_cost_center_tree" model="ir.actions.client">
+        <field name="name">Analytic Cost Center Tree</field>
+        <field name="tag">analytic_cost_center_tree</field>
+    </record>
+
+    <menuitem id="menu_analytic_cost_center_tree"
+              name="Analytic Cost Center Tree"
+              parent="account.menu_finance_reports"
+              action="action_analytic_cost_center_tree"
+              groups="account.group_account_readonly,account.group_account_invoice"
+              sequence="15"/>
+</odoo>
