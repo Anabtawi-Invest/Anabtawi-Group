@@ -81,7 +81,13 @@ export class AnalyticCostCenterTree extends Component {
     }
 
     toggle(row) {
-        this.state.expanded[row.key] = !this.state.expanded[row.key];
+        const expanded = Object.assign({}, this.state.expanded);
+        if (expanded[row.key]) {
+            delete expanded[row.key];
+        } else {
+            expanded[row.key] = true;
+        }
+        this.state.expanded = expanded;
     }
 
     expandAll() {
@@ -159,7 +165,7 @@ export class AnalyticCostCenterTree extends Component {
         const out = [];
         const walk = (parent, depth, force) => {
             for (const row of children[parent] || []) {
-                const selfMatch = !query || matches(row);
+                const selfMatch = !!query && matches(row);
                 if (query && !force && !keep[row.key]) {
                     continue;
                 }
@@ -167,9 +173,11 @@ export class AnalyticCostCenterTree extends Component {
                 if (!row.has_children) {
                     continue;
                 }
-                const open = force || selfMatch || (query ? keep[row.key] : !!this.state.expanded[row.key]);
+                const open = query
+                    ? force || selfMatch || !!keep[row.key]
+                    : !!this.state.expanded[row.key];
                 if (open) {
-                    walk(row.key, depth + 1, force || (!!query && selfMatch));
+                    walk(row.key, depth + 1, force || selfMatch);
                 }
             }
         };
