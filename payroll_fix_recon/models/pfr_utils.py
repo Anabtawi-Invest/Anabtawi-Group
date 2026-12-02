@@ -12,9 +12,27 @@ PH_RATE = 1.5
 REST_DAY_OT_HOURS = DAILY_HOURS * PH_RATE      # unused earned rest day => 12h extra
 HOURLY_DIVISOR = 240.0
 ANNUAL_DAY_DIVISOR = 30.0
-REST_CYCLE_DAYS = 6                            # 1 rest day per 6 physical days
+REST_CYCLE_DAYS = 6                            # 6 work + 1 rest = 7-day cycle (rest rounded up)
+FULL_REST_COUNTED_DAYS = 24                    # counted days (work + cycle rest) >= 24 → full Mon/Fri cap
 MONTHLY_REST_ALLOWANCE = 4
 DEFAULT_TZ = 'Asia/Amman'
+
+
+def rest_days_from_qualifying(qualifying_days, cap):
+    """Earned rest days for flexible stations.
+
+    Work days are expanded on a 6+1 cycle (ceil(work/6) rest). If work + that rest
+    reaches 24 counted days, the employee gets the full Monday/Friday allowance.
+    Example: 21 work → 4 cycle rest → 25 counted → 5 rest (full Nov factory cap).
+    """
+    if not qualifying_days or qualifying_days <= 0 or not cap:
+        return 0
+    work = int(qualifying_days)
+    cycle_rest = -(-work // REST_CYCLE_DAYS)  # ceil(work / 6)
+    counted = work + cycle_rest               # 6 work count as 7 cycle days
+    if counted >= FULL_REST_COUNTED_DAYS:
+        return int(cap)
+    return min(int(cap), cycle_rest)
 
 OLD_MODULES = ('factory_attendance_payroll', 'reconciliation_payroll')
 
