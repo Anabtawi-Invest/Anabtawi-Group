@@ -16,7 +16,8 @@ class HrAttendance(models.Model):
         string="Net Worked Hours", compute="_compute_pfr_metrics", store=False)
     daily_undertime_hours = fields.Float(
         string="Daily Lateness (Deduction)", compute="_compute_pfr_metrics", store=False,
-        help="Hours short of the shift (after the 15 min grace).")
+        help="Hours short of the shift (after the 15 min grace). "
+             "One value per calendar day on the earliest punch when there are multiple check-ins.")
     daily_overtime_hours = fields.Float(
         string="Daily Extra Hours", compute="_compute_pfr_metrics", store=False,
         help="Hours beyond the shift (eligible after 45 min).")
@@ -64,6 +65,7 @@ class HrAttendance(models.Model):
 
     @api.depends('check_in', 'check_out', 'worked_hours', 'employee_id')
     def _compute_pfr_metrics(self):
+        """Per-punch net/break; OT/UT once per local calendar day (multi-punch = leave & return)."""
         zero = dict.fromkeys(('attendance_break_hours', 'net_worked_hours', 'daily_undertime_hours',
                               'daily_overtime_hours', 'daily_variance_hours'), 0.0)
         zero['is_public_holiday'] = False
@@ -80,45 +82,89 @@ class HrAttendance(models.Model):
 
         ledger = self.env['pfr.day.ledger']
         dates = [a.check_in.date() for a in valid]
-        holidays = ledger.public_holiday_dates(min(dates) - timedelta(days=1), max(dates) + timedelta(days=1))
-        slots_by_emp = self._pfr_planning_slots(valid)
+        d_lo, d_hi = min(dates) - timedelta(days=1), max(dates) + timedelta(days=1)
+        holidays = ledger.public_holiday_dates(d_lo, d_hi)
         emp_info = {}
+        for emp in valid.employee_id:
+            emp_info[emp.id] = (emp._get_lunch_break_duration(), emp.is_manager_exempt(),
+                                emp._pfr_tz(), emp._pfr_is_fixed_schedule())
+
+        # Load every punch for these employees in range so day OT/UT is correct even when
+        # Odoo recomputes a single attendance (store=False fields are often read one-by-one).
+        lo, hi = U.utc_bounds(d_lo, d_hi)
+        day_atts = self.sudo().search([
+            ('employee_id', 'in', valid.employee_id.ids),
+            ('check_in', '>=', lo), ('check_in', '<=', hi),
+            ('worked_hours', '!=', False), ('worked_hours', '>', 0)]) | valid
+        slots_by_emp = self._pfr_planning_slots(day_atts)
+
+        by_day = defaultdict(list)
+        seen_ids = set()
+        for att in day_atts:
+            if att.id in seen_ids:
+                continue
+            seen_ids.add(att.id)
+            if att.employee_id.id not in emp_info:
+                emp = att.employee_id
+                emp_info[emp.id] = (emp._get_lunch_break_duration(), emp.is_manager_exempt(),
+                                    emp._pfr_tz(), emp._pfr_is_fixed_schedule())
+            tz = emp_info[att.employee_id.id][2]
+            by_day[(att.employee_id.id, U.local_date(att.check_in, tz))].append(att)
+
+        # One OT/UT figure per (employee, local day); stored on the earliest punch only.
+        day_ot_ut = {}
+        for (emp_id, local_day), punches in by_day.items():
+            punches = sorted(punches, key=lambda a: a.check_in)
+            break_hrs, is_manager, tz, fixed = emp_info[emp_id]
+            emp = punches[0].employee_id
+            raw_total = sum(self._pfr_raw_hours(a) for a in punches)
+            day_net, _ = U.net_hours(raw_total, break_hrs)
+            if is_manager:
+                day_ot_ut[(emp_id, local_day)] = (0.0, 0.0, False, punches[0].id)
+                continue
+            if local_day in ledger.holidays_for(holidays, emp.resource_calendar_id):
+                day_ot_ut[(emp_id, local_day)] = (day_net, 0.0, True, punches[0].id)
+                continue
+            first_in, last_out = punches[0].check_in, None
+            for a in punches:
+                if a.check_out and (last_out is None or a.check_out > last_out):
+                    last_out = a.check_out
+            ot, ut = self._pfr_day_ot_ut(
+                emp, tz, fixed, local_day, day_net, slots_by_emp[emp_id], first_in, last_out)
+            day_ot_ut[(emp_id, local_day)] = (ot, ut, False, punches[0].id)
 
         for att in valid:
             emp = att.employee_id
-            if emp.id not in emp_info:
-                emp_info[emp.id] = (emp._get_lunch_break_duration(), emp.is_manager_exempt(),
-                                    emp._pfr_tz(), emp._pfr_is_fixed_schedule())
-            break_hrs, is_manager, tz, fixed = emp_info[emp.id]
+            break_hrs, _is_manager, tz, _fixed = emp_info[emp.id]
             net, deducted = U.net_hours(self._pfr_raw_hours(att), break_hrs)
             vals = dict(zero, attendance_break_hours=deducted, net_worked_hours=net)
             local_day = U.local_date(att.check_in, tz)
-
-            if not is_manager:
-                if local_day in ledger.holidays_for(holidays, emp.resource_calendar_id):
-                    vals.update(is_public_holiday=True, daily_overtime_hours=net, daily_variance_hours=net)
-                else:
-                    ot, ut = self._pfr_day_ot_ut(att, emp, tz, fixed, local_day, net, slots_by_emp[emp.id])
-                    vals.update(daily_overtime_hours=ot, daily_undertime_hours=ut,
-                                daily_variance_hours=round(ot - ut, 2))
+            ot, ut, is_ph, primary_id = day_ot_ut.get(
+                (emp.id, local_day), (0.0, 0.0, False, att.id))
+            if is_ph:
+                vals['is_public_holiday'] = True
+            if att.id == primary_id:
+                vals.update(daily_overtime_hours=ot, daily_undertime_hours=ut,
+                            daily_variance_hours=round(ot - ut, 2))
             att.update(vals)
 
-    def _pfr_day_ot_ut(self, att, emp, tz, fixed, local_day, net, emp_slots):
+    def _pfr_day_ot_ut(self, emp, tz, fixed, local_day, day_net, emp_slots, first_in, last_out):
+        """OT/UT for one local day. Multi-punch days use first check-in and last check-out."""
         bounds = self._pfr_fixed_bounds(emp, tz, local_day, emp_slots) if fixed else None
         if bounds is None:
-            # Flexible rule: net hours against the 8h daily target.
-            excess = net - U.DAILY_HOURS
+            # Flexible rule: day net hours against the 8h daily target.
+            excess = day_net - U.DAILY_HOURS
             if excess >= U.OT_MIN_HOURS:
                 return round(excess, 2), 0.0
             if excess < -U.LATE_MIN_HOURS:
                 return 0.0, round(-excess, 2)
             return 0.0, 0.0
-        # Fixed rule: check-in delay + early departure = undertime; late check-out = overtime.
+        # Fixed rule: late vs first in + early/OT vs last out.
         sched_start, sched_end = bounds
-        late = max(0.0, U.local_hour(att.check_in, tz) - sched_start)
+        late = max(0.0, U.local_hour(first_in, tz) - sched_start) if first_in else 0.0
         early = ot_delay = 0.0
-        if att.check_out:
-            actual_out = U.local_hour(att.check_out, tz)
+        if last_out:
+            actual_out = U.local_hour(last_out, tz)
             early = max(0.0, sched_end - actual_out)
             ot_delay = max(0.0, actual_out - sched_end)
         ut = round(late + early, 2) if late + early >= U.LATE_MIN_HOURS else 0.0
