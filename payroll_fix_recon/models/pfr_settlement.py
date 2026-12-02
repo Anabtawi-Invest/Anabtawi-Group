@@ -177,7 +177,9 @@ class PfrSettlement(models.AbstractModel):
         # 2. Inspect overtime on attendance dates
         for d, atts in by_date.items():
             is_holiday = d in L.holiday_dates or any(a.is_public_holiday for a in atts)
-            att_ot = sum(a.validated_overtime_hours or a.daily_overtime_hours for a in atts)
+            # Same day OT is mirrored on every punch; prefer validated, else max daily figure.
+            att_ot = max((a.validated_overtime_hours or 0.0) for a in atts) \
+                or max((a.daily_overtime_hours or 0.0) for a in atts)
             line_ot = approved.get((emp.id, d), 0.0)
 
             # Orphan / stale overtime line check:
@@ -279,8 +281,13 @@ class PfrSettlement(models.AbstractModel):
         if not exempt:                                       # managers: no hourly lateness / overtime
             if getattr(company, 'enable_overtime_calculation', True):
                 gross_ot, rest_taken, ot_parts = self.overtime_hours(slip, L, pre)
-            punch = sum(a.daily_undertime_hours for d, a in L.attendances
-                        if not a.is_public_holiday and d in L.days and L.days[d] != 'OUT')
+            # daily_undertime_hours is repeated on every punch of the same day — take max once.
+            ut_by_day = defaultdict(float)
+            for d, a in L.attendances:
+                if a.is_public_holiday or d not in L.days or L.days[d] == 'OUT':
+                    continue
+                ut_by_day[d] = max(ut_by_day[d], a.daily_undertime_hours or 0.0)
+            punch = sum(ut_by_day.values())
         ph_ot = round(ot_parts[0], 2)
         reg_ot = round(ot_parts[1], 2)
         rest_ot = round(ot_parts[2], 2)

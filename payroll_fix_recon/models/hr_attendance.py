@@ -17,7 +17,7 @@ class HrAttendance(models.Model):
     daily_undertime_hours = fields.Float(
         string="Daily Lateness (Deduction)", compute="_compute_pfr_metrics", store=False,
         help="Hours short of the shift (after the 15 min grace). "
-             "One value per calendar day on the earliest punch when there are multiple check-ins.")
+             "Multi-punch days use total time that day once (same figure on each punch).")
     daily_overtime_hours = fields.Float(
         string="Daily Extra Hours", compute="_compute_pfr_metrics", store=False,
         help="Hours beyond the shift (eligible after 45 min).")
@@ -111,7 +111,8 @@ class HrAttendance(models.Model):
             tz = emp_info[att.employee_id.id][2]
             by_day[(att.employee_id.id, U.local_date(att.check_in, tz))].append(att)
 
-        # One OT/UT figure per (employee, local day); stored on the earliest punch only.
+        # One OT/UT figure per (employee, local day). Same value on every punch that day
+        # (settlement takes max per day so multi-punch rows do not double-count).
         day_ot_ut = {}
         for (emp_id, local_day), punches in by_day.items():
             punches = sorted(punches, key=lambda a: a.check_in)
@@ -120,18 +121,18 @@ class HrAttendance(models.Model):
             raw_total = sum(self._pfr_raw_hours(a) for a in punches)
             day_net, _ = U.net_hours(raw_total, break_hrs)
             if is_manager:
-                day_ot_ut[(emp_id, local_day)] = (0.0, 0.0, False, punches[0].id)
+                day_ot_ut[(emp_id, local_day)] = (0.0, 0.0, False)
                 continue
             if local_day in ledger.holidays_for(holidays, emp.resource_calendar_id):
-                day_ot_ut[(emp_id, local_day)] = (day_net, 0.0, True, punches[0].id)
+                day_ot_ut[(emp_id, local_day)] = (day_net, 0.0, True)
                 continue
-            first_in, last_out = punches[0].check_in, None
+            last_out = None
             for a in punches:
                 if a.check_out and (last_out is None or a.check_out > last_out):
                     last_out = a.check_out
             ot, ut = self._pfr_day_ot_ut(
-                emp, tz, fixed, local_day, day_net, slots_by_emp[emp_id], first_in, last_out)
-            day_ot_ut[(emp_id, local_day)] = (ot, ut, False, punches[0].id)
+                emp, tz, fixed, local_day, day_net, raw_total, slots_by_emp[emp_id], last_out)
+            day_ot_ut[(emp_id, local_day)] = (ot, ut, False)
 
         for att in valid:
             emp = att.employee_id
@@ -139,17 +140,15 @@ class HrAttendance(models.Model):
             net, deducted = U.net_hours(self._pfr_raw_hours(att), break_hrs)
             vals = dict(zero, attendance_break_hours=deducted, net_worked_hours=net)
             local_day = U.local_date(att.check_in, tz)
-            ot, ut, is_ph, primary_id = day_ot_ut.get(
-                (emp.id, local_day), (0.0, 0.0, False, att.id))
+            ot, ut, is_ph = day_ot_ut.get((emp.id, local_day), (0.0, 0.0, False))
             if is_ph:
                 vals['is_public_holiday'] = True
-            if att.id == primary_id:
-                vals.update(daily_overtime_hours=ot, daily_undertime_hours=ut,
-                            daily_variance_hours=round(ot - ut, 2))
+            vals.update(daily_overtime_hours=ot, daily_undertime_hours=ut,
+                        daily_variance_hours=round(ot - ut, 2))
             att.update(vals)
 
-    def _pfr_day_ot_ut(self, emp, tz, fixed, local_day, day_net, emp_slots, first_in, last_out):
-        """OT/UT for one local day. Multi-punch days use first check-in and last check-out."""
+    def _pfr_day_ot_ut(self, emp, tz, fixed, local_day, day_net, raw_total, emp_slots, last_out):
+        """OT/UT for one local day from all punches (leave & return counted once)."""
         bounds = self._pfr_fixed_bounds(emp, tz, local_day, emp_slots) if fixed else None
         if bounds is None:
             # Flexible rule: day net hours against the 8h daily target.
@@ -159,15 +158,15 @@ class HrAttendance(models.Model):
             if excess < -U.LATE_MIN_HOURS:
                 return 0.0, round(-excess, 2)
             return 0.0, 0.0
-        # Fixed rule: late vs first in + early/OT vs last out.
+        # Fixed rule: undertime = shift length minus time actually punched that day
+        # (midday leave gap counts once). Overtime = past scheduled end on last check-out.
         sched_start, sched_end = bounds
-        late = max(0.0, U.local_hour(first_in, tz) - sched_start) if first_in else 0.0
-        early = ot_delay = 0.0
+        shift = max(0.0, sched_end - sched_start)
+        shortage = shift - raw_total
+        ut = round(shortage, 2) if shortage >= U.LATE_MIN_HOURS else 0.0
+        ot_delay = 0.0
         if last_out:
-            actual_out = U.local_hour(last_out, tz)
-            early = max(0.0, sched_end - actual_out)
-            ot_delay = max(0.0, actual_out - sched_end)
-        ut = round(late + early, 2) if late + early >= U.LATE_MIN_HOURS else 0.0
+            ot_delay = max(0.0, U.local_hour(last_out, tz) - sched_end)
         ot = round(ot_delay, 2) if ot_delay >= U.OT_MIN_HOURS else 0.0
         return ot, ut
 
