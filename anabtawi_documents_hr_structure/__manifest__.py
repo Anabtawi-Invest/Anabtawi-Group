@@ -5,7 +5,7 @@
         "Per-company Documents workspaces; HR dept tree; payslips → employee Payroll; "
         "auto-retarget File Centralization (Projects/Fleet/…)"
     ),
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Human Resources/Documents",
     "author": "Anabtawi Group",
     "license": "LGPL-3",
@@ -15,6 +15,7 @@
         "documents",
         "documents_hr",
         "documents_hr_payroll",
+        "hr_health_insurance",
     ],
     "data": [],
     "post_init_hook": "post_init_hook",
