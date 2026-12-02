@@ -138,7 +138,7 @@ class HrEmployee(models.Model):
 
     def _pfr_pick_rest_days(self, candidates, month_worked_days, eff_from, eff_to, after_night=()):
         """Candidate days that stay empty (earned rest days).
-        The quota (number of Fridays / Mondays when worked_days >= 24, else ceil(worked_days / 6))
+        The quota (number of Fridays / Mondays when worked_days >= 23, else worked_days // 6)
         sets HOW MANY rest days there are, where worked days include physical check-ins and approved
         paid leaves. Any unpunched day may be taken. Days after an overnight shift are taken first,
         then the target weekday, then the rest. Candidates beyond the quota stay absent."""

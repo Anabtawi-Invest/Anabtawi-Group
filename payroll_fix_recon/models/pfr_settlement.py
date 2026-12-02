@@ -252,7 +252,7 @@ class PfrSettlement(models.AbstractModel):
                 allowance = U.MONTHLY_REST_ALLOWANCE
             else:
                 # flexible (factory Monday / retail Friday): the weekday only sets HOW MANY rest days were
-                # earned (ceil(qualifying / 6), full cap from 24+); rest days actually taken are the
+                # earned (qualifying // 6, full cap from 23+); rest days actually taken are the
                 # unpunched days of the contract window that are not leave or public holidays.
                 target = 0 if (emp.employee_work_station or 'factory') == 'factory' else 4
                 cap = sum(1 for d in U.daterange(L.eff_from, L.eff_to) if d.weekday() == target)
