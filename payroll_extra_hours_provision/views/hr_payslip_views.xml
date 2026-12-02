@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_payslip_form_peh_provision" model="ir.ui.view">
+        <field name="name">hr.payslip.form.peh.provision</field>
+        <field name="model">hr.payslip</field>
+        <field name="inherit_id" ref="payroll_fix_recon.view_hr_payslip_form_pfr_reconciliation"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='attendance_reconciliation_tracking']/group[1]" position="after">
+                <group string="Extra Hours OT Provision">
+                    <field name="peh_currency_id" invisible="1"/>
+                    <field name="extra_hours_provision_amount" readonly="1"/>
+                    <field name="extra_hours_provision_delta" readonly="1"/>
+                    <field name="extra_hours_provision_log_id" readonly="1"/>
+                    <field name="extra_hours_provision_move_id" readonly="1"/>
+                    <button name="action_open_extra_hours_provision_move" type="object"
+                            string="Open Provision Journal" class="btn-link"
+                            invisible="not extra_hours_provision_move_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pfr_extra_hours_provision_list" model="ir.ui.view">
+        <field name="name">pfr.extra.hours.provision.list</field>
+        <field name="model">pfr.extra.hours.provision</field>
+        <field name="arch" type="xml">
+            <list string="Extra Hours Provisions" create="0" delete="0">
+                <field name="date"/>
+                <field name="period_label"/>
+                <field name="employee_id"/>
+                <field name="remaining_hours" widget="float_time"/>
+                <field name="delta_amount" sum="Total Delta"/>
+                <field name="provision_amount" sum="Open Liability"/>
+                <field name="move_id"/>
+                <field name="move_state" optional="show"/>
+                <field name="state"
+                         decoration-success="state == 'posted'"
+                         decoration-info="state == 'draft'"
+                         decoration-muted="state in ('reversed', 'cancelled')"
+                         widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pfr_extra_hours_provision_form" model="ir.ui.view">
+        <field name="name">pfr.extra.hours.provision.form</field>
+        <field name="model">pfr.extra.hours.provision</field>
+        <field name="arch" type="xml">
+            <form string="Extra Hours Provision" create="0" delete="0">
+                <header>
+                    <button name="action_post_move" type="object" string="Post Journal Entry"
+                            invisible="state != 'draft' or not move_id" class="btn-primary"/>
+                    <button name="action_open_move" type="object" string="Open Journal Entry"
+                            invisible="not move_id"/>
+                    <button name="action_open_payslip" type="object" string="Open Payslip"
+                            invisible="not payslip_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,posted,reversed"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Employee / Period">
+                            <field name="employee_id" readonly="1"/>
+                            <field name="date" readonly="1"/>
+                            <field name="period_label" readonly="1"/>
+                            <field name="payslip_id" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="remaining_hours" widget="float_time" readonly="1"/>
+                            <field name="delta_amount" readonly="1"/>
+                            <field name="provision_amount" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Accounting">
+                        <field name="move_id" readonly="1"/>
+                        <field name="move_state" readonly="1"/>
+                        <field name="reversal_move_id" readonly="1"
+                                  invisible="not reversal_move_id"/>
+                        <field name="note" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pfr_extra_hours_provision_search" model="ir.ui.view">
+        <field name="name">pfr.extra.hours.provision.search</field>
+        <field name="model">pfr.extra.hours.provision</field>
+        <field name="arch" type="xml">
+            <search string="Extra Hours Provisions">
+                <field name="employee_id"/>
+                <field name="period_label"/>
+                <field name="payslip_id"/>
+                <field name="move_id"/>
+                <filter name="filter_posted" string="Posted" domain="[('state', '=', 'posted')]"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_reversed" string="Reversed" domain="[('state', '=', 'reversed')]"/>
+                <filter name="filter_active" string="Active Liability"
+                        domain="[('state', 'in', ('draft', 'posted'))]"/>
+                <separator/>
+                <group>
+                    <filter name="group_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_period" string="Period" context="{'group_by': 'period_label'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pfr_extra_hours_provision" model="ir.actions.act_window">
+        <field name="name">Extra Hours Provisions</field>
+        <field name="res_model">pfr.extra.hours.provision</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No Extra Hours provision entries yet.
+            </p>
+            <p>
+                Entries are created automatically when a payslip is confirmed and the
+                Extra Hours bank liability changes after lateness settlement.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_pfr_extra_hours_provision"
+              name="Extra Hours Provisions"
+              parent="hr_payroll.menu_hr_payroll_report"
+              action="action_pfr_extra_hours_provision"
+              sequence="57"/>
+</odoo>

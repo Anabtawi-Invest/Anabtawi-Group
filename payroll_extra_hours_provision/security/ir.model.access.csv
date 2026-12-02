@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pfr_extra_hours_provision_officer,pfr.extra.hours.provision.officer,model_pfr_extra_hours_provision,hr_payroll.group_hr_payroll_user,1,1,1,1
+access_pfr_extra_hours_provision_manager,pfr.extra.hours.provision.manager,model_pfr_extra_hours_provision,hr_payroll.group_hr_payroll_manager,1,1,1,1
+access_pfr_extra_hours_provision_account,pfr.extra.hours.provision.account,model_pfr_extra_hours_provision,account.group_account_user,1,1,0,0
