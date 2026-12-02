@@ -12,9 +12,18 @@ PH_RATE = 1.5
 REST_DAY_OT_HOURS = DAILY_HOURS * PH_RATE      # unused earned rest day => 12h extra
 HOURLY_DIVISOR = 240.0
 ANNUAL_DAY_DIVISOR = 30.0
-REST_CYCLE_DAYS = 6                            # 1 rest day per 6 physical days
+REST_CYCLE_DAYS = 6                            # 1 rest day per 6 physical days (round up)
 MONTHLY_REST_ALLOWANCE = 4
 DEFAULT_TZ = 'Asia/Amman'
+
+
+def rest_days_from_qualifying(qualifying_days, cap):
+    """Earned rest days for flexible stations: full weekday cap from 24+ days, else ceil(days/6)."""
+    if not qualifying_days or qualifying_days <= 0 or not cap:
+        return 0
+    if qualifying_days >= 24:
+        return int(cap)
+    return min(int(cap), -(-int(qualifying_days) // REST_CYCLE_DAYS))  # ceil division
 
 OLD_MODULES = ('factory_attendance_payroll', 'reconciliation_payroll')
 
