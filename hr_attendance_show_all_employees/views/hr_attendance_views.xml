@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      Empty (no punch) employees appear only when Group By = Employee.
+      Force that groupby on the main Attendances action.
+    -->
+    <record id="hr_attendance.hr_attendance_action" model="ir.actions.act_window">
+        <field name="context">{'search_default_employee': 1}</field>
+    </record>
+</odoo>
