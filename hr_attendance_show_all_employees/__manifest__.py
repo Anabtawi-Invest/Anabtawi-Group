@@ -1,6 +1,6 @@
 {
     'name': 'Attendances: Show All Active Employees',
-    'version': '19.0.1.0.4',
+    'version': '19.0.1.0.5',
     'category': 'Human Resources/Attendances',
     'summary': 'Show all active company employees on Attendances Overview '
                'list and Gantt, including those with zero check-ins.',
