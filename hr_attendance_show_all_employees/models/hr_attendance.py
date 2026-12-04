@@ -14,27 +14,35 @@ class HrAttendance(models.Model):
             employee_domain &= Domain('attendance_manager_id', '=', self.env.user.id)
         return employee_domain
 
-    def _read_group_employee_id(self, resources, domain):
-        """Expand Overview list AND Gantt to all active company employees.
-
-        Standard Odoo only expands empty employees on Gantt (`gantt_start_date`);
-        the grouped list intersects with employees who already have punches.
-        We always return every active employee in the allowed companies.
-        """
+    def _pfr_name_search_domain(self):
+        """Keep only typed employee-name searches from the search bar."""
         user_domain = Domain(self.env.context.get('user_domain') or Domain.TRUE)
-        employee_domain = self._pfr_active_employee_domain()
-
         if user_domain.is_true():
-            return self.env['hr.employee'].search(employee_domain)
-
-        name_domains = [
-            Domain('name', condition.operator, condition.value)
-            for condition in user_domain.iter_conditions()
-            if condition.field_expr == 'employee_id'
-        ]
+            return Domain.TRUE
+        name_domains = []
+        for condition in user_domain.iter_conditions():
+            expr = condition.field_expr
+            if expr == 'employee_id' and isinstance(condition.value, str):
+                name_domains.append(Domain('name', condition.operator, condition.value))
+            elif expr in ('employee_id.name', 'name') and isinstance(condition.value, str):
+                name_domains.append(Domain('name', condition.operator, condition.value))
         if not name_domains:
-            return resources | self.env['hr.employee'].search(employee_domain)
-        return resources | self.env['hr.employee'].search(Domain.OR(name_domains) & employee_domain)
+            return Domain.TRUE
+        return Domain.OR(name_domains)
+
+    def _read_group_employee_id(self, resources, domain):
+        """Always expand to active employees — including when a favorite filter is on.
+
+        Standard Odoo switches to `resources` (people who already have punches) as
+        soon as any search favorite / filter sets user_domain. That is why people
+        disappear under "Attendances (EPM's & DEPT's)" but show without it.
+
+        Favorite filters still restrict which attendance bars are loaded; empty
+        employee rows for active staff remain visible (locked plan).
+        """
+        employee_domain = self._pfr_active_employee_domain()
+        employee_domain &= self._pfr_name_search_domain()
+        return self.env['hr.employee'].search(employee_domain)
 
     def _pfr_groupby_is_employee_only(self, groupby):
         groupby = tuple(groupby or ())
@@ -55,11 +63,7 @@ class HrAttendance(models.Model):
     @api.model
     def formatted_read_group(self, domain, groupby=(), aggregates=(), having=(),
                              offset=0, limit=None, order=None):
-        """Drop the client limit when expanding employees so empty rows are kept.
-
-        Odoo skips group_expand entirely when the expanded set would exceed
-        `limit` — that hides everyone without punches on large companies.
-        """
+        """Drop the client limit when expanding employees so empty rows are kept."""
         groupby = tuple(groupby or ())
         if self._pfr_groupby_is_employee_only(groupby):
             self = self.with_context(read_group_expand=True, gantt_start_date=True)
