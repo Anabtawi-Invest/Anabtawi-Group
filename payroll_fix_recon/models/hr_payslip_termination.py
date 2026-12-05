@@ -88,8 +88,8 @@ class HrPayslip(models.Model):
             else:
                 raw_extra_hours = sum(bal.get((slip.employee_id.id, t.id), 0.0) for t in types['extra'])
                 if raw_extra_hours < 0.0:
-                    extra = round(raw_extra_hours / U.OT_RATE, 2)
-                    extra_amount = round(raw_extra_hours * hourly, 3)
+                    extra = round(raw_extra_hours / U.DAILY_HOURS, 2)
+                    extra_amount = round(extra * daily, 3)
                 else:
                     extra, extra_amount = 0.0, 0.0
             slip._pfr_set_input('CLEAR_EXTRA', extra, extra_amount)
