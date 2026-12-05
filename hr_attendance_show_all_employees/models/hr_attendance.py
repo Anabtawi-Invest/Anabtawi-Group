@@ -2,6 +2,17 @@
 from odoo import api, models
 from odoo.fields import Domain
 
+# Attendance fields that only bound the period; ignored when choosing employee rows.
+PERIOD_FIELDS = ('check_in', 'check_out', 'date')
+PERIOD_OPERATORS = ('<', '<=', '>', '>=')
+# Attendance field -> hr.employee field, for filters that select employees.
+EMPLOYEE_FIELD_MAP = {
+    'department_id': 'department_id',
+    'manager_id': 'parent_id',
+    'attendance_manager_id': 'attendance_manager_id',
+    'company_id': 'company_id',
+}
+
 
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
@@ -14,33 +25,42 @@ class HrAttendance(models.Model):
             employee_domain &= Domain('attendance_manager_id', '=', self.env.user.id)
         return employee_domain
 
-    def _pfr_name_search_domain(self):
-        """Keep only typed employee-name searches from the search bar."""
-        raw = self.env.context.get('user_domain')
-        if not raw:
-            return Domain.TRUE
+    def _pfr_employee_filter(self, domain):
+        """Translate the attendance search domain into an hr.employee domain.
+
+        Returns None when the domain filters on attendance content (e.g. open
+        check-outs, overtime status): rows must then stay limited to employees
+        that actually have matching attendances.
+        """
         try:
-            user_domain = Domain(raw)
-        except Exception:
+            domain = Domain(domain or [])
+        except (TypeError, ValueError):
             return Domain.TRUE
-        if user_domain.is_true():
-            return Domain.TRUE
-        name_domains = []
-        for condition in user_domain.iter_conditions():
-            expr = condition.field_expr
-            if expr == 'employee_id' and isinstance(condition.value, str):
-                name_domains.append(Domain('name', condition.operator, condition.value))
-            elif expr in ('employee_id.name', 'name') and isinstance(condition.value, str):
-                name_domains.append(Domain('name', condition.operator, condition.value))
-        if not name_domains:
-            return Domain.TRUE
-        return Domain.OR(name_domains)
+        result = Domain.TRUE
+        for condition in domain.iter_conditions():
+            expr, operator, value = condition.field_expr, condition.operator, condition.value
+            if expr in PERIOD_FIELDS and operator in PERIOD_OPERATORS:
+                continue
+            if expr.startswith('employee_id.'):
+                result &= Domain(expr[len('employee_id.'):], operator, value)
+            elif expr == 'employee_id':
+                field = 'name' if isinstance(value, str) else 'id'
+                result &= Domain(field, operator, value)
+            elif expr in EMPLOYEE_FIELD_MAP:
+                result &= Domain(EMPLOYEE_FIELD_MAP[expr], operator, value)
+            else:
+                return None
+        return result
+
+    def _pfr_row_employees(self, resources, domain):
+        employee_filter = self._pfr_employee_filter(domain)
+        if employee_filter is None:
+            return resources
+        return self.env['hr.employee'].search(self._pfr_active_employee_domain() & employee_filter)
 
     def _read_group_employee_id(self, resources, domain):
-        """Expand active employees even when a favorite filter is active."""
-        employee_domain = self._pfr_active_employee_domain()
-        employee_domain &= self._pfr_name_search_domain()
-        return self.env['hr.employee'].search(employee_domain)
+        """Rows = active employees matching the filter, including zero check-ins."""
+        return self._pfr_row_employees(resources, domain)
 
     def _pfr_groupby_names(self, groupby):
         return tuple(str(g).split(':')[0] for g in (groupby or ()))
@@ -50,12 +70,11 @@ class HrAttendance(models.Model):
             return False
         return (record.id, record.display_name)
 
-    def _pfr_add_missing_dept_employee_groups(self, groups, groupby, aggregates):
-        """Add zero-punch employees under department+employee Gantt/list grouping.
+    def _pfr_add_missing_dept_employee_groups(self, groups, domain, aggregates):
+        """Add zero-punch employees under department+employee grouping.
 
-        Favorite "Attendances (EPM's & DEPT's)" sets:
-            context: {'group_by': ['department_id', 'employee_id']}
-        Native expand only supports a single groupby, so empty employees are dropped.
+        Native expand only supports a single groupby, so favorites grouping by
+        department then employee would drop employees without punches.
         """
         aggregates = tuple(aggregates or ())
         present_emp_ids = set()
@@ -66,14 +85,8 @@ class HrAttendance(models.Model):
             elif getattr(emp, 'id', None):
                 present_emp_ids.add(emp.id)
 
-        employees = self.env['hr.employee'].search(self._pfr_active_employee_domain())
-        empty_aggs = {
-            agg: self._read_group_empty_value(agg.replace(':recordset', ':array_agg') if ':recordset' in agg else agg)
-            for agg in aggregates
-        }
-        # __count is sometimes requested as aggregate alias
-        if '__count' in aggregates and '__count' not in empty_aggs:
-            empty_aggs['__count'] = 0
+        employees = self._pfr_row_employees(self.env['hr.employee'], domain)
+        empty_aggs = {agg: self._read_group_empty_value(agg) for agg in aggregates}
 
         extra = []
         for emp in employees:
@@ -84,13 +97,11 @@ class HrAttendance(models.Model):
                 'department_id': self._pfr_m2o_group_value(dept),
                 'employee_id': self._pfr_m2o_group_value(emp),
                 '__extra_domain': [
-                    ('department_id', '=', dept.id) if dept else ('department_id', '=', False),
+                    ('department_id', '=', dept.id or False),
                     ('employee_id', '=', emp.id),
                 ],
             }
             row.update(empty_aggs)
-            if '__count' in aggregates:
-                row['__count'] = 0
             extra.append(row)
         return list(groups) + extra
 
@@ -98,15 +109,14 @@ class HrAttendance(models.Model):
     def formatted_read_group(self, domain, groupby=(), aggregates=(), having=(),
                              offset=0, limit=None, order=None):
         names = self._pfr_groupby_names(groupby)
-        # Favorite EPM/DEPT groups by department then employee — fill missing employees.
         if names == ('department_id', 'employee_id'):
-            # Avoid native expand (len!=1); it corrupts aggregate tuples.
+            # Native expand with two groupby levels corrupts aggregate tuples.
             self = self.with_context(read_group_expand=False)
             groups = super().formatted_read_group(
                 domain, groupby=groupby, aggregates=aggregates, having=having,
                 offset=0, limit=None, order=order,
             )
-            return self._pfr_add_missing_dept_employee_groups(groups, groupby, aggregates)
+            return self._pfr_add_missing_dept_employee_groups(groups, domain, aggregates)
 
         if names == ('employee_id',):
             self = self.with_context(read_group_expand=True, gantt_start_date=True)
@@ -119,12 +129,10 @@ class HrAttendance(models.Model):
     def get_gantt_data(self, domain, groupby, read_specification, limit=None, offset=0,
                        unavailability_fields=None, progress_bar_fields=None,
                        start_date=None, stop_date=None, scale=None):
-        """Ensure EPM/DEPT multi-groupby still returns zero-punch employees."""
         names = self._pfr_groupby_names(groupby)
         if names == ('employee_id',):
             self = self.with_context(read_group_expand=True, gantt_start_date=True)
         elif names == ('department_id', 'employee_id'):
-            # Let formatted_read_group fill missing employees; don't use native expand.
             self = self.with_context(read_group_expand=False)
             limit = None
             offset = 0
