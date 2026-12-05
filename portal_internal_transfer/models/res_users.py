@@ -69,8 +69,12 @@ class ResUsers(models.Model):
         customer = self.van_customer_id
         if not customer:
             return self.env["product.pricelist"]
-        company = self.company_id or self.env.company
-        return customer.with_company(company).property_product_pricelist.sudo()
+        customer = customer.with_company(self.company_id or self.env.company).sudo()
+        # property_product_pricelist is replaced by the website pricelist during
+        # website requests (website_sale); the specific field holds the contact's own value.
+        if "specific_property_product_pricelist" in customer._fields:
+            return customer.specific_property_product_pricelist
+        return customer.property_product_pricelist
 
     def _get_van_pricelist_product_ids(self):
         """Product variants covered by the van customer's contact pricelist."""
