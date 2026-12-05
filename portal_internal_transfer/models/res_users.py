@@ -69,7 +69,8 @@ class ResUsers(models.Model):
         customer = self.van_customer_id
         if not customer:
             return self.env["product.pricelist"]
-        return customer.property_product_pricelist.sudo()
+        company = self.company_id or self.env.company
+        return customer.with_company(company).property_product_pricelist.sudo()
 
     def _get_van_pricelist_product_ids(self):
         """Product variants covered by the van customer's contact pricelist."""

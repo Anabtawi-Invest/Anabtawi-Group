@@ -12,11 +12,23 @@ _logger = logging.getLogger(__name__)
 GROUP_XMLID = "portal_internal_transfer.group_portal_internal_transfer"
 
 
+def _use_user_company():
+    """Run portal requests in the van user's company, not the website's company.
+
+    Company-dependent fields (pricelist on the van customer) and company-filtered
+    searches would otherwise resolve against whichever website the van logged in on.
+    """
+    company = request.env.user.company_id
+    if company and request.env.company != company:
+        request.update_context(allowed_company_ids=[company.id])
+
+
 class PortalInternalTransfer(http.Controller):
 
     def _ensure_access(self):
         if request.env.user._is_public() or not request.env.user.has_group(GROUP_XMLID):
             raise AccessError(_("You do not have access to Internal Transfer Portal."))
+        _use_user_company()
 
     def _get_my_picking(self, picking_id):
         picking = request.env["stock.picking"].sudo().browse(int(picking_id)).exists()

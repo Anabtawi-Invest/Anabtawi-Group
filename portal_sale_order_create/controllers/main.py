@@ -20,6 +20,9 @@ class PortalSaleOrderCreate(http.Controller):
     def _ensure_sales_portal(self):
         if request.env.user._is_public() or not request.env.user.has_group(GROUP_XMLID):
             raise AccessError(_("You do not have access to Sales Portal."))
+        company = request.env.user.company_id
+        if company and request.env.company != company:
+            request.update_context(allowed_company_ids=[company.id])
 
     def _is_draft_portal_user(self):
         return request.env.user.has_group(GROUP_DRAFT_XMLID)
