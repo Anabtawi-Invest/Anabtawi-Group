@@ -176,7 +176,10 @@
                 <t t-else="">
                     <t t-set="pto_days" t-value="pto_days_raw or 0.0"/>
                 </t>
-                <t t-if="'remaining_extra_hours_balance' in o._fields">
+                <t t-if="is_termination and extra_hrs_raw &lt; 0">
+                    <t t-set="extra_hrs" t-value="extra_hrs_raw"/>
+                </t>
+                <t t-elif="'remaining_extra_hours_balance' in o._fields">
                     <t t-set="extra_hrs" t-value="o.remaining_extra_hours_balance or 0.0"/>
                 </t>
                 <t t-else="">
