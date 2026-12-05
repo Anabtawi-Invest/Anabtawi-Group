@@ -244,6 +244,17 @@ class PortalInternalTransfer(http.Controller):
         user = request.env.user.sudo()
         if "van_customer_id" in user._fields and user.van_customer_id:
             pricelist_product_ids = user._get_van_pricelist_product_ids()
+            _logger.info(
+                "portal_transfer products user=%s env_company=%s user_company=%s website=%s "
+                "pricelist=%s allowed_ids=%s term=%r",
+                user.login,
+                request.env.company.name,
+                user.company_id.name,
+                request.website.name if getattr(request, "website", False) else None,
+                user._get_van_contact_pricelist().display_name,
+                pricelist_product_ids if pricelist_product_ids is False else len(pricelist_product_ids),
+                term,
+            )
             if pricelist_product_ids is False:
                 # No pricelist on van customer → keep all storable products
                 pass
@@ -269,6 +280,7 @@ class PortalInternalTransfer(http.Controller):
         Product = request.env["product.product"].sudo()
         total = Product.search_count(domain)
         products = Product.search(domain, limit=limit, offset=offset, order="default_code, name, id")
+        _logger.info("portal_transfer products user=%s total=%s", user.login, total)
         return {
             "products": [
                 {
