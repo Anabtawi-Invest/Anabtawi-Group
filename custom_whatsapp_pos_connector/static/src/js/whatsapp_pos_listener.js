@@ -112,15 +112,21 @@ patch(PosStore.prototype, {
 
     async _loadWhatsappOrderToCart(orderPayload) {
         const order = this._getTargetOrderForWhatsapp();
-        const partnerModel = this.models?.["res.partner"];
         const productModel = this.models?.["product.product"];
 
-        if (orderPayload.partner_id && partnerModel) {
-            const partner = partnerModel.get(orderPayload.partner_id);
-            if (partner && order?.set_partner) {
-                order.set_partner(partner);
-            } else if (partner && order?.setPartner) {
+        if (orderPayload.partner_id) {
+            const partner = await this._ensureWhatsappPartnerLoaded(orderPayload.partner_id);
+            if (partner && order?.setPartner) {
                 order.setPartner(partner);
+            } else if (partner && order?.set_partner) {
+                order.set_partner(partner);
+            }
+            if (!partner) {
+                this._logWhatsAppClientEvent(
+                    "partner_not_loaded",
+                    { partner_id: orderPayload.partner_id },
+                    "warning"
+                );
             }
         }
 
@@ -150,7 +156,7 @@ patch(PosStore.prototype, {
             addedLinesCount += 1;
         }
 
-        const sessionId = this.pos_session?.id || false;
+        const sessionId = this.session?.id || false;
         if (addedLinesCount > 0) {
             await this.env.services.orm.call("whatsapp.pos.order", "mark_order_loaded", [
                 orderPayload.id,
@@ -180,6 +186,25 @@ patch(PosStore.prototype, {
                 type: "success",
             });
         }
+    },
+
+    async _ensureWhatsappPartnerLoaded(partnerId) {
+        const partnerModel = this.models?.["res.partner"];
+        let partner = partnerModel?.get(partnerId);
+        if (partner) {
+            return partner;
+        }
+        try {
+            await this.data.callRelated("res.partner", "get_new_partner", [
+                this.config.id,
+                [["id", "=", partnerId]],
+                0,
+            ]);
+        } catch {
+            return false;
+        }
+        partner = this.models?.["res.partner"]?.get(partnerId);
+        return partner || false;
     },
 
     _getTargetOrderForWhatsapp() {

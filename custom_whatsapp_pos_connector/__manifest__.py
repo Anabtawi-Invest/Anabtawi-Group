@@ -1,6 +1,6 @@
 {
     "name": "Custom WhatsApp POS Connector",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "summary": "Receive WhatsApp guided orders and push to POS",
     "category": "Point of Sale",
     "author": "Anabtawi Group",
