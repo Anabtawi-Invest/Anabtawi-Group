@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Create Customer categories are created per company in post_init_hook
+        (approval.category._ensure_create_customer_categories).
+        Kept as an empty data file so existing databases that still reference
+        approval_category_data_create_customer keep a stable module data path.
+    -->
+    <data noupdate="1"/>
+</odoo>

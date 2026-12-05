@@ -1,0 +1,362 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* portal_sale_order_create
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-03-26 00:00:00\n"
+"PO-Revision-Date: 2026-03-26 00:00:00\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#. module: portal_sale_order_create
+#: model:ir.module.category,name:portal_sale_order_create.module_category_sales_portal
+#: model:res.groups.privilege,name:portal_sale_order_create.privilege_sales_portal
+msgid "Sales Portal"
+msgstr "بوابة المبيعات"
+
+#. module: portal_sale_order_create
+#: model:res.groups,name:portal_sale_order_create.group_sales_portal
+msgid "Sales Portal User"
+msgstr "مستخدم بوابة المبيعات"
+
+#. module: portal_sale_order_create
+#: model:res.groups,name:portal_sale_order_create.group_sales_portal_draft
+msgid "Sales Portal Draft Quotation"
+msgstr "مسودة عرض سعر لبوابة المبيعات"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Submitting will create a draft quotation only. Backend staff will confirm and invoice it."
+msgstr "الإرسال سينشئ مسودة عرض سعر فقط. سيقوم موظفو النظام بالتأكيد وإصدار الفاتورة."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Submit Draft Quotation"
+msgstr "إرسال مسودة عرض السعر"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "This is a draft quotation. Backend staff will confirm and continue the sales cycle."
+msgstr "هذه مسودة عرض سعر. سيقوم موظفو النظام بالتأكيد ومتابعة دورة المبيعات."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_orders
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_breadcrumbs_sale
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "Cash Sale"
+msgstr "بيع نقدي"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "Sell to walk-in delivery addresses under your van customer"
+msgstr "البيع لعناوين التسليم التابعة لعميل الشاحنة"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_orders
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_breadcrumbs_sale
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "Credit Sale"
+msgstr "بيع آجل"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "Sell to payment-term customers linked to your van portal user"
+msgstr "البيع لعملاء شروط الدفع المرتبطين بمستخدم بوابة الشاحنة"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_orders
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_breadcrumbs_sale
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "My Sale Orders"
+msgstr "أوامر البيع الخاصة بي"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_my_home_sale_cards
+msgid "View and cancel sale orders you created"
+msgstr "عرض وإلغاء أوامر البيع التي قمت بإنشائها"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "1. Customer"
+msgstr "1. العميل"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "2. Products"
+msgstr "2. المنتجات"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "3. Confirm"
+msgstr "3. تأكيد"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Search customer"
+msgstr "بحث عن عميل"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Type name, phone or email..."
+msgstr "اكتب الاسم أو الهاتف أو الإيميل..."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Only credit customers linked to your van portal user are shown."
+msgstr "يُعرض فقط عملاء الآجل المرتبطون بمستخدم بوابة الشاحنة."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Request new ones from"
+msgstr "اطلب عملاء جدد من"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Request Credit Customer"
+msgstr "طلب عميل آجل"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Delivery addresses under your van customer are shown (all companies). Create a new walk-in customer below (no approval)."
+msgstr "تُعرض عناوين التسليم التابعة لعميل الشاحنة (كل الشركات). أنشئ عميلًا نقديًا جديدًا أدناه (بدون موافقة)."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Selected:"
+msgstr "المحدد:"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Change"
+msgstr "تغيير"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "New walk-in customer"
+msgstr "عميل نقدي جديد"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Create"
+msgstr "إنشاء"
+
+#. module: portal_sale_order_create
+#: model:ir.model.fields,field_description:portal_sale_order_create.field_res_partner__portal_allow_payment_term
+msgid "Allow Portal Payment Terms"
+msgstr "السماح بشروط الدفع من البوابة"
+
+#. module: portal_sale_order_create
+#: model:ir.model.fields,help:portal_sale_order_create.field_res_partner__portal_allow_payment_term
+msgid "If enabled, Sales Portal users can choose payment terms when creating a sale order for this customer."
+msgstr "عند التفعيل، يمكن لمستخدمي بوابة المبيعات اختيار شروط الدفع عند إنشاء أمر بيع لهذا العميل."
+
+#. module: portal_sale_order_create
+#: model:ir.model.fields,field_description:portal_sale_order_create.field_res_partner__van_portal_user_id
+msgid "Van Portal User"
+msgstr "مستخدم بوابة الشاحنة"
+
+#. module: portal_sale_order_create
+#: model:ir.model.fields,help:portal_sale_order_create.field_res_partner__van_portal_user_id
+msgid "Portal van user who owns this credit customer. Used for Credit Sale listing (not the standard Salesperson field)."
+msgstr "مستخدم بوابة الشاحنة المرتبط بعميل الآجل. يُستخدم لعرض البيع الآجل (وليس حقل مندوب المبيعات القياسي)."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Payment Terms"
+msgstr "شروط الدفع"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Select payment terms..."
+msgstr "اختر شروط الدفع..."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Please select payment terms."
+msgstr "يرجى اختيار شروط الدفع."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Invalid payment terms selected."
+msgstr "شروط الدفع المحددة غير صالحة."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Name *"
+msgstr "الاسم *"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Phone"
+msgstr "الهاتف"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Choose products"
+msgstr "اختيار المنتجات"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "No products added yet."
+msgstr "لم تتم إضافة منتجات بعد."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Product"
+msgstr "المنتج"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Price"
+msgstr "السعر"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Qty"
+msgstr "الكمية"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Subtotal"
+msgstr "المجموع الفرعي"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_orders
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Total"
+msgstr "الإجمالي"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Confirming creates the sale order, confirms it, and posts the invoice unpaid."
+msgstr "عند التأكيد سيتم إنشاء أمر البيع وتأكيده وترحيل الفاتورة دون سداد."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Backend staff will mark the invoice as paid."
+msgstr "سيقوم موظفو النظام بتسجيل الفاتورة كمدفوعة."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Confirm &amp; Invoice"
+msgstr "تأكيد وإنشاء فاتورة"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Search products..."
+msgstr "بحث عن منتجات..."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Done"
+msgstr "تم"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_create
+msgid "Load more products"
+msgstr "تحميل المزيد من المنتجات"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_orders
+msgid "You have not created any sale orders yet."
+msgstr "لم تقم بإنشاء أي أوامر بيع بعد."
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Print Invoice"
+msgstr "طباعة الفاتورة"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Send by Email"
+msgstr "إرسال بالبريد الإلكتروني"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Send via WhatsApp"
+msgstr "إرسال عبر واتساب"
+
+#. module: portal_sale_order_create
+#: model_terms:ir.ui.view,arch_db:portal_sale_order_create.portal_sale_order_detail
+msgid "Cancel Order"
+msgstr "إلغاء الأمر"
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "You do not have access to Sales Portal."
+msgstr "ليس لديك صلاحية الوصول إلى بوابة المبيعات."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Order not found or access denied."
+msgstr "الأمر غير موجود أو تم رفض الوصول."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Customer name is required."
+msgstr "اسم العميل مطلوب."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Please select a customer."
+msgstr "يرجى اختيار عميل."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Please add at least one product."
+msgstr "يرجى إضافة منتج واحد على الأقل."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Invoice sent by email."
+msgstr "تم إرسال الفاتورة بالبريد الإلكتروني."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Invalid sale mode."
+msgstr "وضع البيع غير صالح."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "No van customer is assigned on your user. Contact an administrator."
+msgstr "لا يوجد عميل شاحنة معيّن على المستخدم. يرجى التواصل مع المسؤول."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "Customer not found among your allowed %(mode)s customers."
+msgstr "العميل غير موجود ضمن عملاء %(mode)s المسموح بهم لك."
+
+#. module: portal_sale_order_create
+#. odoo-python
+#: code:addons/portal_sale_order_create/controllers/main.py:0
+msgid "No payment terms found. Please configure Immediate Payment."
+msgstr "لا توجد شروط دفع. يرجى إعداد الدفع الفوري."
