@@ -96,6 +96,12 @@ RULES = [
         ),
     },
     {
+        'code': 'DED_EXTRA_HOURS', 'name': 'Extra Hours Negative Balance Deduction', 'category': 'hr_payroll.DED',
+        'sequence': 76, 'appears_on_payslip': True, 'condition_select': 'python',
+        'condition_python': "result = 'CLEAR_EXTRA' in inputs and inputs['CLEAR_EXTRA'].amount < 0\n",
+        'amount_python_compute': "result = round(abs(inputs['CLEAR_EXTRA'].amount), 3)\n",
+    },
+    {
         'code': 'TERM_EXTRA', 'name': 'Termination: Extra Hours Settlement', 'category': 'hr_payroll.ALW',
         'sequence': 80, 'appears_on_payslip': True, 'condition_select': 'python',
         'condition_python': "result = 'CLEAR_EXTRA' in inputs and inputs['CLEAR_EXTRA'].amount > 0\n",

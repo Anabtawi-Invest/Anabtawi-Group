@@ -75,12 +75,24 @@ class HrPayslip(models.Model):
             wage = slip._pfr_wage()
             hourly, daily = wage / U.HOURLY_DIVISOR, wage / U.ANNUAL_DAY_DIVISOR
             types = settlement.leave_types(slip.company_id)
-            bal = settlement.balance_hours([slip.employee_id.id], (types['annual'] | types['pto']).ids)
+            bal = settlement.balance_hours(
+                [slip.employee_id.id], (types['extra'] | types['annual'] | types['pto']).ids)
 
             # Remaining Extra Hours balance is in real hours (divided by 1.25).
             # The termination settlement amount is multiplied by 1.25 (U.OT_RATE).
-            extra = max(0.0, round(slip.remaining_extra_hours_balance or 0.0, 2))
-            slip._pfr_set_input('CLEAR_EXTRA', extra, round(extra * U.OT_RATE * hourly, 3))
+            # If Time Off holds a negative Extra Hours balance, keep it negative so
+            # DED_EXTRA_HOURS can deduct it instead of clamping to 0.
+            extra = round(slip.remaining_extra_hours_balance or 0.0, 2)
+            if extra > 0.0:
+                extra_amount = round(extra * U.OT_RATE * hourly, 3)
+            else:
+                raw_extra_hours = sum(bal.get((slip.employee_id.id, t.id), 0.0) for t in types['extra'])
+                if raw_extra_hours < 0.0:
+                    extra = round(raw_extra_hours / U.OT_RATE, 2)
+                    extra_amount = round(raw_extra_hours * hourly, 3)
+                else:
+                    extra, extra_amount = 0.0, 0.0
+            slip._pfr_set_input('CLEAR_EXTRA', extra, extra_amount)
 
             annual = slip._pfr_leave_balance_days(types['annual'], bal)
             annual = round(annual - (slip.lateness_covered_by_annual_leave or 0.0) / U.DAILY_HOURS, 4)
