@@ -9,6 +9,16 @@
                 <div class="mb-2">
                     <span><strong>Customer:</strong> <t t-esc="props.order.partner_name"/></span><br/>
                     <span><strong>Phone:</strong> <t t-esc="props.order.phone_number"/></span>
+                    <t t-if="props.order.location_url">
+                        <br/>
+                        <span>
+                            <strong>Location:</strong>
+                            <a t-att-href="props.order.location_url" target="_blank">Open map</a>
+                            <t t-if="props.order.branch_distance_km">
+                                (<t t-esc="props.order.branch_distance_km.toFixed(1)"/> km)
+                            </t>
+                        </span>
+                    </t>
                 </div>
                 <div class="mb-3">
                     <table class="table table-sm">

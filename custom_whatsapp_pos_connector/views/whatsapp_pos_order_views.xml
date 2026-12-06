@@ -36,6 +36,8 @@
                             <field name="pos_config_id"/>
                             <field name="pos_session_id" readonly="1"/>
                             <field name="total_amount" readonly="1"/>
+                            <field name="customer_location_url" widget="url" readonly="1"/>
+                            <field name="branch_distance_km" readonly="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -66,6 +68,7 @@
                 <field name="phone_number"/>
                 <field name="partner_id"/>
                 <field name="state"/>
+                <field name="pos_config_id"/>
                 <field name="last_message_at"/>
             </list>
         </field>

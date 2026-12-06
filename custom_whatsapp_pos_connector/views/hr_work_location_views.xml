@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_work_location_form_view_whatsapp_pos" model="ir.ui.view">
+        <field name="name">hr.work.location.form.whatsapp.pos</field>
+        <field name="model">hr.work.location</field>
+        <field name="inherit_id" ref="hr.hr_work_location_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_type']" position="after">
+                <group string="WhatsApp Orders">
+                    <field name="whatsapp_accept_orders"/>
+                    <field name="whatsapp_delivery_radius_km" invisible="not whatsapp_accept_orders"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

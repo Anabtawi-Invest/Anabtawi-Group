@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import re
 
 import requests
@@ -8,6 +9,17 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
+
+START_WORDS = {"menu", "start", "hi", "hello", "منيو", "ابدأ"}
+BRANCH_WORDS = {"branches", "branch", "فروع", "الفروع", "فرع"}
+
+
+def _haversine_km(lat1, lng1, lat2, lng2):
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlmb = math.radians(lng2 - lng1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlmb / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(a))
 
 
 class WhatsappPosConversation(models.Model):
@@ -19,6 +31,9 @@ class WhatsappPosConversation(models.Model):
     state = fields.Selection(
         [
             ("idle", "Idle"),
+            ("awaiting_location", "Awaiting Location"),
+            ("awaiting_branch", "Awaiting Branch"),
+            ("awaiting_branch_confirm", "Awaiting Branch Confirmation"),
             ("awaiting_category", "Awaiting Category"),
             ("awaiting_product", "Awaiting Product"),
             ("awaiting_quantity", "Awaiting Quantity"),
@@ -29,6 +44,9 @@ class WhatsappPosConversation(models.Model):
     )
     selected_category_id = fields.Many2one("pos.category", ondelete="set null")
     selected_product_id = fields.Many2one("product.product", ondelete="set null")
+    pos_config_id = fields.Many2one("pos.config", string="Branch POS", ondelete="set null")
+    customer_latitude = fields.Float(digits=(10, 7))
+    customer_longitude = fields.Float(digits=(10, 7))
     cart_json = fields.Text(default="[]")
     menu_map_json = fields.Text(default="{}")
     last_message_at = fields.Datetime()
@@ -129,11 +147,25 @@ class WhatsappPosOrder(models.Model):
         [("whatsapp", "WhatsApp")], default="whatsapp", required=True
     )
     note = fields.Text()
+    customer_latitude = fields.Float(digits=(10, 7))
+    customer_longitude = fields.Float(digits=(10, 7))
+    customer_location_url = fields.Char(compute="_compute_customer_location_url")
+    branch_distance_km = fields.Float(string="Distance to Branch (km)", digits=(10, 2))
 
     @api.depends("line_ids.subtotal")
     def _compute_total_amount(self):
         for rec in self:
             rec.total_amount = sum(rec.line_ids.mapped("subtotal"))
+
+    @api.depends("customer_latitude", "customer_longitude")
+    def _compute_customer_location_url(self):
+        for rec in self:
+            if rec.customer_latitude or rec.customer_longitude:
+                rec.customer_location_url = (
+                    f"https://maps.google.com/?q={rec.customer_latitude},{rec.customer_longitude}"
+                )
+            else:
+                rec.customer_location_url = False
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -172,16 +204,12 @@ class WhatsappPosOrder(models.Model):
     @api.model
     def fetch_pending_for_pos(self, pos_config_id=False, limit=10):
         domain = [("state", "=", "ready_for_pos")]
-        base_domain = list(domain)
         if pos_config_id:
             pos_config = self.env["pos.config"].sudo().browse(int(pos_config_id)).exists()
             domain += [("pos_config_id", "in", [False, int(pos_config_id)])]
             if pos_config and pos_config.company_id:
                 domain += [("company_id", "=", pos_config.company_id.id)]
         orders = self.search(domain, order="id asc", limit=limit)
-        # Fallback: if strict config filter yields nothing, return company pending orders.
-        if not orders and pos_config_id:
-            orders = self.search(base_domain, order="id asc", limit=limit)
         self._log_debug(
             "pos.server",
             "info",
@@ -200,6 +228,8 @@ class WhatsappPosOrder(models.Model):
             "partner_name": self.partner_id.name,
             "total_amount": self.total_amount,
             "pos_config_id": self.pos_config_id.id if self.pos_config_id else False,
+            "location_url": self.customer_location_url or False,
+            "branch_distance_km": self.branch_distance_km,
             "line_ids": [
                 {
                     "id": line.id,
@@ -246,12 +276,25 @@ class WhatsappPosOrder(models.Model):
             )
             return {"status": "ignored"}
         phone = self._normalize_twilio_phone(incoming_phone)
-        pseudo_message = {
-            "id": message_sid,
-            "from": phone,
-            "type": "text",
-            "text": {"body": body},
-        }
+        if payload.get("Latitude") and payload.get("Longitude"):
+            pseudo_message = {
+                "id": message_sid,
+                "from": phone,
+                "type": "location",
+                "location": {
+                    "latitude": payload.get("Latitude"),
+                    "longitude": payload.get("Longitude"),
+                    "address": payload.get("Address"),
+                    "name": payload.get("Label"),
+                },
+            }
+        else:
+            pseudo_message = {
+                "id": message_sid,
+                "from": phone,
+                "type": "text",
+                "text": {"body": body},
+            }
         self._process_single_incoming_message(pseudo_message)
         return {"status": "ok"}
 
@@ -287,8 +330,9 @@ class WhatsappPosOrder(models.Model):
 
         text_value = self._extract_text_message(message)
         action_id = self._extract_action_id(message)
+        location = self._extract_location(message)
         try:
-            self._route_conversation_input(conversation, text_value, action_id)
+            self._route_conversation_input(conversation, text_value, action_id, location)
         except Exception as error:
             _logger.exception("Failed to route incoming WhatsApp message: %s", error)
             self._log_debug(
@@ -303,12 +347,23 @@ class WhatsappPosOrder(models.Model):
             )
 
     @api.model
-    def _route_conversation_input(self, conversation, text_value, action_id):
+    def _route_conversation_input(self, conversation, text_value, action_id, location=False):
         lowered = (text_value or "").strip().lower()
         normalized_no_space = lowered.replace(" ", "")
 
-        if lowered in {"menu", "start", "hi", "hello", "منيو", "ابدأ"}:
-            self._send_category_menu(conversation)
+        if location:
+            self._handle_customer_location(conversation, *location)
+            return
+
+        if lowered in START_WORDS:
+            if conversation.pos_config_id:
+                self._send_category_menu(conversation)
+            else:
+                self._start_new_order(conversation)
+            return
+
+        if lowered in BRANCH_WORDS:
+            self._send_branch_list(conversation)
             return
 
         if lowered.isdigit():
@@ -320,18 +375,55 @@ class WhatsappPosOrder(models.Model):
                 action_id = f"cat_{mapped_value}"
             elif mapped_value and conversation.state == "awaiting_product" and kind == "product":
                 action_id = f"prod_{mapped_value}"
+            elif mapped_value and conversation.state == "awaiting_branch" and kind == "branch":
+                action_id = f"branch_{mapped_value}"
 
         if conversation.state == "awaiting_next_action" and lowered in {"1", "2", "3"}:
             action_id = {"1": "add_more", "2": "submit_order", "3": "cancel_order"}[lowered]
 
+        if conversation.state == "awaiting_branch_confirm" and lowered in {"1", "2"}:
+            action_id = {"1": "branch_ok", "2": "branch_other"}[lowered]
+
         if not action_id and lowered:
             # Twilio usually delivers only plain text replies.
-            if normalized_no_space.startswith("prod_"):
+            if normalized_no_space.startswith(("prod_", "branch_")):
                 action_id = normalized_no_space
             elif lowered.startswith("qty_"):
                 action_id = lowered
             elif lowered in {"add_more", "submit_order", "cancel_order"}:
                 action_id = lowered
+
+        if action_id == "branch_ok":
+            if conversation.pos_config_id:
+                self._send_category_menu(conversation)
+            else:
+                self._start_new_order(conversation)
+            return
+
+        if action_id == "branch_other":
+            self._send_branch_list(conversation)
+            return
+
+        if action_id and action_id.startswith("branch_"):
+            match = re.search(r"branch_(\d+)", action_id)
+            branch = False
+            if match:
+                config_id = int(match.group(1))
+                branch = next(
+                    (b for b in self._get_open_branches() if b["pos_config"].id == config_id),
+                    False,
+                )
+            if not branch:
+                self._send_text(conversation.phone_number, _("This branch is not available now."))
+                self._send_branch_list(conversation)
+                return
+            conversation.pos_config_id = branch["pos_config"].id
+            self._send_text(
+                conversation.phone_number,
+                _("Your order will be delivered from %s.") % branch["name"],
+            )
+            self._send_category_menu(conversation)
+            return
 
         if action_id and action_id.startswith("cat_"):
             try:
@@ -395,6 +487,9 @@ class WhatsappPosOrder(models.Model):
                     "state": "idle",
                     "selected_category_id": False,
                     "selected_product_id": False,
+                    "pos_config_id": False,
+                    "customer_latitude": 0.0,
+                    "customer_longitude": 0.0,
                     "cart_json": "[]",
                     "menu_map_json": "{}",
                 }
@@ -408,6 +503,10 @@ class WhatsappPosOrder(models.Model):
                 self._send_text(conversation.phone_number, _("Quantity must be greater than zero."))
                 return
             self._add_current_selection_to_cart(conversation, qty_value)
+            return
+
+        if conversation.state == "awaiting_location":
+            self._send_branch_list(conversation)
             return
 
         if conversation.state == "idle":
@@ -459,16 +558,32 @@ class WhatsappPosOrder(models.Model):
             return
 
         partner = conversation.partner_id or self._get_or_create_partner(conversation.phone_number)
-        pos_config = self._find_target_pos_config()
+        pos_config = conversation.pos_config_id or self._find_target_pos_config()
         target_company_id = (
             pos_config.company_id.id if pos_config and pos_config.company_id else self.env.company.id
         )
+        has_location = bool(conversation.customer_latitude or conversation.customer_longitude)
+        branch = next(
+            (b for b in self._get_branches() if pos_config and b["pos_config"] == pos_config),
+            False,
+        )
+        distance = 0.0
+        if has_location and branch and branch["has_coordinates"]:
+            distance = _haversine_km(
+                branch["latitude"],
+                branch["longitude"],
+                conversation.customer_latitude,
+                conversation.customer_longitude,
+            )
         order_vals = {
             "partner_id": partner.id,
             "phone_number": conversation.phone_number,
             "state": "ready_for_pos",
             "pos_config_id": pos_config.id if pos_config else False,
             "company_id": target_company_id,
+            "customer_latitude": conversation.customer_latitude,
+            "customer_longitude": conversation.customer_longitude,
+            "branch_distance_km": distance,
             "line_ids": [
                 (
                     0,
@@ -495,11 +610,21 @@ class WhatsappPosOrder(models.Model):
         )
         self._notify_pos_new_order(order)
 
-        conversation.write({"state": "idle", "selected_product_id": False, "cart_json": "[]"})
-        self._send_text(
-            conversation.phone_number,
-            _("Order received. It has been sent to the POS session."),
+        conversation.write(
+            {
+                "state": "idle",
+                "selected_product_id": False,
+                "pos_config_id": False,
+                "customer_latitude": 0.0,
+                "customer_longitude": 0.0,
+                "cart_json": "[]",
+            }
         )
+        if branch:
+            confirmation = _("Order %s received. It will be delivered from %s.") % (order.name, branch["name"])
+        else:
+            confirmation = _("Order received. It has been sent to the POS session.")
+        self._send_text(conversation.phone_number, confirmation)
 
     @api.model
     def _get_or_create_conversation(self, phone):
@@ -585,7 +710,211 @@ class WhatsappPosOrder(models.Model):
         return True
 
     @api.model
+    def _get_branches(self):
+        """Branches configured on Work Locations (coordinates and POS Branch come from other modules)."""
+        location_model = self.env["hr.work.location"].sudo()
+        required_fields = {"pos_config_id", "attendance_geo_latitude", "attendance_geo_longitude"}
+        if not required_fields.issubset(location_model._fields):
+            return []
+        branches = []
+        seen_config_ids = set()
+        locations = location_model.search(
+            [("pos_config_id", "!=", False), ("whatsapp_accept_orders", "=", True)],
+            order="name",
+        )
+        for location in locations:
+            if location.pos_config_id.id in seen_config_ids:
+                continue
+            seen_config_ids.add(location.pos_config_id.id)
+            latitude = location.attendance_geo_latitude
+            longitude = location.attendance_geo_longitude
+            branches.append(
+                {
+                    "name": location.name,
+                    "pos_config": location.pos_config_id,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "has_coordinates": bool(latitude or longitude),
+                    "radius_km": location.whatsapp_delivery_radius_km,
+                }
+            )
+        return branches
+
+    @api.model
+    def _get_open_branches(self, latitude=None, longitude=None):
+        """Configured branches with an opened POS session, nearest first when a location is given."""
+        branches = self._get_branches()
+        if not branches:
+            return []
+        open_config_ids = set(
+            self.env["pos.session"]
+            .sudo()
+            .search(
+                [
+                    ("state", "=", "opened"),
+                    ("config_id", "in", [b["pos_config"].id for b in branches]),
+                ]
+            )
+            .config_id.ids
+        )
+        open_branches = [b for b in branches if b["pos_config"].id in open_config_ids]
+        if latitude is None or longitude is None:
+            return open_branches
+        for branch in open_branches:
+            branch["distance_km"] = (
+                _haversine_km(branch["latitude"], branch["longitude"], latitude, longitude)
+                if branch["has_coordinates"]
+                else None
+            )
+        return sorted(
+            open_branches,
+            key=lambda b: (b["distance_km"] is None, b["distance_km"] or 0.0),
+        )
+
+    @api.model
+    def _start_new_order(self, conversation):
+        if not self._get_branches():
+            self._send_category_menu(conversation)
+            return
+        conversation.write(
+            {
+                "pos_config_id": False,
+                "customer_latitude": 0.0,
+                "customer_longitude": 0.0,
+                "selected_category_id": False,
+                "selected_product_id": False,
+            }
+        )
+        if not self._get_open_branches():
+            conversation.state = "idle"
+            self._send_text(
+                conversation.phone_number,
+                _("Sorry, none of our branches is taking orders right now. Please try again later."),
+            )
+            return
+        conversation.state = "awaiting_location"
+        self._send_location_request(conversation)
+
+    @api.model
+    def _handle_customer_location(self, conversation, latitude, longitude):
+        conversation.write({"customer_latitude": latitude, "customer_longitude": longitude})
+        if not self._get_branches():
+            self._send_category_menu(conversation)
+            return
+        branches = self._get_open_branches(latitude, longitude)
+        in_range = [
+            b
+            for b in branches
+            if b["distance_km"] is not None
+            and (not b["radius_km"] or b["distance_km"] <= b["radius_km"])
+        ]
+        if not in_range:
+            self._send_text(
+                conversation.phone_number,
+                _("Sorry, none of our branches delivers to your location right now."),
+            )
+            self._send_branch_list(conversation)
+            return
+        nearest = in_range[0]
+        conversation.write({"pos_config_id": nearest["pos_config"].id, "state": "awaiting_branch_confirm"})
+        body = _("Your order will be delivered from %s (%.1f km away).") % (
+            nearest["name"],
+            nearest["distance_km"],
+        )
+        if self._get_provider() == "twilio":
+            self._send_text(
+                conversation.phone_number,
+                f"{body}\n1) {_('Continue')}\n2) {_('Choose another branch')}",
+            )
+            return
+        self._send_buttons(
+            conversation.phone_number,
+            body,
+            [
+                {"id": "branch_ok", "title": _("Continue")},
+                {"id": "branch_other", "title": _("Other branch")},
+            ],
+        )
+
+    @api.model
+    def _send_branch_list(self, conversation):
+        has_location = bool(conversation.customer_latitude or conversation.customer_longitude)
+        if has_location:
+            branches = self._get_open_branches(conversation.customer_latitude, conversation.customer_longitude)
+        else:
+            branches = self._get_open_branches()
+        if not branches:
+            conversation.state = "idle"
+            self._send_text(
+                conversation.phone_number,
+                _("Sorry, none of our branches is taking orders right now. Please try again later."),
+            )
+            return
+
+        menu_map = {}
+        lines = []
+        rows = []
+        for index, branch in enumerate(branches, start=1):
+            menu_map[str(index)] = branch["pos_config"].id
+            distance = branch.get("distance_km")
+            distance_text = _("%.1f km") % distance if distance is not None else ""
+            lines.append(f"{index}) {branch['name']}" + (f" - {distance_text}" if distance_text else ""))
+            rows.append(
+                {
+                    "id": f"branch_{branch['pos_config'].id}",
+                    "title": branch["name"][:24],
+                    "description": distance_text,
+                }
+            )
+        conversation.state = "awaiting_branch"
+        conversation.set_menu_map(menu_map, kind="branch")
+
+        if self._get_provider() == "twilio" or len(rows) > 10:
+            text_menu = _("Please choose a branch by number:\n%s") % "\n".join(lines)
+            self._send_text(conversation.phone_number, text_menu[:1500])
+            return
+        self._send_list(
+            conversation.phone_number,
+            _("Please choose a branch:"),
+            _("Branches"),
+            rows,
+        )
+
+    @api.model
+    def _send_location_request(self, conversation):
+        if self._get_provider() == "twilio":
+            self._send_text(
+                conversation.phone_number,
+                _(
+                    "Please share your delivery location: tap 📎 then Location, then send your current location.\n"
+                    "Or send 'branches' to choose a branch yourself."
+                ),
+            )
+            return
+        self._send_meta_message(
+            {
+                "messaging_product": "whatsapp",
+                "recipient_type": "individual",
+                "to": conversation.phone_number,
+                "type": "interactive",
+                "interactive": {
+                    "type": "location_request_message",
+                    "body": {
+                        "text": _(
+                            "Please share your delivery location so we can find the nearest branch.\n"
+                            "Or send 'branches' to choose a branch yourself."
+                        )
+                    },
+                    "action": {"name": "send_location"},
+                },
+            }
+        )
+
+    @api.model
     def _send_category_menu(self, conversation):
+        if not conversation.pos_config_id and self._get_branches():
+            self._start_new_order(conversation)
+            return
         templates = self.env["product.template"].search(
             [("available_in_pos", "=", True), ("sale_ok", "=", True), ("active", "=", True)],
             limit=200,
@@ -593,6 +922,9 @@ class WhatsappPosOrder(models.Model):
         categories = templates.mapped("pos_categ_ids")
         if not categories:
             categories = self.env["pos.category"].search([], limit=10)
+        pos_config = conversation.pos_config_id
+        if pos_config and pos_config.limit_categories and pos_config.iface_available_categ_ids:
+            categories = categories & pos_config.iface_available_categ_ids
         categories = categories[:10]
         if not categories:
             self._send_text(
@@ -746,6 +1078,31 @@ class WhatsappPosOrder(models.Model):
         self._send_meta_message(payload)
 
     @api.model
+    def _send_list(self, phone_number, body, button_label, rows):
+        """Meta interactive list: up to 10 rows, 24-char titles, 72-char descriptions."""
+        payload_rows = []
+        for row in rows[:10]:
+            item = {"id": row["id"], "title": row["title"][:24]}
+            if row.get("description"):
+                item["description"] = row["description"][:72]
+            payload_rows.append(item)
+        self._send_meta_message(
+            {
+                "messaging_product": "whatsapp",
+                "to": phone_number,
+                "type": "interactive",
+                "interactive": {
+                    "type": "list",
+                    "body": {"text": body[:1024]},
+                    "action": {
+                        "button": button_label[:20],
+                        "sections": [{"title": button_label[:24], "rows": payload_rows}],
+                    },
+                },
+            }
+        )
+
+    @api.model
     def _send_meta_message(self, payload):
         phone_number_id = self._get_param("custom_whatsapp_pos_connector.meta_phone_number_id")
         access_token = self._get_param("custom_whatsapp_pos_connector.meta_access_token")
@@ -836,6 +1193,16 @@ class WhatsappPosOrder(models.Model):
         if message.get("type") == "button":
             return (message.get("button") or {}).get("payload")
         return False
+
+    @api.model
+    def _extract_location(self, message):
+        if message.get("type") != "location":
+            return False
+        location = message.get("location") or {}
+        try:
+            return float(location["latitude"]), float(location["longitude"])
+        except (KeyError, TypeError, ValueError):
+            return False
 
     @api.model
     def _get_param(self, key):

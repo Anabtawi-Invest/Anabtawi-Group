@@ -40,9 +40,13 @@ patch(PosStore.prototype, {
             for (const item of notifications) {
                 const type = item.type || item[1];
                 const payload = item.payload || item[2];
-                if (type === "custom_whatsapp_pos_new_order" && payload) {
-                    this._showWhatsappOrderPopup(payload);
+                if (type !== "custom_whatsapp_pos_new_order" || !payload) {
+                    continue;
                 }
+                if (payload.pos_config_id && payload.pos_config_id !== this.config?.id) {
+                    continue;
+                }
+                this._showWhatsappOrderPopup(payload);
             }
         });
         this._waBusBound = true;
