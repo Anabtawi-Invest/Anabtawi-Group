@@ -6,6 +6,9 @@
                 امسح المنتجات لإدخال الكمية المطلوبة من المصنع، ثم أكّد الطلب.
             </div>
         </xpath>
+        <xpath expr="//footer[hasclass('o_barcode_control')]//button[hasclass('o_add_line')]" position="attributes">
+            <attribute name="t-if" add="!env.model.hideAddLineButton" separator=" and "/>
+        </xpath>
         <xpath expr="//footer[hasclass('o_barcode_control')]//button[hasclass('o_add_line')]" position="after">
             <button t-if="env.model.displayConfirmDemandButton" t-on-click="() => env.model.confirmDemand()"
                 class="o_confirm_demand btn btn-primary flex-grow-1">

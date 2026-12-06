@@ -327,6 +327,10 @@ patch(BarcodePickingModel.prototype, {
         return super.displayValidateButton;
     },
 
+    get hideAddLineButton() {
+        return this._factoryQtyOpen();
+    },
+
     get displayConfirmDemandButton() {
         return Boolean(
             this._branchDemandOpen() &&
