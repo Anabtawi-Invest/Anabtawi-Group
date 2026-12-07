@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_compliance_document_type_form_employee" model="ir.ui.view">
+        <field name="name">compliance.document.type.form.employee</field>
+        <field name="model">compliance.document.type</field>
+        <field name="inherit_id" ref="anabtawi_compliance_documents.view_compliance_document_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category']" position="after">
+                <field name="hr_document_type_id" invisible="category != 'employee'" readonly="1"
+                       groups="hr.group_hr_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

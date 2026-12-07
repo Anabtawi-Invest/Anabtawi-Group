@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_view_form_compliance_documents" model="ir.ui.view">
+        <field name="name">hr.employee.form.compliance.documents</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr_health_insurance.hr_employee_view_form_health_documents"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='health_document_line_ids']/list/field[@name='expiry_date']" position="after">
+                <field name="compliance_state" widget="badge" optional="show"
+                       decoration-success="compliance_state == 'valid'"
+                       decoration-warning="compliance_state == 'expiring'"
+                       decoration-danger="compliance_state == 'expired'"
+                       decoration-info="compliance_state == 'renewal'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_employee_view_form_compliance_button" model="ir.ui.view">
+        <field name="name">hr.employee.form.compliance.button</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_compliance_documents" type="object"
+                        class="oe_stat_button" icon="fa-shield"
+                        groups="hr.group_hr_user">
+                    <field name="compliance_document_count" widget="statinfo" string="Compliance"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

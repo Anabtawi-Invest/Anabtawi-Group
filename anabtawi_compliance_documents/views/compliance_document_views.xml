@@ -18,7 +18,7 @@
                 <field name="vehicle_id" optional="hide" groups="fleet.fleet_group_user"/>
                 <field name="issue_date" optional="hide"/>
                 <field name="expiry_date"/>
-                <field name="days_to_expiry"/>
+                <field name="days_to_expiry" invisible="not expiry_date"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'valid'"
                        decoration-warning="state == 'expiring'"
@@ -40,7 +40,7 @@
                         <field name="name" class="fw-bold"/>
                         <field name="type_id" class="text-muted"/>
                         <field name="company_id" groups="base.group_multi_company"/>
-                        <div>
+                        <div invisible="not expiry_date">
                             <span>Expires: </span><field name="expiry_date"/>
                             (<field name="days_to_expiry"/> <span>days</span>)
                         </div>
@@ -96,7 +96,7 @@
                         <group string="Validity">
                             <field name="issue_date"/>
                             <field name="expiry_date"/>
-                            <field name="days_to_expiry"/>
+                            <field name="days_to_expiry" invisible="not expiry_date"/>
                             <field name="renewal_started_on" invisible="not renewal_started_on"/>
                         </group>
                         <group string="Responsibility">
@@ -152,6 +152,7 @@
                 <filter string="Expired" name="filter_expired" domain="[('state', '=', 'expired')]"/>
                 <filter string="Under Renewal" name="filter_renewal" domain="[('state', '=', 'renewal')]"/>
                 <filter string="Renewed (History)" name="filter_renewed" domain="[('state', '=', 'renewed')]"/>
+                <filter string="No Expiry" name="filter_no_expiry" domain="[('state', '=', 'no_expiry')]"/>
                 <separator/>
                 <filter string="Expiring in 30 Days" name="filter_30_days"
                         domain="[('expiry_date', '&gt;=', context_today().strftime('%Y-%m-%d')),

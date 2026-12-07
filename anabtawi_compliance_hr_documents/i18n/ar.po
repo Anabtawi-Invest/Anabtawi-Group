@@ -1,0 +1,152 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* anabtawi_compliance_hr_documents
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_hr_documents.selection__compliance_document_type__category__employee
+#: model:ir.actions.act_window,name:anabtawi_compliance_hr_documents.action_compliance_employee_document
+#: model:ir.ui.menu,name:anabtawi_compliance_hr_documents.menu_compliance_employee_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.view_compliance_document_search_employee
+msgid "Employee Documents"
+msgstr "وثائق الموظفين"
+
+#. module: anabtawi_compliance_hr_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.view_compliance_document_search_employee
+msgid "Company Documents"
+msgstr "وثائق الشركة"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_compliance_document__employee_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.view_compliance_document_search_employee
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,help:anabtawi_compliance_hr_documents.field_compliance_document__employee_id
+msgid ""
+"Set for personal employee documents. They are kept in sync with the "
+"Documents tab of the employee profile."
+msgstr ""
+"يُحدَّد للوثائق الشخصية للموظفين، وتبقى متزامنة مع تبويب المستندات في ملف "
+"الموظف."
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_compliance_document__employee_document_id
+msgid "Employee Profile Line"
+msgstr "سطر ملف الموظف"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_compliance_document__file_location
+msgid "File Location"
+msgstr "موقع الملف"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_compliance_document_type__hr_document_type_id
+msgid "Employee Document Type"
+msgstr "نوع وثيقة الموظف"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,help:anabtawi_compliance_hr_documents.field_compliance_document_type__hr_document_type_id
+msgid "The matching document type on the employee profile Documents tab."
+msgstr "نوع الوثيقة المقابل في تبويب المستندات في ملف الموظف."
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_hr_health_employee_document__compliance_document_ids
+msgid "Compliance Documents"
+msgstr "وثائق الامتثال"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_hr_health_employee_document__compliance_document_id
+msgid "Compliance Record"
+msgstr "سجل الامتثال"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_hr_health_employee_document__compliance_state
+msgid "Compliance Status"
+msgstr "حالة الامتثال"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_hr_employee__compliance_document_count
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.hr_employee_view_form_compliance_button
+msgid "Compliance"
+msgstr "الامتثال"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_res_company__compliance_hr_responsible_id
+#: model:ir.model.fields,field_description:anabtawi_compliance_hr_documents.field_res_config_settings__compliance_hr_responsible_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.res_config_settings_view_form_compliance_hr
+msgid "HR Documents Responsible"
+msgstr "مسؤول وثائق الموارد البشرية"
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.fields,help:anabtawi_compliance_hr_documents.field_res_company__compliance_hr_responsible_id
+#: model:ir.model.fields,help:anabtawi_compliance_hr_documents.field_res_config_settings__compliance_hr_responsible_id
+msgid ""
+"Responsible employee for employee documents such as passports and work "
+"permits. Receives their reminders and renewal activities."
+msgstr ""
+"الموظف المسؤول عن وثائق الموظفين مثل جوازات السفر وتصاريح العمل، ويستلم "
+"تذكيراتها وأنشطة تجديدها."
+
+#. module: anabtawi_compliance_hr_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.res_config_settings_view_form_compliance_hr
+msgid "Employee documents (current company)"
+msgstr "وثائق الموظفين (الشركة الحالية)"
+
+#. module: anabtawi_compliance_hr_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_hr_documents.res_config_settings_view_form_compliance_hr
+msgid ""
+"Responsible for employee documents such as passports and work permits. "
+"Escalations go to the employee's department manager."
+msgstr ""
+"مسؤول عن وثائق الموظفين مثل جوازات السفر وتصاريح العمل، ويذهب التصعيد إلى "
+"مدير قسم الموظف."
+
+#. module: anabtawi_compliance_hr_documents
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_hr_documents.action_compliance_employee_document
+msgid "Register an employee document"
+msgstr "سجّل وثيقة موظف"
+
+#. module: anabtawi_compliance_hr_documents
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_hr_documents.action_compliance_employee_document
+msgid ""
+"Documents added here also appear on the Documents tab of the employee "
+"profile, and the other way round."
+msgstr "الوثائق المضافة هنا تظهر أيضاً في تبويب المستندات في ملف الموظف، والعكس."
+
+#. module: anabtawi_compliance_hr_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_hr_documents/models/compliance_document.py:0
+msgid ""
+"%(type)s is not an employee document type. Choose a type from the Employee "
+"Documents category."
+msgstr "%(type)s ليس نوع وثيقة موظف. اختر نوعاً من فئة وثائق الموظفين."
+
+#. module: anabtawi_compliance_hr_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_hr_documents/models/compliance_document.py:0
+msgid "Responsible Department and Responsible Employee are required."
+msgstr "القسم المسؤول والموظف المسؤول حقلان إلزاميان."
+
+#. module: anabtawi_compliance_hr_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_hr_documents/models/hr_health_employee_document.py:0
+msgid "The line on the employee profile was removed, so this document was archived."
+msgstr "حُذف السطر من ملف الموظف، لذلك أُرشفت هذه الوثيقة."
+
+#. module: anabtawi_compliance_hr_documents
+#: model:ir.model.constraint,message:anabtawi_compliance_hr_documents.constraint_compliance_document_type__hr_document_type_uniq
+msgid "Each employee document type can be linked to one compliance type only."
+msgstr "يمكن ربط كل نوع وثيقة موظف بنوع امتثال واحد فقط."

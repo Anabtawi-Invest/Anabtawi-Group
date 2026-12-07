@@ -15,6 +15,7 @@ STATES = [
     ("expired", "Expired"),
     ("renewal", "Under Renewal"),
     ("renewed", "Renewed"),
+    ("no_expiry", "No Expiry"),
 ]
 
 GROUP_OWNER = "anabtawi_compliance_documents.group_compliance_owner"
@@ -57,7 +58,12 @@ class ComplianceDocument(models.Model):
     partner_id = fields.Many2one("res.partner", string="Related Partner")
     vehicle_id = fields.Many2one("fleet.vehicle", string="Vehicle", tracking=True)
     issue_date = fields.Date(string="Issue Date", tracking=True)
-    expiry_date = fields.Date(string="Expiry Date", required=True, tracking=True)
+    expiry_date = fields.Date(
+        string="Expiry Date",
+        tracking=True,
+        help="Leave empty for documents that do not expire. They are kept in the "
+        "register without reminders.",
+    )
     days_to_expiry = fields.Integer(
         string="Days to Expiry", compute="_compute_days_to_expiry"
     )
@@ -213,6 +219,8 @@ class ComplianceDocument(models.Model):
             return "renewed"
         if self.state == "renewal" and not leave_renewal:
             return "renewal"
+        if not self.expiry_date:
+            return "no_expiry"
         left = (self.expiry_date - today).days
         if left < 0:
             return "expired"
@@ -471,6 +479,8 @@ class ComplianceDocument(models.Model):
 
     def _process_notifications(self, today):
         self.ensure_one()
+        if not self.expiry_date:
+            return
         doc_type = self.type_id
         left = (self.expiry_date - today).days
         values = self._message_values(today)
@@ -575,8 +585,8 @@ class ComplianceDocument(models.Model):
                 ) % (
                     doc.name,
                     doc.type_id.name,
-                    fields.Date.to_string(doc.expiry_date),
-                    (doc.expiry_date - today).days,
+                    fields.Date.to_string(doc.expiry_date) if doc.expiry_date else "",
+                    (doc.expiry_date - today).days if doc.expiry_date else "",
                     state_labels.get(doc.state, doc.state),
                     doc.responsible_id.name or "",
                 )

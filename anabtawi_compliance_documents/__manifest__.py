@@ -5,7 +5,7 @@
         "Central register of licences, certificates, permits and contracts with "
         "expiry reminders, escalation and a status dashboard"
     ),
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Productivity/Documents",
     "author": "Anabtawi Group",
     "license": "LGPL-3",

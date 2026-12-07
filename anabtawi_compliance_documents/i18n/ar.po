@@ -520,6 +520,19 @@ msgid "Renewed (History)"
 msgstr "مجددة (السجل)"
 
 #. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__no_expiry
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "No Expiry"
+msgstr "بدون انتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,help:anabtawi_compliance_documents.field_compliance_document__expiry_date
+msgid ""
+"Leave empty for documents that do not expire. They are kept in the register "
+"without reminders."
+msgstr "اتركه فارغاً للوثائق التي لا تنتهي، وتبقى في السجل بدون تذكيرات."
+
+#. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
 msgid "Expiring in 30 Days"
 msgstr "تنتهي خلال 30 يوماً"

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_compliance_hr" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.compliance.hr</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="anabtawi_compliance_documents.res_config_settings_view_form_compliance"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='anabtawi_compliance_documents']/block[1]" position="after">
+                <block title="Employee documents (current company)">
+                    <setting string="HR Documents Responsible"
+                             help="Responsible for employee documents such as passports and work permits. Escalations go to the employee's department manager.">
+                        <field name="compliance_hr_responsible_id" options="{'no_create': True}"
+                               domain="[('company_id', 'in', [company_id, False])]"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
