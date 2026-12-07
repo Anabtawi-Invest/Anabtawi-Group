@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Payrun Employment Status Filter",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.1",
     "category": "Human Resources",
     "summary": "Terminated employee handling across Payroll, Time Off, Attendance, and POS",
     "description": """
@@ -12,6 +12,7 @@ Payrun & Employment Status Policy
     - Unlinks the related user account (user_id = False).
     - Keeps employee active in the database so they remain visible in Employees module.
     - Closes active contract version end date.
+    - Stops accrual allocations at the termination date and removes days accrued after it.
     - Hides terminated employees from Time Off new requests and allocations, while retaining full visibility of past leaves & balances.
     - Prevents attendance recording, kiosk check-in/out, and manual selection.
     - Excludes terminated employees from POS employee discount search (15% discount) and rejects any discount authorization.

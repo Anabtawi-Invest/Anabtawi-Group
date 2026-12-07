@@ -63,7 +63,43 @@ class HrEmployee(models.Model):
             if employee.profile_employment_status == 'terminated' and not employee.active:
                 super(HrEmployee, employee.sudo()).write({'active': True})
 
+        if is_terminating:
+            for employee in self:
+                employee._close_accrual_allocations()
+
         return res
+
+    def _get_termination_end_date(self):
+        self.ensure_one()
+        today = fields.Date.today()
+        version = getattr(self, 'version_id', False)
+        end_date = version and version.contract_date_end
+        return min(end_date, today) if end_date else today
+
+    def _close_accrual_allocations(self):
+        """Stop accrual allocations at the termination date and remove days credited after it."""
+        self.ensure_one()
+        end_date = self._get_termination_end_date()
+        allocations = self.env['hr.leave.allocation'].sudo().search([
+            ('employee_id', '=', self.id),
+            ('allocation_type', '=', 'accrual'),
+            ('state', '=', 'validate'),
+            '|', ('date_to', '=', False), ('date_to', '>', end_date),
+        ])
+        for allocation in allocations:
+            removed = allocation._get_days_accrued_after(end_date)
+            vals = {'date_to': end_date}
+            if removed:
+                vals['number_of_days'] = allocation.number_of_days - removed
+            allocation.write(vals)
+            allocation.message_post(body=_(
+                "Accrual stopped at termination date %(date)s. Removed %(days)s day(s) accrued after it.",
+                date=end_date, days=round(removed, 4),
+            ))
+            _logger.info(
+                "[anabtawi_payrun_status_filter] Closed accrual allocation %s of terminated employee %s at %s (removed %s days)",
+                allocation.id, self.id, end_date, removed,
+            )
 
     @api.model_create_multi
     def create(self, vals_list):

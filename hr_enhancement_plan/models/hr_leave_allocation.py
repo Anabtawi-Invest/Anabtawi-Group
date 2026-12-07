@@ -98,10 +98,13 @@ class HrLeaveAllocation(models.Model):
             "allocated to the employee. If you need to change the configuration of the allocation, "
             "delete and create a new one."
         )
+        run_until = date_to
         for allocation in self:
             expiration_date = False
             if allocation.allocation_type != 'accrual':
                 continue
+            # No accrual past the allocation end date (e.g. closed at employee termination).
+            date_to = min(run_until, allocation.date_to) if allocation.date_to else run_until
             level_ids = allocation.accrual_plan_id.level_ids.sorted('sequence')
             if not level_ids:
                 continue
