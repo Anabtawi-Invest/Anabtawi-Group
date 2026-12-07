@@ -18,6 +18,13 @@
               action="action_compliance_document"
               sequence="20"/>
 
+    <menuitem id="menu_compliance_import"
+              name="Import Documents"
+              parent="menu_compliance_root"
+              action="action_compliance_document_import"
+              groups="group_compliance_manager"
+              sequence="30"/>
+
     <menuitem id="menu_compliance_config"
               name="Configuration"
               parent="menu_compliance_root"

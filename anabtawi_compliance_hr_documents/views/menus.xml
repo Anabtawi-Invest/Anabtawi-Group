@@ -3,6 +3,10 @@
     <menuitem id="anabtawi_compliance_documents.menu_compliance_root"
               groups="hr.group_hr_user"/>
 
+    <menuitem id="anabtawi_compliance_documents.menu_compliance_import"
+              parent="anabtawi_compliance_documents.menu_compliance_root"
+              groups="hr.group_hr_user"/>
+
     <menuitem id="menu_compliance_employee_documents"
               name="Employee Documents"
               parent="anabtawi_compliance_documents.menu_compliance_root"

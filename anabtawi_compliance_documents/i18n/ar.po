@@ -219,6 +219,7 @@ msgstr "رقم الوثيقة"
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__type_id
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__name
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__type_name
 msgid "Document Type"
 msgstr "نوع الوثيقة"
 
@@ -267,6 +268,7 @@ msgstr "تاريخ الإصدار"
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__expiry_date
 #: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__expiry_date
 msgid "Expiry Date"
 msgstr "تاريخ الانتهاء"
 
@@ -483,6 +485,7 @@ msgstr "مثال: شهادة استيراد - أجبان"
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
 #: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_notification_log__document_id
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__name
 msgid "Document"
 msgstr "الوثيقة"
 
@@ -679,6 +682,7 @@ msgstr ""
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
 msgid "The issue date cannot be after the expiry date."
 msgstr "لا يمكن أن يكون تاريخ الإصدار بعد تاريخ الانتهاء."
 
@@ -860,6 +864,7 @@ msgstr "لا توجد وثائق ستنتهي قريباً."
 #. module: anabtawi_compliance_documents
 #. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__holder
 msgid "Employee / Company"
 msgstr "الموظف / الشركة"
 
@@ -965,3 +970,336 @@ msgstr "المستلمون"
 #: model:ir.model,name:anabtawi_compliance_documents.model_compliance_notification_log
 msgid "Compliance Notification Log"
 msgstr "سجل إشعارات الامتثال"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+#: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_document_import
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_import
+msgid "Import Documents"
+msgstr "استيراد الوثائق"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model,name:anabtawi_compliance_documents.model_compliance_document_import
+msgid "Compliance Documents Import"
+msgstr "استيراد وثائق الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model,name:anabtawi_compliance_documents.model_compliance_document_import_line
+msgid "Compliance Documents Import Preview Line"
+msgstr "سطر معاينة استيراد وثائق الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "1. Download the template"
+msgstr "١. نزّل القالب"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid ""
+"Fill one row per document. Put the exact file name of each document in the "
+"File Name column."
+msgstr ""
+"املأ سطراً لكل وثيقة، وضع اسم ملف كل وثيقة كما هو تماماً في عمود اسم الملف."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Download Excel Template"
+msgstr "تنزيل قالب Excel"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "2. Zip the files"
+msgstr "٢. اضغط الملفات"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid ""
+"Put all document files in one folder, right-click it and choose Send to, "
+"then Compressed (zipped) folder. Keep each ZIP under about 80 MB; split "
+"larger sets."
+msgstr ""
+"ضع جميع ملفات الوثائق في مجلد واحد، ثم انقر عليه بزر الفأرة الأيمن واختر "
+"إرسال إلى ثم مجلد مضغوط. اجعل حجم كل ملف ZIP أقل من 80 ميغابايت تقريباً "
+"وقسّم المجموعات الأكبر."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "3. Upload both and check"
+msgstr "٣. ارفع الملفين ثم افحص"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid ""
+"Download the failed rows, fix them, and import that file again with the same"
+" ZIP."
+msgstr ""
+"نزّل الأسطر التي فشلت، وصحّحها، ثم استورد ذلك الملف مرة أخرى مع نفس ملف ZIP."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Failed Rows"
+msgstr "الأسطر التي فشلت"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Check"
+msgstr "فحص"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Import"
+msgstr "استيراد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Back"
+msgstr "رجوع"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.compliance_document_import_view_form
+msgid "Close"
+msgstr "إغلاق"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import__excel_file
+msgid "Excel File"
+msgstr "ملف Excel"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import__zip_file
+msgid "Files (ZIP)"
+msgstr "الملفات (ZIP)"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,help:anabtawi_compliance_documents.field_compliance_document_import__zip_file
+msgid ""
+"A ZIP of the document files. The File Name column of each row must match a "
+"file name inside the ZIP."
+msgstr ""
+"ملف ZIP يحتوي ملفات الوثائق. يجب أن يطابق عمود اسم الملف في كل سطر اسم ملف "
+"داخل ملف ZIP."
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import__line_ids
+msgid "Rows"
+msgstr "الأسطر"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import__state__upload
+msgid "Upload"
+msgstr "رفع"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import__state__preview
+msgid "Preview"
+msgstr "معاينة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import__state__done
+msgid "Done"
+msgstr "تم"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__row_number
+msgid "Row"
+msgstr "السطر"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import_line__status__create
+msgid "New"
+msgstr "جديد"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import_line__status__update
+msgid "Update"
+msgstr "تحديث"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_import_line__status__error
+msgid "Error"
+msgstr "خطأ"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__file_name
+msgid "File"
+msgstr "الملف"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_import_line__message
+msgid "Problems"
+msgstr "المشاكل"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"%(new)s new, %(update)s to update, %(error)s with problems. Rows with "
+"problems are skipped and returned in an Excel file after the import."
+msgstr ""
+"%(new)s جديدة، %(update)s للتحديث، %(error)s فيها مشاكل. تُتخطى الأسطر التي "
+"فيها مشاكل وتُعاد في ملف Excel بعد الاستيراد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"Import finished: %(created)s created, %(updated)s updated, %(failed)s "
+"failed."
+msgstr ""
+"انتهى الاستيراد: أُنشئت %(created)s، وحُدّثت %(updated)s، وفشلت %(failed)s."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"The Python package 'openpyxl' is required to read and write Excel files."
+msgstr "حزمة بايثون 'openpyxl' مطلوبة لقراءة ملفات Excel وكتابتها."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Please upload the Excel file."
+msgstr "يرجى رفع ملف Excel."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"The uploaded file is not a valid Excel (.xlsx) file.\n"
+"%(error)s"
+msgstr ""
+"الملف المرفوع ليس ملف Excel صالحاً (.xlsx).\n"
+"%(error)s"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "The Excel file is empty."
+msgstr "ملف Excel فارغ."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"The Document Type column is missing. Please use the downloaded template."
+msgstr "عمود نوع الوثيقة غير موجود. يرجى استخدام القالب الذي تم تنزيله."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "The uploaded files archive is not a valid ZIP file."
+msgstr "ملف الأرشيف المرفوع ليس ملف ZIP صالحاً."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "%(column)s '%(value)s' not found."
+msgstr "%(column)s '%(value)s' غير موجود."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"More than one employee matches %(column)s '%(value)s'. Use the badge / "
+"employee number instead."
+msgstr ""
+"أكثر من موظف يطابق %(column)s '%(value)s'. استخدم رقم البطاقة / الرقم "
+"الوظيفي بدلاً من ذلك."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "%(column)s '%(value)s' is not a valid date (use DD/MM/YYYY)."
+msgstr "%(column)s '%(value)s' ليس تاريخاً صالحاً (استخدم DD/MM/YYYY)."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "The Excel file does not contain any rows to import."
+msgstr "ملف Excel لا يحتوي أي أسطر للاستيراد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Document Type is missing."
+msgstr "نوع الوثيقة غير موجود في السطر."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Document Type '%(value)s' not found."
+msgstr "نوع الوثيقة '%(value)s' غير موجود."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Company '%(value)s' not found or not selected in Odoo."
+msgstr "الشركة '%(value)s' غير موجودة أو غير محددة في أودو."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "'%(type)s' is not an employee document type, so leave Employee empty."
+msgstr "'%(type)s' ليس نوع وثيقة موظف، لذلك اترك عمود الموظف فارغاً."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "'%(type)s' is an employee document type, so Employee is required."
+msgstr "'%(type)s' نوع وثيقة موظف، لذلك عمود الموظف مطلوب."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Department '%(value)s' not found in %(company)s."
+msgstr "القسم '%(value)s' غير موجود في %(company)s."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"More than one department is named '%(value)s'. Use the full name, for "
+"example Parent / Department."
+msgstr ""
+"يوجد أكثر من قسم باسم '%(value)s'. استخدم الاسم الكامل، مثلاً القسم الرئيسي "
+"/ القسم."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "File '%(file)s' is listed but no ZIP was uploaded."
+msgstr "الملف '%(file)s' مذكور لكن لم يُرفع ملف ZIP."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "File '%(file)s' not found in the ZIP."
+msgstr "الملف '%(file)s' غير موجود في ملف ZIP."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "More than one file in the ZIP is named '%(file)s'."
+msgstr "يوجد أكثر من ملف في ZIP باسم '%(file)s'."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Same document as row %(row)s."
+msgstr "نفس الوثيقة في السطر %(row)s."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid "Responsible Employee is required for company documents."
+msgstr "الموظف المسؤول مطلوب لوثائق الشركة."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/wizard/compliance_document_import.py:0
+msgid ""
+"Responsible Department is required: the responsible employee has no "
+"department."
+msgstr "القسم المسؤول مطلوب: الموظف المسؤول ليس له قسم."

@@ -1,3 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_compliance_document_hr_user,compliance.document hr user,anabtawi_compliance_documents.model_compliance_document,hr.group_hr_user,1,1,1,0
+access_compliance_document_import_hr_user,compliance.document.import hr user,anabtawi_compliance_documents.model_compliance_document_import,hr.group_hr_user,1,1,1,1
+access_compliance_document_import_line_hr_user,compliance.document.import.line hr user,anabtawi_compliance_documents.model_compliance_document_import_line,hr.group_hr_user,1,1,1,1
 access_compliance_document_type_hr_user,compliance.document.type hr user,anabtawi_compliance_documents.model_compliance_document_type,hr.group_hr_user,1,0,0,0

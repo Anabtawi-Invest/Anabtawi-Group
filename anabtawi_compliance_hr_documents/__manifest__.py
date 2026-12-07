@@ -5,7 +5,7 @@
         "Two-way link between the employee profile Documents tab and the "
         "Compliance register, with reminders and escalation for employee documents"
     ),
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Human Resources",
     "author": "Anabtawi Group",
     "license": "LGPL-3",

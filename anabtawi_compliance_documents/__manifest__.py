@@ -5,7 +5,7 @@
         "Central register of licences, certificates, permits and contracts with "
         "expiry reminders, escalation and a status dashboard"
     ),
-    "version": "19.0.1.2.0",
+    "version": "19.0.1.3.0",
     "category": "Productivity/Documents",
     "author": "Anabtawi Group",
     "license": "LGPL-3",
@@ -25,6 +25,7 @@
         "views/res_config_settings_views.xml",
         "views/fleet_vehicle_views.xml",
         "views/compliance_dashboard_views.xml",
+        "wizard/compliance_document_import_views.xml",
         "views/menus.xml",
     ],
     "assets": {
