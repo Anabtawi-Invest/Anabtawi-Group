@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="anabtawi_compliance_documents.ComplianceDashboard">
+        <div class="o_action o_compliance_dashboard h-100 overflow-auto">
+            <div class="o_cd_header d-flex flex-wrap align-items-center gap-2 px-4 py-3">
+                <div class="flex-grow-1">
+                    <h2 class="mb-0">Compliance Dashboard</h2>
+                    <div class="o_cd_subtitle">Licences, certificates, permits and contracts at a glance</div>
+                </div>
+                <span class="o_cd_date d-none d-md-inline" t-esc="todayLabel"/>
+                <select t-if="data and data.companies.length > 1" class="form-select w-auto"
+                        t-on-change="onCompanyChange">
+                    <option value="0" t-att-selected="!state.companyId">All Companies</option>
+                    <t t-foreach="data.companies" t-as="company" t-key="company.id">
+                        <option t-att-value="company.id" t-att-selected="company.id === state.companyId"
+                                t-esc="company.name"/>
+                    </t>
+                </select>
+                <button class="btn btn-light" t-on-click="() => this.load()">
+                    <i class="fa fa-refresh me-1"/>Refresh
+                </button>
+                <button class="btn btn-primary" t-on-click="openAll">All Documents</button>
+            </div>
+
+            <t t-if="data">
+                <div class="px-4 pt-3" t-if="data.has_employee_scope">
+                    <div class="btn-group">
+                        <t t-foreach="scopes" t-as="scope" t-key="scope.key">
+                            <button t-attf-class="btn btn-sm {{ state.scope === scope.key ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                    t-on-click="() => this.onScopeChange(scope.key)" t-esc="scope.label"/>
+                        </t>
+                    </div>
+                </div>
+
+                <div t-if="hasCritical" class="o_cd_banner d-flex align-items-center gap-3 mx-4 mt-3 px-3 py-2">
+                    <i class="fa fa-exclamation-triangle"/>
+                    <span class="flex-grow-1">
+                        <t t-if="data.critical_week" t-esc="criticalWeekLabel"/>
+                        <t t-if="data.critical_week and expiredCount"> · </t>
+                        <t t-if="expiredCount" t-esc="expiredLabel"/>
+                    </span>
+                    <a href="#" class="o_cd_banner_link" t-on-click.prevent="openCritical">View critical documents</a>
+                </div>
+
+                <div class="o_cd_cards d-grid gap-3 px-4 pt-3">
+                    <t t-foreach="data.states" t-as="item" t-key="item.key">
+                        <div t-attf-class="o_cd_card o_cd_card_{{ stateStyle(item.key) }}" t-on-click="() => this.openState(item)">
+                            <div t-attf-class="o_cd_card_value text-{{ stateStyle(item.key) }}" t-esc="item.count"/>
+                            <div class="o_cd_card_label" t-esc="item.label"/>
+                        </div>
+                    </t>
+                    <div class="o_cd_card o_cd_card_primary" t-on-click="openAll">
+                        <div class="o_cd_card_value text-primary" t-esc="data.total"/>
+                        <div class="o_cd_card_label">Total Active</div>
+                    </div>
+                </div>
+
+                <div t-if="!data.total" class="o_cd_panel mx-4 mt-3 p-5 text-center text-muted">
+                    No documents yet for this selection.
+                </div>
+
+                <div t-else="" class="row g-3 px-4 py-3">
+                    <div class="col-lg-8 d-flex flex-column gap-3">
+                        <div class="o_cd_panel">
+                            <div class="o_cd_panel_title">Compliance by Category</div>
+                            <t t-foreach="data.breakdown" t-as="row" t-key="row.key">
+                                <div class="o_cd_row" t-on-click="() => this.openCategory(row)">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-semibold" t-esc="row.label"/>
+                                        <span class="fw-bold" t-esc="row.total"/>
+                                    </div>
+                                    <div class="o_cd_bar my-1">
+                                        <div class="bg-success" t-attf-style="width: {{ barWidth(row, 'valid') }}"/>
+                                        <div class="bg-info" t-attf-style="width: {{ barWidth(row, 'renewal') }}"/>
+                                        <div class="bg-warning" t-attf-style="width: {{ barWidth(row, 'expiring') }}"/>
+                                        <div class="bg-danger" t-attf-style="width: {{ barWidth(row, 'expired') }}"/>
+                                        <div class="bg-secondary" t-attf-style="width: {{ barWidth(row, 'no_expiry') }}"/>
+                                    </div>
+                                    <div class="d-flex justify-content-between small">
+                                        <span>
+                                            <span class="text-success me-2"><t t-esc="row.counts.valid"/> <t t-esc="stateLabels.valid"/></span>
+                                            <span t-if="row.counts.renewal" class="text-info me-2"><t t-esc="row.counts.renewal"/> <t t-esc="stateLabels.renewal"/></span>
+                                            <span t-if="row.counts.expiring" class="text-warning me-2"><t t-esc="row.counts.expiring"/> <t t-esc="stateLabels.expiring"/></span>
+                                            <span t-if="row.counts.expired" class="text-danger me-2"><t t-esc="row.counts.expired"/> <t t-esc="stateLabels.expired"/></span>
+                                            <span t-if="row.counts.no_expiry" class="text-muted"><t t-esc="row.counts.no_expiry"/> <t t-esc="stateLabels.no_expiry"/></span>
+                                        </span>
+                                        <span class="text-muted"><t t-esc="row.percent"/>%</span>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div class="o_cd_panel">
+                            <div class="o_cd_panel_title">Upcoming Expiries</div>
+                            <div t-if="!data.upcoming.length" class="text-muted py-2">No upcoming expiries.</div>
+                            <div t-else="" class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Document</th>
+                                            <th>Employee / Company</th>
+                                            <th>Expiry Date</th>
+                                            <th class="text-end">Days Left</th>
+                                            <th>Responsible</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="data.upcoming" t-as="doc" t-key="doc.id">
+                                            <tr class="o_cd_clickable" t-on-click="() => this.openDocument(doc.id)">
+                                                <td>
+                                                    <div class="fw-semibold" t-esc="doc.name"/>
+                                                    <div class="small text-muted" t-esc="doc.type"/>
+                                                </td>
+                                                <td t-esc="doc.holder"/>
+                                                <td t-esc="doc.expiry_date"/>
+                                                <td t-attf-class="text-end fw-bold text-{{ doc.days_left &lt;= data.critical_days ? 'danger' : '' }}"
+                                                    t-esc="doc.days_left"/>
+                                                <td t-esc="doc.responsible"/>
+                                                <td>
+                                                    <span t-attf-class="badge rounded-pill text-bg-{{ stateStyle(doc.state) }}"
+                                                          t-esc="doc.state_label"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 d-flex flex-column gap-3">
+                        <div class="o_cd_panel text-center">
+                            <div class="o_cd_panel_title text-start">Global Compliance Score</div>
+                            <div class="o_cd_ring_wrap mx-auto">
+                                <svg viewBox="0 0 120 120" class="o_cd_ring">
+                                    <circle cx="60" cy="60" t-att-r="ringRadius" class="o_cd_ring_track"/>
+                                    <circle cx="60" cy="60" t-att-r="ringRadius"
+                                            t-attf-class="o_cd_ring_value text-{{ ratingStyle }}"
+                                            t-att-stroke-dasharray="ringDash"
+                                            transform="rotate(-90 60 60)"/>
+                                </svg>
+                                <div class="o_cd_ring_label">
+                                    <div t-attf-class="o_cd_ring_number text-{{ ratingStyle }}"><t t-esc="data.score.value"/>%</div>
+                                    <div class="small text-muted">Compliance</div>
+                                </div>
+                            </div>
+                            <div t-attf-class="fw-bold text-{{ ratingStyle }}" t-esc="ratingLabel"/>
+                            <div class="small text-muted mt-1">Valid or under renewal, out of documents with an expiry date</div>
+                        </div>
+
+                        <div class="o_cd_panel">
+                            <div class="o_cd_panel_title" t-esc="alertsTitle"/>
+                            <div class="o_cd_alert_row">
+                                <span><i class="fa fa-circle text-primary me-2"/>Reminders</span>
+                                <span class="fw-bold" t-esc="data.alerts.reminder"/>
+                            </div>
+                            <div class="o_cd_alert_row">
+                                <span><i class="fa fa-circle text-warning me-2"/>Escalations</span>
+                                <span class="fw-bold" t-esc="data.alerts.escalation"/>
+                            </div>
+                            <div class="o_cd_alert_row">
+                                <span><i class="fa fa-circle text-danger me-2"/>Expiry Alerts</span>
+                                <span class="fw-bold" t-esc="data.alerts.expired"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

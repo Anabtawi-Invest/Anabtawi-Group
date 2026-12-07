@@ -9,7 +9,7 @@
     <menuitem id="menu_compliance_dashboard"
               name="Dashboard"
               parent="menu_compliance_root"
-              action="action_compliance_dashboard"
+              action="action_compliance_dashboard_client"
               sequence="10"/>
 
     <menuitem id="menu_compliance_documents"

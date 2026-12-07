@@ -439,7 +439,7 @@ class ComplianceDocument(models.Model):
         self.ensure_one()
         return self.responsible_user_id | self.backup_user_id | self.type_id.extra_user_ids
 
-    def _notify_users(self, users, subject, message):
+    def _notify_users(self, users, subject, message, kind):
         self.ensure_one()
         partners = users.filtered(lambda u: u and not u.share).mapped("partner_id")
         if not partners:
@@ -451,6 +451,11 @@ class ComplianceDocument(models.Model):
             partner_ids=partners.ids,
             subtype_xmlid="mail.mt_comment",
         )
+        self.env["compliance.notification.log"].sudo().create({
+            "document_id": self.id,
+            "kind": kind,
+            "recipient_count": len(partners),
+        })
 
     def _message_values(self, today):
         self.ensure_one()
@@ -497,6 +502,7 @@ class ComplianceDocument(models.Model):
                         "%(days)s days from today. Please start the renewal.",
                         **values,
                     ),
+                    "reminder",
                 )
                 self._ensure_renewal_activity()
                 sent.update(crossed)
@@ -524,6 +530,7 @@ class ComplianceDocument(models.Model):
                         "Responsible employee: %(responsible)s.",
                         **values,
                     ),
+                    "escalation",
                 )
                 super(ComplianceDocument, self).write({f"escalation{level}_sent_on": today})
 
@@ -541,6 +548,7 @@ class ComplianceDocument(models.Model):
                     "%(days)s days ago. Responsible employee: %(responsible)s.",
                     **values,
                 ),
+                "expired",
             )
             super(ComplianceDocument, self).write({"expired_alert_on": today})
 

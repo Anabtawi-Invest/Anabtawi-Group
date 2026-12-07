@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_compliance_dashboard_client" model="ir.actions.client">
+        <field name="name">Compliance Dashboard</field>
+        <field name="tag">anabtawi_compliance_dashboard</field>
+    </record>
+</odoo>

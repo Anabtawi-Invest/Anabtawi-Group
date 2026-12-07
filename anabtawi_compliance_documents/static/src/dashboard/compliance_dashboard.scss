@@ -1,0 +1,163 @@
+.o_compliance_dashboard {
+    background-color: $o-webclient-background-color;
+
+    .o_cd_header {
+        background: linear-gradient(90deg, #14325c 0%, #1f4f8f 100%);
+        color: #fff;
+
+        h2 {
+            color: #fff;
+            font-size: 1.35rem;
+        }
+
+        .o_cd_subtitle,
+        .o_cd_date {
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 0.85rem;
+        }
+    }
+
+    .o_cd_banner {
+        background-color: #8f1d1d;
+        color: #fff;
+        border-radius: 0.5rem;
+        font-weight: 600;
+
+        .o_cd_banner_link {
+            color: #fff;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+    }
+
+    .o_cd_cards {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+
+    .o_cd_card,
+    .o_cd_panel {
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 0.75rem;
+    }
+
+    .o_cd_card {
+        border-inline-start-width: 4px;
+        padding: 1rem 1.25rem;
+
+        @each $name in (primary, success, warning, danger, info, secondary) {
+            &.o_cd_card_#{$name} {
+                border-inline-start-color: var(--bs-#{$name});
+            }
+        }
+        cursor: pointer;
+        transition: transform 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12);
+        }
+
+        .o_cd_card_value {
+            font-size: 1.9rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .o_cd_card_label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: $text-muted;
+        }
+    }
+
+    .o_cd_panel {
+        padding: 1rem 1.25rem;
+    }
+
+    .o_cd_panel_title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: $text-muted;
+        margin-bottom: 0.75rem;
+    }
+
+    .o_cd_row {
+        padding: 0.6rem 0;
+        border-bottom: 1px solid $border-color;
+        cursor: pointer;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &:hover .fw-semibold {
+            text-decoration: underline;
+        }
+    }
+
+    .o_cd_bar {
+        display: flex;
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        background-color: $border-color;
+    }
+
+    .o_cd_clickable {
+        cursor: pointer;
+    }
+
+    .o_cd_ring_wrap {
+        position: relative;
+        width: 160px;
+        height: 160px;
+    }
+
+    .o_cd_ring {
+        width: 100%;
+        height: 100%;
+
+        circle {
+            fill: none;
+            stroke-width: 12;
+        }
+
+        .o_cd_ring_track {
+            stroke: $border-color;
+        }
+
+        .o_cd_ring_value {
+            stroke: currentColor;
+            stroke-linecap: round;
+        }
+    }
+
+    .o_cd_ring_label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .o_cd_ring_number {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .o_cd_alert_row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid $border-color;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+}

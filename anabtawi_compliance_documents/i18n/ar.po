@@ -8,24 +8,28 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Language: ar\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 
 #. module: anabtawi_compliance_documents
+#. odoo-javascript
 #: model:ir.module.category,name:anabtawi_compliance_documents.module_category_compliance_documents
 #: model:res.groups.privilege,name:anabtawi_compliance_documents.privilege_compliance_documents
 #: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_document
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_fleet_vehicle__compliance_document_ids
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_fleet_vehicle__compliance_document_count
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
 msgid "Compliance Documents"
 msgstr "وثائق الامتثال"
 
 #. module: anabtawi_compliance_documents
+#. odoo-javascript
 #: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_root
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Compliance"
 msgstr "الامتثال"
 
@@ -35,7 +39,9 @@ msgid "Dashboard"
 msgstr "لوحة المتابعة"
 
 #. module: anabtawi_compliance_documents
+#. odoo-javascript
 #: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_dashboard
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Compliance Dashboard"
 msgstr "لوحة متابعة الامتثال"
 
@@ -257,8 +263,10 @@ msgstr "تاريخ الإصدار"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
+#. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__expiry_date
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Expiry Date"
 msgstr "تاريخ الانتهاء"
 
@@ -294,9 +302,11 @@ msgstr "المستخدم البديل"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
+#. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 #: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__state
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Status"
 msgstr "الحالة"
 
@@ -454,8 +464,12 @@ msgstr "إلغاء التجديد"
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
-msgid "The responsible employee has no Odoo user, so they cannot receive reminders or activities."
-msgstr "الموظف المسؤول ليس لديه مستخدم في أودو، لذلك لا يمكنه استلام التذكيرات أو الأنشطة."
+msgid ""
+"The responsible employee has no Odoo user, so they cannot receive reminders "
+"or activities."
+msgstr ""
+"الموظف المسؤول ليس لديه مستخدم في أودو، لذلك لا يمكنه استلام التذكيرات أو "
+"الأنشطة."
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
@@ -464,8 +478,11 @@ msgstr "مثال: شهادة استيراد - أجبان"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
+#. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_notification_log__document_id
 msgid "Document"
 msgstr "الوثيقة"
 
@@ -555,8 +572,10 @@ msgstr "القسم"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
+#. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Responsible"
 msgstr "المسؤول"
 
@@ -574,8 +593,12 @@ msgstr "سجّل أول رخصة أو شهادة"
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_dashboard
 #: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_document
-msgid "Record each document with its expiry date and responsible employee to receive reminders before it expires."
-msgstr "سجّل كل وثيقة مع تاريخ انتهائها والموظف المسؤول عنها لتصلك التذكيرات قبل انتهائها."
+msgid ""
+"Record each document with its expiry date and responsible employee to "
+"receive reminders before it expires."
+msgstr ""
+"سجّل كل وثيقة مع تاريخ انتهائها والموظف المسؤول عنها لتصلك التذكيرات قبل "
+"انتهائها."
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
@@ -588,12 +611,15 @@ msgid "General"
 msgstr "عام"
 
 #. module: anabtawi_compliance_documents
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Reminders"
 msgstr "التذكيرات"
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_notification_log__kind__escalation
 msgid "Escalation"
 msgstr "التصعيد"
 
@@ -609,13 +635,21 @@ msgstr "قواعد التذكير والتصعيد"
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
-msgid "Receives escalations set to General Manager on the document types. Gets read-only access automatically."
-msgstr "يستلم التصعيدات الموجهة للمدير العام في أنواع الوثائق، ويحصل على صلاحية القراءة تلقائياً."
+msgid ""
+"Receives escalations set to General Manager on the document types. Gets "
+"read-only access automatically."
+msgstr ""
+"يستلم التصعيدات الموجهة للمدير العام في أنواع الوثائق، ويحصل على صلاحية "
+"القراءة تلقائياً."
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
-msgid "Receives every escalation and the weekly summary. Gets Compliance Manager access automatically."
-msgstr "يستلم جميع التصعيدات والملخص الأسبوعي، ويحصل على صلاحية مدير الامتثال تلقائياً."
+msgid ""
+"Receives every escalation and the weekly summary. Gets Compliance Manager "
+"access automatically."
+msgstr ""
+"يستلم جميع التصعيدات والملخص الأسبوعي، ويحصل على صلاحية مدير الامتثال "
+"تلقائياً."
 
 #. module: anabtawi_compliance_documents
 #: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
@@ -636,8 +670,11 @@ msgstr "لا يمكن أن تكون أيام التصعيد سالبة."
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document_type.py:0
-msgid "Reminder days must be whole numbers separated by commas, for example 90,60,30,15,7."
-msgstr "يجب أن تكون أيام التذكير أرقاماً صحيحة مفصولة بفواصل، مثال: 90,60,30,15,7."
+msgid ""
+"Reminder days must be whole numbers separated by commas, for example "
+"90,60,30,15,7."
+msgstr ""
+"يجب أن تكون أيام التذكير أرقاماً صحيحة مفصولة بفواصل، مثال: 90,60,30,15,7."
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
@@ -690,8 +727,12 @@ msgstr "تذكير: تنتهي %(name)s خلال %(days)s يوم"
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
-msgid "%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from today. Please start the renewal."
-msgstr "تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم من اليوم. يرجى البدء بالتجديد."
+msgid ""
+"%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from "
+"today. Please start the renewal."
+msgstr ""
+"تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم "
+"من اليوم. يرجى البدء بالتجديد."
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
@@ -702,8 +743,13 @@ msgstr "تصعيد: تنتهي %(name)s خلال %(days)s يوم"
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
-msgid "%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from today, and the renewal has not started. Responsible employee: %(responsible)s."
-msgstr "تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم، ولم يبدأ التجديد بعد. الموظف المسؤول: %(responsible)s."
+msgid ""
+"%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from "
+"today, and the renewal has not started. Responsible employee: "
+"%(responsible)s."
+msgstr ""
+"تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم،"
+" ولم يبدأ التجديد بعد. الموظف المسؤول: %(responsible)s."
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
@@ -714,29 +760,208 @@ msgstr "منتهية: %(name)s"
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
-msgid "%(name)s (%(type)s, %(company)s) expired on %(date)s, %(days)s days ago. Responsible employee: %(responsible)s."
-msgstr "انتهت %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، منذ %(days)s يوم. الموظف المسؤول: %(responsible)s."
+msgid ""
+"%(name)s (%(type)s, %(company)s) expired on %(date)s, %(days)s days ago. "
+"Responsible employee: %(responsible)s."
+msgstr ""
+"انتهت %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، منذ %(days)s يوم. "
+"الموظف المسؤول: %(responsible)s."
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_notification_log__kind
 msgid "Type"
 msgstr "النوع"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
+#. odoo-javascript
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
 msgid "Days Left"
 msgstr "الأيام المتبقية"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
-msgid "Documents that are expiring soon, expired or under renewal for %(company)s:"
-msgstr "الوثائق القريبة من الانتهاء أو المنتهية أو قيد التجديد لشركة %(company)s:"
+msgid ""
+"Documents that are expiring soon, expired or under renewal for %(company)s:"
+msgstr ""
+"الوثائق القريبة من الانتهاء أو المنتهية أو قيد التجديد لشركة %(company)s:"
 
 #. module: anabtawi_compliance_documents
 #. odoo-python
 #: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
 msgid "Weekly compliance summary: %(company)s"
 msgstr "ملخص الامتثال الأسبوعي: %(company)s"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Licences, certificates, permits and contracts at a glance"
+msgstr "نظرة سريعة على الرخص والشهادات والتصاريح والعقود"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "All Companies"
+msgstr "جميع الشركات"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Refresh"
+msgstr "تحديث"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "All Documents"
+msgstr "جميع الوثائق"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "View critical documents"
+msgstr "عرض الوثائق الحرجة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Total Active"
+msgstr "إجمالي الوثائق الحالية"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "No documents yet for this selection."
+msgstr "لا توجد وثائق لهذا الاختيار بعد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Compliance by Category"
+msgstr "الامتثال حسب الفئة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Upcoming Expiries"
+msgstr "الوثائق التي ستنتهي قريباً"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "No upcoming expiries."
+msgstr "لا توجد وثائق ستنتهي قريباً."
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Employee / Company"
+msgstr "الموظف / الشركة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Global Compliance Score"
+msgstr "مؤشر الامتثال العام"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Valid or under renewal, out of documents with an expiry date"
+msgstr "السارية أو قيد التجديد، من أصل الوثائق التي لها تاريخ انتهاء"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Escalations"
+msgstr "التصعيدات"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.xml:0
+msgid "Expiry Alerts"
+msgstr "تنبيهات الانتهاء"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Company Documents"
+msgstr "وثائق الشركة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Employee Documents"
+msgstr "وثائق الموظفين"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Good"
+msgstr "جيد"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Fair"
+msgstr "مقبول"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Poor"
+msgstr "ضعيف"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Critical Documents"
+msgstr "الوثائق الحرجة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "%(count)s document(s) expire within %(days)s days"
+msgstr "%(count)s وثيقة تنتهي خلال %(days)s أيام"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "%(count)s already expired"
+msgstr "%(count)s منتهية بالفعل"
+
+#. module: anabtawi_compliance_documents
+#. odoo-javascript
+#: code:addons/anabtawi_compliance_documents/static/src/dashboard/compliance_dashboard.js:0
+msgid "Alerts Sent (Last %(days)s Days)"
+msgstr "التنبيهات المرسلة (آخر %(days)s يوماً)"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_notification_log__kind__reminder
+msgid "Reminder"
+msgstr "تذكير"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_notification_log__kind__expired
+msgid "Expiry Alert"
+msgstr "تنبيه انتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_notification_log__date
+msgid "Date"
+msgstr "التاريخ"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_notification_log__recipient_count
+msgid "Recipients"
+msgstr "المستلمون"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model,name:anabtawi_compliance_documents.model_compliance_notification_log
+msgid "Compliance Notification Log"
+msgstr "سجل إشعارات الامتثال"
