@@ -34,6 +34,28 @@ class HrLeaveAllocation(models.Model):
                     )
         return super().create(vals_list)
 
+    def _get_days_accrued_after(self, end_date):
+        """Days credited by a daily accrual for periods after end_date.
+
+        Only daily levels can be rolled back exactly; other frequencies return 0
+        and are just stopped at end_date.
+        """
+        self.ensure_one()
+        if self.allocation_type != 'accrual' or not self.lastcall or self.lastcall <= end_date:
+            return 0.0
+        level = self._get_current_accrual_plan_level_id(self.lastcall)[0]
+        if not level or level.frequency != 'daily':
+            return 0.0
+        periods = (self.lastcall - end_date).days
+        if self.accrual_plan_id.accrued_gain_time == 'end':
+            periods -= 1
+        if periods <= 0:
+            return 0.0
+        rate = level.added_value
+        if level.added_value_type == 'hour':
+            rate /= self.employee_id._get_hours_per_day(self.date_from) or 8.0
+        return periods * rate
+
     def write(self, vals):
         if 'employee_id' in vals and vals['employee_id'] and not self._pfr_allow_terminated_allocation(vals):
             emp = self.env['hr.employee'].browse(vals['employee_id'])

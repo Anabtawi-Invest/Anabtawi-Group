@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'HR Enhancement',
-    'version': '1.0',
+    'version': '1.1',
     'category': 'Human Resources',
     'summary': 'Accrual plan milestone from contract start and other HR enhancements',
     "author":"Anabtawi",
