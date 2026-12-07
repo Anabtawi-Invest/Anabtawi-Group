@@ -14,14 +14,15 @@ class HrPayslip(models.Model):
         return bool(getattr(self, 'termination_clearance', False) or 'termination' in name or 'تيرمنيشن' in name)
 
     def _pfr_leave_balance_days(self, leave_types, balance_hours):
-        """Remaining days of the given leave types (matching Time Off Dashboard including excess_days & negative allocations)."""
+        """Remaining days of the given leave types at the payslip end date
+        (matching Time Off Dashboard including excess_days & negative allocations)."""
         emp = self.employee_id
         bal_days = sum(balance_hours.get((emp.id, t.id), 0.0) for t in leave_types) / U.DAILY_HOURS
         days = 0.0
         got_native = False
         for ltype in leave_types:
             try:
-                data, to_recheck = emp._get_consumed_leaves(ltype)
+                data, to_recheck = emp._get_consumed_leaves(ltype, target_date=self.date_to)
                 content = data.get(emp, {}).get(ltype, {})
                 recheck = to_recheck.get(emp, {}).get(ltype, {}) if isinstance(to_recheck, dict) else {}
                 if 'virtual_remaining_leaves' in content or 'remaining_leaves' in content:
@@ -75,7 +76,8 @@ class HrPayslip(models.Model):
             wage = slip._pfr_wage()
             hourly, daily = wage / U.HOURLY_DIVISOR, wage / U.ANNUAL_DAY_DIVISOR
             types = settlement.leave_types(slip.company_id)
-            bal = settlement.balance_hours([slip.employee_id.id], (types['annual'] | types['pto']).ids)
+            bal = settlement.balance_hours(
+                [slip.employee_id.id], (types['annual'] | types['pto']).ids, target_date=slip.date_to)
 
             # Remaining Extra Hours balance is in real hours (divided by 1.25).
             # The termination settlement amount is multiplied by 1.25 (U.OT_RATE).
