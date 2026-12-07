@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="type_factory_licence" model="compliance.document.type">
+            <field name="name">Factory / Facility Licence</field>
+            <field name="sequence">10</field>
+            <field name="category">license</field>
+            <field name="reminder_days">90,60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">both</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_professional_licence" model="compliance.document.type">
+            <field name="name">Occupational / Professional Licence</field>
+            <field name="sequence">20</field>
+            <field name="category">license</field>
+            <field name="reminder_days">90,60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_import_export" model="compliance.document.type">
+            <field name="name">Import / Export Licence or Certificate</field>
+            <field name="sequence">30</field>
+            <field name="category">import_export</field>
+            <field name="reminder_days">90,60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">both</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_certificate_origin" model="compliance.document.type">
+            <field name="name">Certificate of Origin / Commercial Document</field>
+            <field name="sequence">40</field>
+            <field name="category">commercial</field>
+            <field name="reminder_days">60,30,15,7</field>
+            <field name="escalation1_days">15</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">7</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_vehicle_licence" model="compliance.document.type">
+            <field name="name">Vehicle Licence</field>
+            <field name="sequence">50</field>
+            <field name="category">vehicle</field>
+            <field name="reminder_days">30,15,7</field>
+            <field name="escalation1_days">7</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">0</field>
+            <field name="escalation2_target">none</field>
+            <field name="expired_target">dept_manager</field>
+        </record>
+
+        <record id="type_vehicle_insurance" model="compliance.document.type">
+            <field name="name">Vehicle Insurance</field>
+            <field name="sequence">60</field>
+            <field name="category">vehicle</field>
+            <field name="reminder_days">30,15,7</field>
+            <field name="escalation1_days">7</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">0</field>
+            <field name="escalation2_target">none</field>
+            <field name="expired_target">dept_manager</field>
+        </record>
+
+        <record id="type_health_quality" model="compliance.document.type">
+            <field name="name">Health / Quality / Food Safety Certificate</field>
+            <field name="sequence">70</field>
+            <field name="category">health_quality</field>
+            <field name="reminder_days">60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">both</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_government_permit" model="compliance.document.type">
+            <field name="name">Government / Regulatory Permit or Approval</field>
+            <field name="sequence">80</field>
+            <field name="category">permit</field>
+            <field name="reminder_days">90,60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_insurance_policy" model="compliance.document.type">
+            <field name="name">Insurance Policy</field>
+            <field name="sequence">90</field>
+            <field name="category">insurance</field>
+            <field name="reminder_days">60,30,15,7</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+
+        <record id="type_contract" model="compliance.document.type">
+            <field name="name">Contract / Agreement</field>
+            <field name="sequence">100</field>
+            <field name="category">contract</field>
+            <field name="reminder_days">90,60,30</field>
+            <field name="escalation1_days">30</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">15</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">dept_manager</field>
+        </record>
+
+        <record id="type_other" model="compliance.document.type">
+            <field name="name">Other Operational Document</field>
+            <field name="sequence">200</field>
+            <field name="category">other</field>
+            <field name="reminder_days">60,30,15,7</field>
+            <field name="escalation1_days">15</field>
+            <field name="escalation1_target">dept_manager</field>
+            <field name="escalation2_days">7</field>
+            <field name="escalation2_target">gm</field>
+            <field name="expired_target">both</field>
+        </record>
+    </data>
+</odoo>

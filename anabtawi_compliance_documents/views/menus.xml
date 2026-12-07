@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_compliance_root"
+              name="Compliance"
+              web_icon="documents,static/description/icon.png"
+              groups="group_compliance_owner,group_compliance_readonly"
+              sequence="58"/>
+
+    <menuitem id="menu_compliance_dashboard"
+              name="Dashboard"
+              parent="menu_compliance_root"
+              action="action_compliance_dashboard"
+              sequence="10"/>
+
+    <menuitem id="menu_compliance_documents"
+              name="Documents"
+              parent="menu_compliance_root"
+              action="action_compliance_document"
+              sequence="20"/>
+
+    <menuitem id="menu_compliance_config"
+              name="Configuration"
+              parent="menu_compliance_root"
+              groups="group_compliance_admin"
+              sequence="90"/>
+
+    <menuitem id="menu_compliance_settings"
+              name="Settings"
+              parent="menu_compliance_config"
+              action="action_compliance_settings"
+              sequence="10"/>
+
+    <menuitem id="menu_compliance_document_types"
+              name="Document Types"
+              parent="menu_compliance_config"
+              action="action_compliance_document_type"
+              sequence="20"/>
+</odoo>

@@ -1,0 +1,729 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* anabtawi_compliance_documents
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.module.category,name:anabtawi_compliance_documents.module_category_compliance_documents
+#: model:res.groups.privilege,name:anabtawi_compliance_documents.privilege_compliance_documents
+#: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_document
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_fleet_vehicle__compliance_document_ids
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_fleet_vehicle__compliance_document_count
+msgid "Compliance Documents"
+msgstr "وثائق الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_root
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Compliance"
+msgstr "الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_dashboard
+msgid "Dashboard"
+msgstr "لوحة المتابعة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_dashboard
+msgid "Compliance Dashboard"
+msgstr "لوحة متابعة الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__document_count
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "Documents"
+msgstr "الوثائق"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_config
+msgid "Configuration"
+msgstr "التهيئة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_settings
+#: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_settings
+msgid "Settings"
+msgstr "الإعدادات"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.ui.menu,name:anabtawi_compliance_documents.menu_compliance_document_types
+#: model:ir.actions.act_window,name:anabtawi_compliance_documents.action_compliance_document_type
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Document Types"
+msgstr "أنواع الوثائق"
+
+#. module: anabtawi_compliance_documents
+#: model:res.groups,name:anabtawi_compliance_documents.group_compliance_owner
+msgid "Document Owner"
+msgstr "مسؤول الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:res.groups,name:anabtawi_compliance_documents.group_compliance_dept_manager
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__department_manager_user_id
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation1_target__dept_manager
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation2_target__dept_manager
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__expired_target__dept_manager
+msgid "Department Manager"
+msgstr "مدير القسم"
+
+#. module: anabtawi_compliance_documents
+#: model:res.groups,name:anabtawi_compliance_documents.group_compliance_readonly
+msgid "Executive (Read Only)"
+msgstr "الإدارة التنفيذية (قراءة فقط)"
+
+#. module: anabtawi_compliance_documents
+#: model:res.groups,name:anabtawi_compliance_documents.group_compliance_manager
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_res_company__compliance_manager_user_id
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_res_config_settings__compliance_manager_user_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Compliance Manager"
+msgstr "مدير الامتثال"
+
+#. module: anabtawi_compliance_documents
+#: model:res.groups,name:anabtawi_compliance_documents.group_compliance_admin
+msgid "Administrator"
+msgstr "مسؤول النظام"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_res_company__compliance_gm_user_id
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_res_config_settings__compliance_gm_user_id
+msgid "Compliance General Manager"
+msgstr "المدير العام (الامتثال)"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation1_target__gm
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation2_target__gm
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__expired_target__gm
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "General Manager"
+msgstr "المدير العام"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation1_target__none
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation2_target__none
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__expired_target__none
+msgid "Nobody"
+msgstr "لا أحد"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation1_target__both
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__escalation2_target__both
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__expired_target__both
+msgid "Department Manager and General Manager"
+msgstr "مدير القسم والمدير العام"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__license
+msgid "Factory, Facility and Professional Licences"
+msgstr "رخص المصانع والمنشآت والمهن"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__import_export
+msgid "Import and Export Licences and Certificates"
+msgstr "رخص وشهادات الاستيراد والتصدير"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__commercial
+msgid "Certificates of Origin and Commercial Documents"
+msgstr "شهادات المنشأ والمستندات التجارية"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__vehicle
+msgid "Vehicle Licences and Insurance"
+msgstr "رخص وتأمين المركبات"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__health_quality
+msgid "Health, Quality and Food Safety Certificates"
+msgstr "الشهادات الصحية وشهادات الجودة وسلامة الغذاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__permit
+msgid "Government and Regulatory Permits"
+msgstr "التصاريح الحكومية والرقابية"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__insurance
+msgid "Insurance Policies"
+msgstr "بوالص التأمين"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__contract
+msgid "Contracts and Agreements"
+msgstr "العقود والاتفاقيات"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document_type__category__other
+msgid "Other"
+msgstr "أخرى"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__valid
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Valid"
+msgstr "سارية"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__expiring
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Expiring Soon"
+msgstr "قريبة الانتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__expired
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Expired"
+msgstr "منتهية"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__renewal
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Under Renewal"
+msgstr "قيد التجديد"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields.selection,name:anabtawi_compliance_documents.selection__compliance_document__state__renewed
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Renewed"
+msgstr "مجددة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__name
+msgid "Document Name"
+msgstr "اسم الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__reference
+msgid "Document Number"
+msgstr "رقم الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__type_id
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__name
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Document Type"
+msgstr "نوع الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__category
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__category
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Category"
+msgstr "الفئة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__active
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__company_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Company"
+msgstr "الشركة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__issuing_authority
+msgid "Issuing Authority"
+msgstr "جهة الإصدار"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__partner_id
+msgid "Related Partner"
+msgstr "الجهة المرتبطة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__vehicle_id
+msgid "Vehicle"
+msgstr "المركبة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__issue_date
+msgid "Issue Date"
+msgstr "تاريخ الإصدار"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__expiry_date
+msgid "Expiry Date"
+msgstr "تاريخ الانتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__days_to_expiry
+msgid "Days to Expiry"
+msgstr "الأيام المتبقية"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__department_id
+msgid "Responsible Department"
+msgstr "القسم المسؤول"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__responsible_id
+msgid "Responsible Employee"
+msgstr "الموظف المسؤول"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__backup_id
+msgid "Backup Employee"
+msgstr "الموظف البديل"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__responsible_user_id
+msgid "Responsible User"
+msgstr "المستخدم المسؤول"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__backup_user_id
+msgid "Backup User"
+msgstr "المستخدم البديل"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__state
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Status"
+msgstr "الحالة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__renewal_started_on
+msgid "Renewal Started On"
+msgstr "تاريخ بدء التجديد"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__previous_id
+msgid "Previous Version"
+msgstr "النسخة السابقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__renewal_ids
+msgid "Renewed By"
+msgstr "تم تجديدها بالوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__notes
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Notes"
+msgstr "ملاحظات"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__document_file
+msgid "Document Copy"
+msgstr "نسخة الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__document_filename
+msgid "File Name"
+msgstr "اسم الملف"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document__documents_document_id
+msgid "File in Documents"
+msgstr "الملف في تطبيق المستندات"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__sequence
+msgid "Sequence"
+msgstr "التسلسل"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__description
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "Description"
+msgstr "الوصف"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__reminder_days
+msgid "Reminder Days"
+msgstr "أيام التذكير"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__escalation1_days
+msgid "First Escalation (days before expiry)"
+msgstr "التصعيد الأول (أيام قبل الانتهاء)"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__escalation1_target
+msgid "First Escalation To"
+msgstr "التصعيد الأول إلى"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__escalation2_days
+msgid "Second Escalation (days before expiry)"
+msgstr "التصعيد الثاني (أيام قبل الانتهاء)"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__escalation2_target
+msgid "Second Escalation To"
+msgstr "التصعيد الثاني إلى"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__expired_target
+msgid "After Expiry Notify"
+msgstr "الإشعار بعد الانتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model:ir.model.fields,field_description:anabtawi_compliance_documents.field_compliance_document_type__extra_user_ids
+msgid "Always Notify"
+msgstr "إشعار دائم لـ"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_factory_licence
+msgid "Factory / Facility Licence"
+msgstr "رخصة مصنع / منشأة"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_professional_licence
+msgid "Occupational / Professional Licence"
+msgstr "رخصة مهن / رخصة مهنية"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_import_export
+msgid "Import / Export Licence or Certificate"
+msgstr "رخصة أو شهادة استيراد / تصدير"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_certificate_origin
+msgid "Certificate of Origin / Commercial Document"
+msgstr "شهادة منشأ / مستند تجاري"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_vehicle_licence
+msgid "Vehicle Licence"
+msgstr "رخصة مركبة"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_vehicle_insurance
+msgid "Vehicle Insurance"
+msgstr "تأمين مركبة"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_health_quality
+msgid "Health / Quality / Food Safety Certificate"
+msgstr "شهادة صحية / جودة / سلامة غذاء"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_government_permit
+msgid "Government / Regulatory Permit or Approval"
+msgstr "تصريح أو موافقة حكومية / رقابية"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_insurance_policy
+msgid "Insurance Policy"
+msgstr "بوليصة تأمين"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_contract
+msgid "Contract / Agreement"
+msgstr "عقد / اتفاقية"
+
+#. module: anabtawi_compliance_documents
+#: model:compliance.document.type,name:anabtawi_compliance_documents.type_other
+msgid "Other Operational Document"
+msgstr "وثيقة تشغيلية أخرى"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Start Renewal"
+msgstr "بدء التجديد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Register Renewed Document"
+msgstr "تسجيل الوثيقة المجددة"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Cancel Renewal"
+msgstr "إلغاء التجديد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "The responsible employee has no Odoo user, so they cannot receive reminders or activities."
+msgstr "الموظف المسؤول ليس لديه مستخدم في أودو، لذلك لا يمكنه استلام التذكيرات أو الأنشطة."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "e.g. Import Certificate - Cheese"
+msgstr "مثال: شهادة استيراد - أجبان"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Document"
+msgstr "الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Validity"
+msgstr "الصلاحية"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Responsibility"
+msgstr "المسؤولية"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Electronic Copy"
+msgstr "النسخة الإلكترونية"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_form
+msgid "Versions"
+msgstr "النسخ"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_kanban
+msgid "Expires: "
+msgstr "تنتهي في: "
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_kanban
+msgid "days"
+msgstr "يوم"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "My Documents"
+msgstr "وثائقي"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "My Departments"
+msgstr "أقسامي"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Current"
+msgstr "الحالية"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Renewed (History)"
+msgstr "مجددة (السجل)"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Expiring in 30 Days"
+msgstr "تنتهي خلال 30 يوماً"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Expiring in 90 Days"
+msgstr "تنتهي خلال 90 يوماً"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "Archived"
+msgstr "مؤرشفة"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Department"
+msgstr "القسم"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Responsible"
+msgstr "المسؤول"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_search
+msgid "Expiry Month"
+msgstr "شهر الانتهاء"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_dashboard
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_document
+msgid "Register your first licence or certificate"
+msgstr "سجّل أول رخصة أو شهادة"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_dashboard
+#: model_terms:ir.actions.act_window,help:anabtawi_compliance_documents.action_compliance_document
+msgid "Record each document with its expiry date and responsible employee to receive reminders before it expires."
+msgstr "سجّل كل وثيقة مع تاريخ انتهائها والموظف المسؤول عنها لتصلك التذكيرات قبل انتهائها."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "e.g. Import Licence"
+msgstr "مثال: رخصة استيراد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "General"
+msgstr "عام"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "Reminders"
+msgstr "التذكيرات"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.view_compliance_document_type_form
+msgid "Escalation"
+msgstr "التصعيد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Escalation recipients (current company)"
+msgstr "مستلمو التصعيد (الشركة الحالية)"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Reminder and escalation rules"
+msgstr "قواعد التذكير والتصعيد"
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Receives escalations set to General Manager on the document types. Gets read-only access automatically."
+msgstr "يستلم التصعيدات الموجهة للمدير العام في أنواع الوثائق، ويحصل على صلاحية القراءة تلقائياً."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Receives every escalation and the weekly summary. Gets Compliance Manager access automatically."
+msgstr "يستلم جميع التصعيدات والملخص الأسبوعي، ويحصل على صلاحية مدير الامتثال تلقائياً."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.res_config_settings_view_form_compliance
+msgid "Reminder days and escalation steps are set on each document type."
+msgstr "تُحدد أيام التذكير وخطوات التصعيد في كل نوع وثيقة."
+
+#. module: anabtawi_compliance_documents
+#: model_terms:ir.ui.view,arch_db:anabtawi_compliance_documents.fleet_vehicle_view_form_compliance
+msgid "Licences & Insurance"
+msgstr "الرخص والتأمين"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document_type.py:0
+msgid "Escalation days cannot be negative."
+msgstr "لا يمكن أن تكون أيام التصعيد سالبة."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document_type.py:0
+msgid "Reminder days must be whole numbers separated by commas, for example 90,60,30,15,7."
+msgstr "يجب أن تكون أيام التذكير أرقاماً صحيحة مفصولة بفواصل، مثال: 90,60,30,15,7."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "The issue date cannot be after the expiry date."
+msgstr "لا يمكن أن يكون تاريخ الإصدار بعد تاريخ الانتهاء."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Renewal started."
+msgstr "بدأ التجديد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Renewal cancelled."
+msgstr "أُلغي التجديد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Renew Document"
+msgstr "تجديد الوثيقة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Document renewed."
+msgstr "تم تجديد الوثيقة."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Renewed by"
+msgstr "جُددت بالوثيقة"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Renew %(name)s"
+msgstr "تجديد %(name)s"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Reminder: %(name)s expires in %(days)s days"
+msgstr "تذكير: تنتهي %(name)s خلال %(days)s يوم"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from today. Please start the renewal."
+msgstr "تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم من اليوم. يرجى البدء بالتجديد."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Escalation: %(name)s expires in %(days)s days"
+msgstr "تصعيد: تنتهي %(name)s خلال %(days)s يوم"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "%(name)s (%(type)s, %(company)s) expires on %(date)s, %(days)s days from today, and the renewal has not started. Responsible employee: %(responsible)s."
+msgstr "تنتهي %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، أي بعد %(days)s يوم، ولم يبدأ التجديد بعد. الموظف المسؤول: %(responsible)s."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Expired: %(name)s"
+msgstr "منتهية: %(name)s"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "%(name)s (%(type)s, %(company)s) expired on %(date)s, %(days)s days ago. Responsible employee: %(responsible)s."
+msgstr "انتهت %(name)s (%(type)s، %(company)s) بتاريخ %(date)s، منذ %(days)s يوم. الموظف المسؤول: %(responsible)s."
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Type"
+msgstr "النوع"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Days Left"
+msgstr "الأيام المتبقية"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Documents that are expiring soon, expired or under renewal for %(company)s:"
+msgstr "الوثائق القريبة من الانتهاء أو المنتهية أو قيد التجديد لشركة %(company)s:"
+
+#. module: anabtawi_compliance_documents
+#. odoo-python
+#: code:addons/anabtawi_compliance_documents/models/compliance_document.py:0
+msgid "Weekly compliance summary: %(company)s"
+msgstr "ملخص الامتثال الأسبوعي: %(company)s"

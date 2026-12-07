@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_compliance_document_owner,compliance.document owner,model_compliance_document,group_compliance_owner,1,1,1,0
+access_compliance_document_readonly,compliance.document readonly,model_compliance_document,group_compliance_readonly,1,0,0,0
+access_compliance_document_manager,compliance.document manager,model_compliance_document,group_compliance_manager,1,1,1,1
+access_compliance_document_type_owner,compliance.document.type owner,model_compliance_document_type,group_compliance_owner,1,0,0,0
+access_compliance_document_type_readonly,compliance.document.type readonly,model_compliance_document_type,group_compliance_readonly,1,0,0,0
+access_compliance_document_type_admin,compliance.document.type admin,model_compliance_document_type,group_compliance_admin,1,1,1,1

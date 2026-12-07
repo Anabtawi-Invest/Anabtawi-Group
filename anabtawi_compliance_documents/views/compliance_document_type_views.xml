@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_compliance_document_type_list" model="ir.ui.view">
+        <field name="name">compliance.document.type.list</field>
+        <field name="model">compliance.document.type</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="reminder_days"/>
+                <field name="escalation1_days"/>
+                <field name="escalation1_target"/>
+                <field name="escalation2_days"/>
+                <field name="escalation2_target"/>
+                <field name="expired_target"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_compliance_document_type_form" model="ir.ui.view">
+        <field name="name">compliance.document.type.form</field>
+        <field name="model">compliance.document.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_documents" type="object" class="oe_stat_button" icon="fa-files-o">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Import Licence"/></h1>
+                    </div>
+                    <group>
+                        <group string="General">
+                            <field name="category"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Reminders">
+                            <field name="reminder_days" placeholder="90,60,30,15,7"/>
+                            <field name="extra_user_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <group string="Escalation">
+                        <group>
+                            <field name="escalation1_days"/>
+                            <field name="escalation1_target"/>
+                        </group>
+                        <group>
+                            <field name="escalation2_days"/>
+                            <field name="escalation2_target"/>
+                        </group>
+                        <group>
+                            <field name="expired_target"/>
+                        </group>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_compliance_document_type" model="ir.actions.act_window">
+        <field name="name">Document Types</field>
+        <field name="res_model">compliance.document.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

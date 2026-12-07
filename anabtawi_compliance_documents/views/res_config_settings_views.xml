@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_compliance" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.compliance</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Compliance" name="anabtawi_compliance_documents"
+                     groups="anabtawi_compliance_documents.group_compliance_admin">
+                    <block title="Escalation recipients (current company)">
+                        <setting string="General Manager"
+                                 help="Receives escalations set to General Manager on the document types. Gets read-only access automatically.">
+                            <field name="compliance_gm_user_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting string="Compliance Manager"
+                                 help="Receives every escalation and the weekly summary. Gets Compliance Manager access automatically.">
+                            <field name="compliance_manager_user_id" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
+                    <block title="Reminder and escalation rules">
+                        <setting string="Document Types"
+                                 help="Reminder days and escalation steps are set on each document type.">
+                            <button name="%(anabtawi_compliance_documents.action_compliance_document_type)d"
+                                    type="action" string="Document Types" icon="oi-arrow-right" class="btn-link"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_compliance_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'anabtawi_compliance_documents', 'bin_size': False}</field>
+    </record>
+</odoo>
