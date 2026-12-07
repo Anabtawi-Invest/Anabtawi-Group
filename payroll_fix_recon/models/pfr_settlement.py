@@ -82,8 +82,12 @@ class PfrSettlement(models.AbstractModel):
         return {'extra': by_name(EXTRA_NAMES), 'annual': annual, 'pto': by_name(PTO_NAMES)}
 
     @api.model
-    def balance_hours(self, emp_ids, type_ids):
-        """{(emp_id, type_id): allocated hours - validated leave hours (matching Time Off Dashboard)}."""
+    def balance_hours(self, emp_ids, type_ids, target_date=False):
+        """{(emp_id, type_id): allocated hours - validated leave hours (matching Time Off Dashboard)}.
+
+        target_date: evaluate the dashboard balance at that date (termination payslips pass
+        their end date so allocations closed at termination are not treated as expired).
+        """
         bal = defaultdict(float)
         if not type_ids or not emp_ids:
             return bal
@@ -100,7 +104,10 @@ class PfrSettlement(models.AbstractModel):
         for emp in employees:
             for ltype in leave_types:
                 try:
-                    data, to_recheck = emp._get_consumed_leaves(ltype)
+                    if target_date:
+                        data, to_recheck = emp._get_consumed_leaves(ltype, target_date=target_date)
+                    else:
+                        data, to_recheck = emp._get_consumed_leaves(ltype)
                     content = data.get(emp, {}).get(ltype, {})
                     recheck = to_recheck.get(emp, {}).get(ltype, {}) if isinstance(to_recheck, dict) else {}
                     if 'virtual_remaining_leaves' in content or 'remaining_leaves' in content:
