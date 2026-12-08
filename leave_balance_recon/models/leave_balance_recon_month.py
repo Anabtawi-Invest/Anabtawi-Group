@@ -257,17 +257,23 @@ class LeaveBalanceReconLineMonth(models.Model):
         string='Excel PTO Days', digits=(16, 4),
         help='Opening PTO from Excel, in days (×8 → hours in settlement replay).',
     )
-    should_extra_hours = fields.Float(string='Should Extra Hours', digits=(16, 4))
+    should_extra_hours = fields.Float(
+        string='Should Extra Hours', digits=(16, 4),
+        help='Excel Extra opening only (days×8). Replay earnings are not included in bank Diff.',
+    )
     current_extra_hours = fields.Float(string='Current Extra Hours', digits=(16, 4))
-    diff_extra_hours = fields.Float(string='Diff Extra Hours', digits=(16, 4))
+    diff_extra_hours = fields.Float(
+        string='Diff Extra Hours', digits=(16, 4),
+        help='Excel opening hours − Odoo Current. Not affected by monthly OT earned in replay.',
+    )
     should_pto_hours = fields.Float(
         string='Should PTO Hours (×1.5)', digits=(16, 4),
-        help='Should PTO real hours × 1.5 so it compares to Odoo the same way settlement weights PTO.',
+        help='Excel PTO opening only (days×8×1.5). Replay earnings are not included in bank Diff.',
     )
     current_pto_hours = fields.Float(string='Current PTO Hours', digits=(16, 4))
     diff_pto_hours = fields.Float(
         string='Diff PTO Hours', digits=(16, 4),
-        help='Should(×1.5) − Current. Allocation converts back to real days (÷1.5÷8).',
+        help='Excel opening×1.5 − Current. Allocation converts back to real days (÷1.5÷8).',
     )
     cash_diff_hours_total = fields.Float(string='Cash Diff Hours (Aug–Nov)', digits=(16, 2))
     cash_diff_amount_total = fields.Float(string='Cash Diff Amount (Aug–Nov)', digits=(16, 3))
