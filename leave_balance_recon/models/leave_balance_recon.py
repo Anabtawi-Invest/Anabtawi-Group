@@ -32,10 +32,31 @@ ALLOC_CTX = dict(
 )
 
 
+_TASHKEEL_RE = re.compile(r'[\u064B-\u065F\u0670\u06D6-\u06ED]')
+# Normalize common Arabic letter variants / typos so Excel names can match Odoo.
+_AR_TRANS = str.maketrans({
+    'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا',
+    'ى': 'ي', 'ئ': 'ي', 'ؤ': 'و',
+    'ة': 'ه',
+    'ـ': '',
+    'ذ': 'د',  # دوابي / ذوابي
+    'ظ': 'ط',
+    'ض': 'ص',
+    'گ': 'ك',
+    'پ': 'ب',
+    'چ': 'ج',
+})
+
+
 def _norm_name(name):
+    """Normalize English/Arabic names for matching (spaces, case, Arabic variants)."""
     if not name:
         return ''
-    return re.sub(r'\s+', ' ', str(name)).strip().casefold()
+    text = str(name).strip()
+    text = _TASHKEEL_RE.sub('', text)
+    text = text.translate(_AR_TRANS)
+    text = re.sub(r'\s+', ' ', text)
+    return text.casefold()
 
 
 def _level_start(ref_date, level):
@@ -159,9 +180,8 @@ class LeaveBalanceReconRun(models.Model):
             raise UserError(_("No data rows found in the Excel file."))
 
         self.line_ids.unlink()
-        employees = self.env['hr.employee'].sudo().search([
-            '|', ('company_id', '=', False), ('company_id', '=', self.company_id.id),
-        ])
+        # Include all companies / inactive: Excel often has Arabic names across companies.
+        employees = self.env['hr.employee'].with_context(active_test=False).sudo().search([])
         # Index English name and Arabic name (name_arabic) so Excel can use either.
         by_name = defaultdict(list)
         for emp in employees:
@@ -184,14 +204,7 @@ class LeaveBalanceReconRun(models.Model):
         Payslip = self.env['hr.payslip'].sudo()
         line_vals = []
         for excel_name, start_balance in rows:
-            matches = by_name.get(_norm_name(excel_name), [])
-            emp = matches[0] if len(matches) == 1 else False
-            note = ''
-            if not matches:
-                note = _('Employee not found')
-            elif len(matches) > 1:
-                note = _('Multiple employees match this name; skipped')
-                emp = False
+            emp, note = self._match_employee(excel_name, by_name)
 
             accrued = taken = should = current = diff = 0.0
             nov_cash = False
@@ -237,6 +250,36 @@ class LeaveBalanceReconRun(models.Model):
         self.env['leave.balance.recon.line'].create(line_vals)
         self.state = 'computed'
         return self._action_open_form()
+
+    def _match_employee(self, excel_name, by_name):
+        """Match Excel Arabic/English name to hr.employee. Returns (employee|False, note)."""
+        key = _norm_name(excel_name)
+        matches = list(by_name.get(key, []))
+        if len(matches) == 1:
+            return matches[0], ''
+        if len(matches) > 1:
+            return False, _('Multiple employees match this name; skipped')
+
+        # Fallback: DB search on name / name_arabic (handles leftover spacing/punctuation).
+        Employee = self.env['hr.employee'].with_context(active_test=False).sudo()
+        domain = ['|', ('name', 'ilike', excel_name)]
+        if 'name_arabic' in Employee._fields:
+            domain = ['|', ('name_arabic', 'ilike', excel_name)] + domain
+        found = Employee.search(domain, limit=5)
+        # Prefer exact normalized equality among ilike hits
+        exact = found.filtered(
+            lambda e: _norm_name(e.name) == key
+            or ('name_arabic' in e._fields and _norm_name(e.name_arabic) == key)
+        )
+        if len(exact) == 1:
+            return exact[0], ''
+        if len(exact) > 1:
+            return False, _('Multiple employees match this name; skipped')
+        if len(found) == 1:
+            return found[0], ''
+        if len(found) > 1:
+            return False, _('Multiple employees match this name; skipped')
+        return False, _('Employee not found')
 
     def _parse_excel(self):
         self.ensure_one()
