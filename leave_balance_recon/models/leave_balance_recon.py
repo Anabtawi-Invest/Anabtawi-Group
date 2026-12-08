@@ -162,9 +162,15 @@ class LeaveBalanceReconRun(models.Model):
         employees = self.env['hr.employee'].sudo().search([
             '|', ('company_id', '=', False), ('company_id', '=', self.company_id.id),
         ])
+        # Index English name and Arabic name (name_arabic) so Excel can use either.
         by_name = defaultdict(list)
         for emp in employees:
-            by_name[_norm_name(emp.name)].append(emp)
+            keys = {_norm_name(emp.name)}
+            if 'name_arabic' in emp._fields and emp.name_arabic:
+                keys.add(_norm_name(emp.name_arabic))
+            for key in keys:
+                if key and emp not in by_name[key]:
+                    by_name[key].append(emp)
 
         settlement = self.env['pfr.settlement'].sudo()
         flag_year = self.flag_payslip_month.year
@@ -248,11 +254,14 @@ class LeaveBalanceReconRun(models.Model):
             label = _norm_name(cell)
             if not label:
                 continue
-            if name_idx is None and ('name' in label or 'employee' in label or 'موظف' in label):
+            if name_idx is None and (
+                'name' in label or 'employee' in label or 'موظف' in label
+                or 'اسم' in label or 'العربي' in label
+            ):
                 name_idx = i
             if bal_idx is None and (
                 'balance' in label or 'start' in label or 'opening' in label
-                or 'رصيد' in label or label in ('days', 'day')
+                or 'رصيد' in label or 'افتتاح' in label or label in ('days', 'day')
             ):
                 bal_idx = i
         if name_idx is None:

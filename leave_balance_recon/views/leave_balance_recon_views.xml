@@ -139,7 +139,8 @@
                 Import Excel opening annual leave balances and reconcile against accrual.
             </p>
             <p>
-                Excel columns: Employee Name, Start Balance.
+                Excel columns: Employee Name (Arabic or English), Start Balance.
+                Matching uses employee Arabic name (name_arabic) first, then English name.
             </p>
         </field>
     </record>
