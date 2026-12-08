@@ -254,10 +254,15 @@ class LeaveBalanceReconRun(models.Model):
                     nov_hours = float(slips.undertime_cash_deduction_hours or 0.0)
                     nov_cash = nov_hours >= 0.01
 
-                # Aug→Nov settlement replay for Extra/PTO/cash (capped at termination).
-                month_payloads, should_extra, should_pto = self._replay_employee_months(
+                # Aug→Nov settlement replay for cash only (capped at termination).
+                # Extra/PTO *bank Diff* uses Excel opening vs Odoo Current — not replay earnings.
+                month_payloads, _replay_extra, _replay_pto = self._replay_employee_months(
                     emp, start_balance, excel_extra, excel_pto, until_date=emp_end,
                 )
+                try:
+                    from odoo.addons.payroll_fix_recon.models.pfr_utils import PH_RATE
+                except Exception:
+                    PH_RATE = 1.5
                 if types.get('extra'):
                     current_extra = sum(
                         settlement.balance_hours([emp.id], types['extra'].ids, target_date=emp_end).values()
@@ -266,15 +271,11 @@ class LeaveBalanceReconRun(models.Model):
                     current_pto = sum(
                         settlement.balance_hours([emp.id], types['pto'].ids, target_date=emp_end).values()
                     )
+                # Opening-only Should (hours). PTO compared to Odoo after ×1.5.
+                should_extra = round(excel_extra, 4)
+                should_pto = round(excel_pto * PH_RATE, 4)
                 diff_extra = round(should_extra - current_extra, 4)
-                # PTO: Excel/should real hours are compared to Odoo after ×1.5 (settlement weight).
-                try:
-                    from odoo.addons.payroll_fix_recon.models.pfr_utils import PH_RATE
-                except Exception:
-                    PH_RATE = 1.5
-                should_pto_compare = round(should_pto * PH_RATE, 4)
-                diff_pto = round(should_pto_compare - current_pto, 4)
-                should_pto = should_pto_compare  # show comparable figure next to Odoo Current
+                diff_pto = round(should_pto - current_pto, 4)
                 if abs(diff_extra) < ZERO_EPS:
                     diff_extra = 0.0
                 if abs(diff_pto) < ZERO_EPS:
@@ -285,7 +286,8 @@ class LeaveBalanceReconRun(models.Model):
                 note = _(
                     'Annual: Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
                     'Current = %(current).4f; Diff = %(diff).4f | '
-                    'Extra Diff hours = %(de).4f | PTO Diff (Should×1.5 − Current) = %(dp).4f | '
+                    'Extra Diff (Excel opening − Current) = %(de).4f | '
+                    'PTO Diff (Excel opening×1.5 − Current) = %(dp).4f | '
                     'Cash Diff Aug–Nov = %(ch).2fh / %(ca).3f'
                     '%(cash)s'
                 ) % {
