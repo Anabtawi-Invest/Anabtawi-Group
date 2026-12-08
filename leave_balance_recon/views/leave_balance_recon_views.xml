@@ -1,31 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <record id="view_leave_balance_recon_line_tree" model="ir.ui.view">
-        <field name="name">leave.balance.recon.line.list</field>
-        <field name="model">leave.balance.recon.line</field>
+    <record id="view_leave_balance_recon_month_tree" model="ir.ui.view">
+        <field name="name">leave.balance.recon.month.list</field>
+        <field name="model">leave.balance.recon.month</field>
         <field name="arch" type="xml">
-            <list string="Leave Balance Lines"
-                  decoration-danger="nov_cash_lateness"
-                  decoration-muted="state == 'error'"
-                  decoration-success="state == 'done'"
+            <list string="Month Diffs"
+                  decoration-danger="cash_diff_hours &gt; 0.01"
+                  decoration-warning="cash_diff_hours &lt; -0.01"
                   create="0">
-                <field name="excel_name"/>
                 <field name="employee_id"/>
-                <field name="start_balance"/>
-                <field name="accrued_days"/>
-                <field name="taken_days"/>
-                <field name="should_days"/>
-                <field name="current_days"/>
-                <field name="diff_days"/>
-                <field name="nov_cash_lateness"/>
-                <field name="nov_cash_lateness_hours"/>
+                <field name="month_date"/>
+                <field name="payslip_id"/>
+                <field name="gross_undertime"/>
+                <field name="actual_cash_hours"/>
+                <field name="should_cash_hours"/>
+                <field name="cash_diff_hours"/>
+                <field name="cash_diff_amount"/>
+                <field name="actual_covered_extra"/>
+                <field name="should_covered_extra"/>
+                <field name="actual_covered_pto"/>
+                <field name="should_covered_pto"/>
+                <field name="actual_covered_annual"/>
+                <field name="should_covered_annual"/>
                 <field name="note"/>
-                <field name="allocation_id"/>
-                <field name="state"/>
-                <button name="action_create_allocation" type="object" string="Create Allocation"
-                        invisible="not employee_id or allocation_id or state in ('error', 'done', 'skipped')"
-                        class="btn-primary"/>
             </list>
         </field>
     </record>
@@ -38,9 +36,11 @@
                 <field name="name"/>
                 <field name="accrual_start_date"/>
                 <field name="as_of_date"/>
-                <field name="flag_payslip_month"/>
+                <field name="period_start"/>
+                <field name="period_end"/>
                 <field name="line_count"/>
-                <field name="nov_cash_count"/>
+                <field name="cash_over_count"/>
+                <field name="cash_under_count"/>
                 <field name="state"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
@@ -57,10 +57,18 @@
                             class="btn-primary"
                             invisible="state == 'done'"/>
                     <button name="action_create_all_allocations" type="object"
-                            string="Create All Allocations"
+                            string="Create Annual Allocations"
+                            invisible="state != 'computed'"
+                            confirm="Create Annual Leave correction allocations for all non-zero Annual Diffs?"/>
+                    <button name="action_create_all_bank_allocations" type="object"
+                            string="Create All Bank Allocations"
                             class="btn-primary"
                             invisible="state != 'computed'"
-                            confirm="Create correction allocations for all lines with a non-zero difference?"/>
+                            confirm="Create Annual + Extra + PTO correction allocations for all pending Diffs?"/>
+                    <button name="action_create_all_cash_inputs" type="object"
+                            string="Post Cash to Next Payslip"
+                            invisible="state != 'computed'"
+                            confirm="Create Other Input on next draft payslip to reverse Aug–Nov cash Diff (refund over-deduct / deduct under-deduct)?"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,computed,done"/>
                 </header>
                 <sheet>
@@ -75,7 +83,7 @@
                             <field name="excel_filename" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
-                        <group string="Calculation">
+                        <group string="Annual Leave (unchanged formula)">
                             <field name="accrual_start_date"/>
                             <field name="as_of_date"/>
                             <field name="leave_type_id"/>
@@ -84,44 +92,92 @@
                         </group>
                     </group>
                     <group>
+                        <group string="Aug–Nov Cash Replay">
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="extra_leave_type_id"/>
+                            <field name="pto_leave_type_id"/>
+                            <field name="cash_input_type_id"/>
+                        </group>
                         <group string="Totals">
                             <field name="line_count"/>
                             <field name="unmatched_count"/>
                             <field name="nov_cash_count"/>
+                            <field name="cash_over_count"/>
+                            <field name="cash_under_count"/>
                         </group>
                     </group>
                     <notebook>
-                        <page string="Review" name="review">
+                        <page string="Employees" name="review">
                             <field name="line_ids" nolabel="1" context="{'default_run_id': id}">
                                 <list string="Leave Balance Lines"
-                                      decoration-danger="nov_cash_lateness"
+                                      decoration-danger="cash_diff_hours_total &gt; 0.01 or nov_cash_lateness"
+                                      decoration-warning="cash_diff_hours_total &lt; -0.01"
                                       decoration-muted="state == 'error'"
                                       decoration-success="state == 'done'"
                                       create="0" delete="1">
                                     <field name="excel_name"/>
                                     <field name="employee_id"/>
-                                    <field name="start_balance"/>
+                                    <field name="start_balance" string="Annual Excel"/>
                                     <field name="accrued_days"/>
                                     <field name="taken_days"/>
-                                    <field name="should_days"/>
-                                    <field name="current_days"/>
-                                    <field name="diff_days"/>
-                                    <field name="nov_cash_lateness"/>
-                                    <field name="nov_cash_lateness_hours"/>
+                                    <field name="should_days" string="Annual Should"/>
+                                    <field name="current_days" string="Annual Current"/>
+                                    <field name="diff_days" string="Annual Diff"/>
+                                    <field name="excel_extra_hours"/>
+                                    <field name="diff_extra_hours"/>
+                                    <field name="excel_pto_hours"/>
+                                    <field name="diff_pto_hours"/>
+                                    <field name="cash_diff_hours_total"/>
+                                    <field name="cash_diff_amount_total"/>
+                                    <field name="nov_cash_lateness" column_invisible="1"/>
                                     <field name="note"/>
                                     <field name="allocation_id"/>
+                                    <field name="extra_allocation_id"/>
+                                    <field name="pto_allocation_id"/>
+                                    <field name="cash_input_payslip_id"/>
                                     <field name="state"/>
                                     <button name="action_create_allocation" type="object"
-                                            string="Create Allocation"
-                                            invisible="not employee_id or allocation_id or state == 'error'"
-                                            class="btn-link"/>
+                                            string="Annual Alloc"
+                                            invisible="not employee_id or allocation_id or state == 'error'"/>
+                                    <button name="action_create_extra_allocation" type="object"
+                                            string="Extra Alloc"
+                                            invisible="not employee_id or extra_allocation_id or state == 'error'"/>
+                                    <button name="action_create_pto_allocation" type="object"
+                                            string="PTO Alloc"
+                                            invisible="not employee_id or pto_allocation_id or state == 'error'"/>
+                                    <button name="action_create_cash_input" type="object"
+                                            string="Cash Input"
+                                            invisible="not employee_id or cash_input_payslip_id or state == 'error'"/>
                                 </list>
                             </field>
                             <p class="text-muted">
-                                Red rows: November (flag month) payslip had lateness deducted from salary
-                                (Step 4 cash hours &gt; 0). Diff = Should − Current.
-                                Positive Diff creates a positive allocation; negative Diff creates a negative allocation.
+                                Annual Diff uses Excel + Accrued − Taken − Current (unchanged).
+                                Cash Diff Hours = Actual − Should per month (red: over-deducted; orange: should have deducted more).
+                                Post Cash writes Other Input amount = −Cash Diff Amount on the next draft payslip.
                             </p>
+                        </page>
+                        <page string="Months Aug–Nov" name="months">
+                            <field name="month_line_ids" nolabel="1">
+                                <list decoration-danger="cash_diff_hours &gt; 0.01"
+                                      decoration-warning="cash_diff_hours &lt; -0.01"
+                                      create="0">
+                                    <field name="employee_id"/>
+                                    <field name="month_date"/>
+                                    <field name="payslip_id"/>
+                                    <field name="actual_cash_hours"/>
+                                    <field name="should_cash_hours"/>
+                                    <field name="cash_diff_hours"/>
+                                    <field name="cash_diff_amount"/>
+                                    <field name="should_covered_extra"/>
+                                    <field name="actual_covered_extra"/>
+                                    <field name="should_covered_pto"/>
+                                    <field name="actual_covered_pto"/>
+                                    <field name="should_covered_annual"/>
+                                    <field name="actual_covered_annual"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -136,11 +192,10 @@
         <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Import Excel opening annual leave balances and reconcile against accrual.
+                Import Excel openings for Annual / Extra Hours / PTO and reconcile Aug–Nov cash.
             </p>
             <p>
-                Excel columns: Employee Name (Arabic or English), Start Balance.
-                Matching uses employee Arabic name (name_arabic) first, then English name.
+                Excel columns: Employee Name, Annual Start, Extra Hours Start, PTO Start.
             </p>
         </field>
     </record>

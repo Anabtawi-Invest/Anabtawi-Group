@@ -179,6 +179,7 @@ class LeaveBalanceReconRun(models.Model):
         if not rows:
             raise UserError(_("No data rows found in the Excel file."))
 
+        self.month_line_ids.unlink()
         self.line_ids.unlink()
         # Include all companies / inactive: Excel often has Arabic names across companies.
         employees = self.env['hr.employee'].with_context(active_test=False).sudo().search([])
@@ -193,6 +194,7 @@ class LeaveBalanceReconRun(models.Model):
                     by_name[key].append(emp)
 
         settlement = self.env['pfr.settlement'].sudo()
+        types = settlement.leave_types(self.company_id)
         flag_year = self.flag_payslip_month.year
         flag_month = self.flag_payslip_month.month
         month_start = date(flag_year, flag_month, 1)
@@ -202,13 +204,24 @@ class LeaveBalanceReconRun(models.Model):
             month_end = date(flag_year, flag_month + 1, 1) - timedelta(days=1)
 
         Payslip = self.env['hr.payslip'].sudo()
-        line_vals = []
-        for excel_name, start_balance in rows:
+        Line = self.env['leave.balance.recon.line']
+        Month = self.env['leave.balance.recon.month']
+        for row in rows:
+            excel_name = row['name']
+            start_balance = row['annual']
+            excel_extra = row['extra']
+            excel_pto = row['pto']
             emp, note = self._match_employee(excel_name, by_name)
 
+            # --- Annual Leave Diff (UNCHANGED formula) ---
             accrued = taken = should = current = diff = 0.0
             nov_cash = False
             nov_hours = 0.0
+            should_extra = current_extra = diff_extra = 0.0
+            should_pto = current_pto = diff_pto = 0.0
+            cash_h_total = cash_amt_total = 0.0
+            month_payloads = []
+
             if emp:
                 accrued = self._compute_accrued_days(emp, self.accrual_start_date, self.as_of_date)
                 taken = self._compute_taken_days(emp, self.accrual_start_date, self.as_of_date)
@@ -231,11 +244,32 @@ class LeaveBalanceReconRun(models.Model):
                     nov_hours = float(slips.undertime_cash_deduction_hours or 0.0)
                     nov_cash = nov_hours >= 0.01
 
-                # Explain exactly where Diff comes from.
+                # Aug→Nov settlement replay for Extra/PTO/cash (does not change Annual Diff above).
+                month_payloads, should_extra, should_pto = self._replay_employee_months(
+                    emp, start_balance, excel_extra, excel_pto,
+                )
+                if types.get('extra'):
+                    current_extra = sum(
+                        settlement.balance_hours([emp.id], types['extra'].ids, target_date=self.as_of_date).values()
+                    )
+                if types.get('pto'):
+                    current_pto = sum(
+                        settlement.balance_hours([emp.id], types['pto'].ids, target_date=self.as_of_date).values()
+                    )
+                diff_extra = round(should_extra - current_extra, 4)
+                diff_pto = round(should_pto - current_pto, 4)
+                if abs(diff_extra) < ZERO_EPS:
+                    diff_extra = 0.0
+                if abs(diff_pto) < ZERO_EPS:
+                    diff_pto = 0.0
+                cash_h_total = round(sum(m.get('cash_diff_hours', 0.0) for m in month_payloads), 2)
+                cash_amt_total = round(sum(m.get('cash_diff_amount', 0.0) for m in month_payloads), 3)
+
                 note = _(
-                    'Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
-                    'Current (Odoo) = %(current).4f; '
-                    'Diff = Should - Current = %(diff).4f'
+                    'Annual: Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
+                    'Current = %(current).4f; Diff = %(diff).4f | '
+                    'Extra Diff hours = %(de).4f | PTO Diff hours = %(dp).4f | '
+                    'Cash Diff Aug–Nov = %(ch).2fh / %(ca).3f'
                     '%(cash)s'
                 ) % {
                     'excel': start_balance,
@@ -244,29 +278,44 @@ class LeaveBalanceReconRun(models.Model):
                     'should': should,
                     'current': current,
                     'diff': diff,
+                    'de': diff_extra,
+                    'dp': diff_pto,
+                    'ch': cash_h_total,
+                    'ca': cash_amt_total,
                     'cash': (
-                        _(' | Nov cash lateness hours = %.2f') % nov_hours
+                        _(' | Nov actual cash lateness = %.2fh') % nov_hours
                         if nov_cash else ''
                     ),
                 }
 
-            line_vals.append({
+            line = Line.create({
                 'run_id': self.id,
                 'excel_name': excel_name,
                 'employee_id': emp.id if emp else False,
                 'start_balance': start_balance,
+                'excel_extra_hours': excel_extra,
+                'excel_pto_hours': excel_pto,
                 'accrued_days': round(accrued, 4),
                 'taken_days': round(taken, 4),
                 'should_days': round(should, 4) if emp else 0.0,
                 'current_days': round(current, 4) if emp else 0.0,
                 'diff_days': round(diff, 4) if emp else 0.0,
+                'should_extra_hours': round(should_extra, 4) if emp else 0.0,
+                'current_extra_hours': round(current_extra, 4) if emp else 0.0,
+                'diff_extra_hours': round(diff_extra, 4) if emp else 0.0,
+                'should_pto_hours': round(should_pto, 4) if emp else 0.0,
+                'current_pto_hours': round(current_pto, 4) if emp else 0.0,
+                'diff_pto_hours': round(diff_pto, 4) if emp else 0.0,
+                'cash_diff_hours_total': cash_h_total if emp else 0.0,
+                'cash_diff_amount_total': cash_amt_total if emp else 0.0,
                 'nov_cash_lateness': nov_cash,
                 'nov_cash_lateness_hours': round(nov_hours, 2),
                 'note': note,
                 'state': 'computed' if emp else 'error',
             })
+            for mvals in month_payloads:
+                Month.create(dict(mvals, run_id=self.id, line_id=line.id))
 
-        self.env['leave.balance.recon.line'].create(line_vals)
         self.state = 'computed'
         return self._action_open_form()
 
@@ -301,6 +350,11 @@ class LeaveBalanceReconRun(models.Model):
         return False, _('Employee not found')
 
     def _parse_excel(self):
+        """Parse Excel rows as dicts: name, annual (days), extra (hours), pto (hours).
+
+        Headers (any language): Employee Name | Annual Start | Extra Hours Start | PTO Start
+        Legacy 2-column sheets (Name + Annual) still work; Extra/PTO default to 0.
+        """
         self.ensure_one()
         data = base64.b64decode(self.excel_file)
         wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True)
@@ -311,7 +365,7 @@ class LeaveBalanceReconRun(models.Model):
         except StopIteration:
             return []
 
-        name_idx = bal_idx = None
+        name_idx = annual_idx = extra_idx = pto_idx = None
         for i, cell in enumerate(header or []):
             label = _norm_name(cell)
             if not label:
@@ -321,15 +375,31 @@ class LeaveBalanceReconRun(models.Model):
                 or 'اسم' in label or 'العربي' in label
             ):
                 name_idx = i
-            if bal_idx is None and (
-                'balance' in label or 'start' in label or 'opening' in label
-                or 'رصيد' in label or 'افتتاح' in label or label in ('days', 'day')
+                continue
+            if extra_idx is None and ('extra' in label or 'اضاف' in label or 'إضاف' in label):
+                extra_idx = i
+                continue
+            if pto_idx is None and (
+                'pto' in label or 'paid time' in label or 'مدفوع' in label or 'time off' in label
             ):
-                bal_idx = i
+                pto_idx = i
+                continue
+            if annual_idx is None and (
+                'annual' in label or 'سنو' in label or 'balance' in label
+                or 'start' in label or 'opening' in label or 'رصيد' in label
+                or 'افتتاح' in label or label in ('days', 'day')
+            ):
+                annual_idx = i
         if name_idx is None:
             name_idx = 0
-        if bal_idx is None:
-            bal_idx = 1
+        if annual_idx is None:
+            annual_idx = 1
+
+        def _num(val, label, emp_name):
+            try:
+                return float(val or 0.0)
+            except (TypeError, ValueError):
+                raise UserError(_("Invalid %s for %s: %s") % (label, emp_name, val))
 
         rows = []
         for row in rows_iter:
@@ -338,12 +408,11 @@ class LeaveBalanceReconRun(models.Model):
             name = row[name_idx]
             if name is None or str(name).strip() == '':
                 continue
-            bal_raw = row[bal_idx] if bal_idx < len(row) else 0
-            try:
-                bal = float(bal_raw or 0.0)
-            except (TypeError, ValueError):
-                raise UserError(_("Invalid start balance for %s: %s") % (name, bal_raw))
-            rows.append((str(name).strip(), bal))
+            emp_name = str(name).strip()
+            annual = _num(row[annual_idx] if annual_idx < len(row) else 0, _('Annual'), emp_name)
+            extra = _num(row[extra_idx] if extra_idx is not None and extra_idx < len(row) else 0, _('Extra'), emp_name)
+            pto = _num(row[pto_idx] if pto_idx is not None and pto_idx < len(row) else 0, _('PTO'), emp_name)
+            rows.append({'name': emp_name, 'annual': annual, 'extra': extra, 'pto': pto})
         return rows
 
     def _contract_ref_date(self, employee):
