@@ -226,11 +226,18 @@ class LeaveBalanceReconRun(models.Model):
             month_payloads = []
 
             if emp:
-                accrued = self._compute_accrued_days(emp, self.accrual_start_date, self.as_of_date)
-                taken = self._compute_taken_days(emp, self.accrual_start_date, self.as_of_date)
+                # Stop annual accrual / taken / replay at termination (same idea as
+                # anabtawi_payrun_status_filter._close_accrual_allocations).
+                emp_end = self._employee_recon_end_date(emp, self.as_of_date)
+                term_note = ''
+                if emp_end < self.as_of_date:
+                    term_note = _(' | Accrual/replay stopped at termination %s') % fields.Date.to_string(emp_end)
+
+                accrued = self._compute_accrued_days(emp, self.accrual_start_date, emp_end)
+                taken = self._compute_taken_days(emp, self.accrual_start_date, emp_end)
                 should = start_balance + accrued - taken
                 bal_hours = settlement.balance_hours(
-                    [emp.id], self.leave_type_id.ids, target_date=self.as_of_date
+                    [emp.id], self.leave_type_id.ids, target_date=emp_end
                 ).get((emp.id, self.leave_type_id.id), 0.0)
                 current = bal_hours / DAILY_HOURS
                 diff = should - current
@@ -247,17 +254,17 @@ class LeaveBalanceReconRun(models.Model):
                     nov_hours = float(slips.undertime_cash_deduction_hours or 0.0)
                     nov_cash = nov_hours >= 0.01
 
-                # Aug→Nov settlement replay for Extra/PTO/cash (does not change Annual Diff above).
+                # Aug→Nov settlement replay for Extra/PTO/cash (capped at termination).
                 month_payloads, should_extra, should_pto = self._replay_employee_months(
-                    emp, start_balance, excel_extra, excel_pto,
+                    emp, start_balance, excel_extra, excel_pto, until_date=emp_end,
                 )
                 if types.get('extra'):
                     current_extra = sum(
-                        settlement.balance_hours([emp.id], types['extra'].ids, target_date=self.as_of_date).values()
+                        settlement.balance_hours([emp.id], types['extra'].ids, target_date=emp_end).values()
                     )
                 if types.get('pto'):
                     current_pto = sum(
-                        settlement.balance_hours([emp.id], types['pto'].ids, target_date=self.as_of_date).values()
+                        settlement.balance_hours([emp.id], types['pto'].ids, target_date=emp_end).values()
                     )
                 diff_extra = round(should_extra - current_extra, 4)
                 # PTO: Excel/should real hours are compared to Odoo after ×1.5 (settlement weight).
@@ -293,8 +300,8 @@ class LeaveBalanceReconRun(models.Model):
                     'ch': cash_h_total,
                     'ca': cash_amt_total,
                     'cash': (
-                        _(' | Nov actual cash lateness = %.2fh') % nov_hours
-                        if nov_cash else ''
+                        (_(' | Nov actual cash lateness = %.2fh') % nov_hours if nov_cash else '')
+                        + term_note
                     ),
                 }
 
@@ -328,6 +335,32 @@ class LeaveBalanceReconRun(models.Model):
 
         self.state = 'computed'
         return self._action_open_form()
+
+    def _employee_recon_end_date(self, employee, default_end):
+        """Cap accrual/replay at termination date (contract end) when employee is terminated."""
+        emp = employee.sudo()
+        term = None
+        status = getattr(emp, 'profile_employment_status', None)
+        if status == 'terminated' and hasattr(emp, '_get_termination_end_date'):
+            try:
+                term = emp._get_termination_end_date()
+            except Exception:
+                _logger.debug("leave_balance_recon: _get_termination_end_date failed for %s", emp.id, exc_info=True)
+        if not term:
+            version = getattr(emp, 'version_id', False) or getattr(emp, 'current_version_id', False)
+            if version:
+                for fname in ('contract_date_end', 'date_end', 'departure_date'):
+                    if fname in version._fields and version[fname]:
+                        term = version[fname]
+                        break
+        if not term:
+            for fname in ('departure_date', 'resign_date', 'last_work_date', 'contract_date_end'):
+                if fname in emp._fields and emp[fname]:
+                    term = emp[fname]
+                    break
+        if term and term < default_end:
+            return term
+        return default_end
 
     def _match_employee(self, excel_name, by_name):
         """Match Excel Arabic/English name to hr.employee. Returns (employee|False, note)."""
