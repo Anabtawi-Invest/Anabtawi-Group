@@ -276,21 +276,39 @@ class LeaveBalanceReconRun(models.Model):
         return rows
 
     def _contract_ref_date(self, employee):
-        """Milestone reference = employee contract start (fallback hire / create)."""
-        Contract = self.env['hr.contract'].sudo()
-        contracts = Contract.search([
-            ('employee_id', '=', employee.id),
-            ('state', 'in', ('open', 'close', 'draft')),
-        ], order='date_start asc', limit=1)
-        if contracts and contracts.date_start:
-            return contracts.date_start
-        if employee.contract_id and employee.contract_id.date_start:
-            return employee.contract_id.date_start
-        hire = getattr(employee, 'first_contract_date', False) or getattr(employee, 'joining_date', False)
-        if hire:
-            return hire
-        if employee.create_date:
-            return employee.create_date.date()
+        """Milestone reference = employee contract start (Odoo 19: no hr_contract module)."""
+        emp = employee.sudo()
+        # Same helper used by accrual plans (hr.employee)
+        if hasattr(emp, '_get_contract_dates'):
+            try:
+                contract_start, _end = emp._get_contract_dates(self.accrual_start_date)
+                if contract_start:
+                    return contract_start
+            except Exception:
+                _logger.debug("leave_balance_recon: _get_contract_dates failed for emp %s", emp.id, exc_info=True)
+        if hasattr(emp, '_get_all_contract_dates'):
+            try:
+                periods = emp._get_all_contract_dates() or []
+                starts = [p[0] for p in periods if p and p[0]]
+                if starts:
+                    return min(starts)
+            except Exception:
+                _logger.debug("leave_balance_recon: _get_all_contract_dates failed for emp %s", emp.id, exc_info=True)
+        for fname in ('first_contract_date', 'contract_date_start', 'joining_date', 'hire_date'):
+            if fname in emp._fields and emp[fname]:
+                return emp[fname]
+        version = getattr(emp, 'version_id', False) or getattr(emp, 'current_version_id', False)
+        if version:
+            for fname in ('date_start', 'contract_date_start', 'date_version'):
+                if fname in version._fields and version[fname]:
+                    return version[fname]
+        if 'contract_id' in emp._fields and emp.contract_id:
+            c = emp.contract_id
+            for fname in ('date_start', 'date_from'):
+                if fname in c._fields and c[fname]:
+                    return c[fname]
+        if emp.create_date:
+            return emp.create_date.date()
         return self.accrual_start_date
 
     def _level_for_date(self, levels, ref_date, on_date):
