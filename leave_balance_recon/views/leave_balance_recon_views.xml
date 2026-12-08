@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_leave_balance_recon_line_tree" model="ir.ui.view">
+        <field name="name">leave.balance.recon.line.list</field>
+        <field name="model">leave.balance.recon.line</field>
+        <field name="arch" type="xml">
+            <list string="Leave Balance Lines"
+                  decoration-danger="nov_cash_lateness"
+                  decoration-muted="state == 'error'"
+                  decoration-success="state == 'done'"
+                  create="0">
+                <field name="excel_name"/>
+                <field name="employee_id"/>
+                <field name="start_balance"/>
+                <field name="accrued_days"/>
+                <field name="taken_days"/>
+                <field name="should_days"/>
+                <field name="current_days"/>
+                <field name="diff_days"/>
+                <field name="nov_cash_lateness"/>
+                <field name="nov_cash_lateness_hours"/>
+                <field name="note"/>
+                <field name="allocation_id"/>
+                <field name="state"/>
+                <button name="action_create_allocation" type="object" string="Create Allocation"
+                        invisible="not employee_id or allocation_id or state in ('error', 'done', 'skipped')"
+                        class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_leave_balance_recon_run_tree" model="ir.ui.view">
+        <field name="name">leave.balance.recon.run.list</field>
+        <field name="model">leave.balance.recon.run</field>
+        <field name="arch" type="xml">
+            <list string="Leave Balance Recon">
+                <field name="name"/>
+                <field name="accrual_start_date"/>
+                <field name="as_of_date"/>
+                <field name="flag_payslip_month"/>
+                <field name="line_count"/>
+                <field name="nov_cash_count"/>
+                <field name="state"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_leave_balance_recon_run_form" model="ir.ui.view">
+        <field name="name">leave.balance.recon.run.form</field>
+        <field name="model">leave.balance.recon.run</field>
+        <field name="arch" type="xml">
+            <form string="Leave Balance Recon">
+                <header>
+                    <button name="action_compute" type="object" string="Compute"
+                            class="btn-primary"
+                            invisible="state == 'done'"/>
+                    <button name="action_create_all_allocations" type="object"
+                            string="Create All Allocations"
+                            class="btn-primary"
+                            invisible="state != 'computed'"
+                            confirm="Create correction allocations for all lines with a non-zero difference?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,computed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Run name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Import">
+                            <field name="excel_file" filename="excel_filename"/>
+                            <field name="excel_filename" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Calculation">
+                            <field name="accrual_start_date"/>
+                            <field name="as_of_date"/>
+                            <field name="leave_type_id"/>
+                            <field name="accrual_plan_id"/>
+                            <field name="flag_payslip_month"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Totals">
+                            <field name="line_count"/>
+                            <field name="unmatched_count"/>
+                            <field name="nov_cash_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Review" name="review">
+                            <field name="line_ids" nolabel="1" context="{'default_run_id': id}">
+                                <list string="Leave Balance Lines"
+                                      decoration-danger="nov_cash_lateness"
+                                      decoration-muted="state == 'error'"
+                                      decoration-success="state == 'done'"
+                                      create="0" delete="1">
+                                    <field name="excel_name"/>
+                                    <field name="employee_id"/>
+                                    <field name="start_balance"/>
+                                    <field name="accrued_days"/>
+                                    <field name="taken_days"/>
+                                    <field name="should_days"/>
+                                    <field name="current_days"/>
+                                    <field name="diff_days"/>
+                                    <field name="nov_cash_lateness"/>
+                                    <field name="nov_cash_lateness_hours"/>
+                                    <field name="note"/>
+                                    <field name="allocation_id"/>
+                                    <field name="state"/>
+                                    <button name="action_create_allocation" type="object"
+                                            string="Create Allocation"
+                                            invisible="not employee_id or allocation_id or state == 'error'"
+                                            class="btn-link"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Red rows: November (flag month) payslip had lateness deducted from salary
+                                (Step 4 cash hours &gt; 0). Diff = Should − Current.
+                                Positive Diff creates a positive allocation; negative Diff creates a negative allocation.
+                            </p>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_leave_balance_recon_run" model="ir.actions.act_window">
+        <field name="name">Leave Balance Recon</field>
+        <field name="res_model">leave.balance.recon.run</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Import Excel opening annual leave balances and reconcile against accrual.
+            </p>
+            <p>
+                Excel columns: Employee Name, Start Balance.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_leave_balance_recon"
+        name="Leave Balance Recon"
+        parent="hr_holidays.menu_hr_holidays_report"
+        action="action_leave_balance_recon_run"
+        sequence="40"
+        groups="hr_holidays.group_hr_holidays_user"/>
+
+</odoo>

@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_leave_balance_recon_run_officer,leave.balance.recon.run officer,model_leave_balance_recon_run,hr_holidays.group_hr_holidays_user,1,1,1,1
+access_leave_balance_recon_line_officer,leave.balance.recon.line officer,model_leave_balance_recon_line,hr_holidays.group_hr_holidays_user,1,1,1,1
+access_leave_balance_recon_run_manager,leave.balance.recon.run manager,model_leave_balance_recon_run,hr_holidays.group_hr_holidays_manager,1,1,1,1
+access_leave_balance_recon_line_manager,leave.balance.recon.line manager,model_leave_balance_recon_line,hr_holidays.group_hr_holidays_manager,1,1,1,1
