@@ -198,6 +198,7 @@ class StockLocationQtyOnDateWizard(models.TransientModel):
                 "location": location.complete_name,
                 "product": product.display_name,
                 "quantity": quantity,
+                "cost": product.standard_price or 0.0,
             })
         rows.sort(key=lambda row: (row["location"], row["product"]))
         return rows
@@ -210,6 +211,8 @@ class StockLocationQtyOnDateWizard(models.TransientModel):
 
         qty_digits = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         qty_format = "#,##0" if qty_digits <= 0 else "#,##0." + ("0" * qty_digits)
+        cost_digits = self.env["decimal.precision"].precision_get("Product Price")
+        cost_format = "#,##0" if cost_digits <= 0 else "#,##0." + ("0" * cost_digits)
 
         title_style = workbook.add_format({"bold": True})
         header_style = workbook.add_format({
@@ -220,11 +223,12 @@ class StockLocationQtyOnDateWizard(models.TransientModel):
         })
         text_style = workbook.add_format({"border": 1})
         number_style = workbook.add_format({"border": 1, "num_format": qty_format})
+        cost_style = workbook.add_format({"border": 1, "num_format": cost_format})
 
         sheet.write(0, 0, _("Date"), title_style)
         sheet.write(0, 1, self.stock_date.strftime("%Y-%m-%d"), title_style)
 
-        headers = [_("Location"), _("Product"), _("Quantity on Hand")]
+        headers = [_("Location"), _("Product"), _("Quantity on Hand"), _("Cost")]
         for col, header in enumerate(headers):
             sheet.write(1, col, header, header_style)
 
@@ -232,9 +236,11 @@ class StockLocationQtyOnDateWizard(models.TransientModel):
             sheet.write(row_idx, 0, row["location"], text_style)
             sheet.write(row_idx, 1, row["product"], text_style)
             sheet.write_number(row_idx, 2, row["quantity"], number_style)
+            sheet.write_number(row_idx, 3, row["cost"], cost_style)
 
         sheet.set_column(0, 0, 40)
         sheet.set_column(1, 1, 45)
         sheet.set_column(2, 2, 20)
+        sheet.set_column(3, 3, 15)
         workbook.close()
         return output.getvalue()
