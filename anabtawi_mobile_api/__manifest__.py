@@ -1,6 +1,6 @@
 {
     "name": "Anabtawi Employee App API",
-    "version": "19.0.1.6.15",
+    "version": "19.0.1.6.16",
     "summary": "Secure Employee App API for attendance, leave, overtime, OTP, password change, and single-device portal restriction",
     "category": "Human Resources",
     "author": "Anabtawi Group",
@@ -14,6 +14,8 @@
         "portal_leaves",
         "hr_holidays",
         "hr_attendance_overtime_approval_bridge",
+        "anabtawi_employee_advance",
+        "anabtawi_employee_messages",
     ],
     "data": [
         "security/res_groups.xml",

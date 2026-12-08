@@ -1,6 +1,6 @@
 {
     "name": "Attendance Overtime Approval Bridge",
-    "version": "19.0.1.3.0",
+    "version": "19.0.1.3.1",
     "summary": "Extra hours stay locked until the employee's manager approves them",
     "author": "Custom",
     "license": "LGPL-3",
