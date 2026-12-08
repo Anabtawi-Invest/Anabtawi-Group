@@ -250,9 +250,15 @@ class LeaveBalanceReconLineMonth(models.Model):
     should_extra_hours = fields.Float(string='Should Extra Hours', digits=(16, 4))
     current_extra_hours = fields.Float(string='Current Extra Hours', digits=(16, 4))
     diff_extra_hours = fields.Float(string='Diff Extra Hours', digits=(16, 4))
-    should_pto_hours = fields.Float(string='Should PTO Hours', digits=(16, 4))
+    should_pto_hours = fields.Float(
+        string='Should PTO Hours (×1.5)', digits=(16, 4),
+        help='Should PTO real hours × 1.5 so it compares to Odoo the same way settlement weights PTO.',
+    )
     current_pto_hours = fields.Float(string='Current PTO Hours', digits=(16, 4))
-    diff_pto_hours = fields.Float(string='Diff PTO Hours', digits=(16, 4))
+    diff_pto_hours = fields.Float(
+        string='Diff PTO Hours', digits=(16, 4),
+        help='Should(×1.5) − Current. Allocation converts back to real days (÷1.5÷8).',
+    )
     cash_diff_hours_total = fields.Float(string='Cash Diff Hours (Aug–Nov)', digits=(16, 2))
     cash_diff_amount_total = fields.Float(string='Cash Diff Amount (Aug–Nov)', digits=(16, 3))
     extra_allocation_id = fields.Many2one('hr.leave.allocation', string='Extra Correction', copy=False)
@@ -277,7 +283,8 @@ class LeaveBalanceReconLineMonth(models.Model):
         self.ensure_one()
         if self.pto_allocation_id or not self.employee_id:
             return self.pto_allocation_id
-        days = round((self.diff_pto_hours or 0.0) / DAILY_HOURS, 4)
+        # Diff PTO hours are on the ×1.5 comparable scale; allocations store real days (÷1.5÷8).
+        days = round((self.diff_pto_hours or 0.0) / PH_RATE / DAILY_HOURS, 4)
         if abs(days) < ZERO_EPS:
             return False
         leave_type = self.run_id.pto_leave_type_id
