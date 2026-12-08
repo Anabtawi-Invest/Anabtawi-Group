@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Leave Balance Recon',
-    'version': '19.0.1.0.3',
+    'version': '19.0.1.0.4',
     'category': 'Human Resources/Time Off',
     'summary': 'Reconcile Annual Leave from Excel opening balances vs accrual and create correction allocations.',
     'author': 'Anabtawi Group',

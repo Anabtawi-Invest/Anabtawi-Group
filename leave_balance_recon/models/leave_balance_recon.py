@@ -231,6 +231,25 @@ class LeaveBalanceReconRun(models.Model):
                     nov_hours = float(slips.undertime_cash_deduction_hours or 0.0)
                     nov_cash = nov_hours >= 0.01
 
+                # Explain exactly where Diff comes from.
+                note = _(
+                    'Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
+                    'Current (Odoo) = %(current).4f; '
+                    'Diff = Should - Current = %(diff).4f'
+                    '%(cash)s'
+                ) % {
+                    'excel': start_balance,
+                    'accrued': accrued,
+                    'taken': taken,
+                    'should': should,
+                    'current': current,
+                    'diff': diff,
+                    'cash': (
+                        _(' | Nov cash lateness hours = %.2f') % nov_hours
+                        if nov_cash else ''
+                    ),
+                }
+
             line_vals.append({
                 'run_id': self.id,
                 'excel_name': excel_name,
@@ -461,7 +480,7 @@ class LeaveBalanceReconLine(models.Model):
     abs_diff_days = fields.Float(compute='_compute_abs_diff', store=True, digits=(16, 4))
     nov_cash_lateness = fields.Boolean(string='Nov Cash Lateness')
     nov_cash_lateness_hours = fields.Float(string='Nov Cash Hours', digits=(16, 2))
-    note = fields.Char()
+    note = fields.Text(string='Note')
     allocation_id = fields.Many2one('hr.leave.allocation', string='Correction Allocation', copy=False)
     state = fields.Selection([
         ('computed', 'Computed'),
