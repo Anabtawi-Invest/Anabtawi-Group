@@ -239,8 +239,14 @@ class LeaveBalanceReconRunMonth(models.Model):
 class LeaveBalanceReconLineMonth(models.Model):
     _inherit = 'leave.balance.recon.line'
 
-    excel_extra_hours = fields.Float(string='Excel Extra Hours', digits=(16, 4))
-    excel_pto_hours = fields.Float(string='Excel PTO Hours', digits=(16, 4))
+    excel_extra_hours = fields.Float(
+        string='Excel Extra Days', digits=(16, 4),
+        help='Opening Extra Hours from Excel, in days (×8 → hours in settlement replay).',
+    )
+    excel_pto_hours = fields.Float(
+        string='Excel PTO Days', digits=(16, 4),
+        help='Opening PTO from Excel, in days (×8 → hours in settlement replay).',
+    )
     should_extra_hours = fields.Float(string='Should Extra Hours', digits=(16, 4))
     current_extra_hours = fields.Float(string='Current Extra Hours', digits=(16, 4))
     diff_extra_hours = fields.Float(string='Diff Extra Hours', digits=(16, 4))

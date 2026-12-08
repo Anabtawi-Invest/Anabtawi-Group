@@ -124,9 +124,9 @@
                                     <field name="should_days" string="Annual Should"/>
                                     <field name="current_days" string="Annual Current"/>
                                     <field name="diff_days" string="Annual Diff"/>
-                                    <field name="excel_extra_hours"/>
+                                    <field name="excel_extra_hours" string="Excel Extra Days"/>
                                     <field name="diff_extra_hours"/>
-                                    <field name="excel_pto_hours"/>
+                                    <field name="excel_pto_hours" string="Excel PTO Days"/>
                                     <field name="diff_pto_hours"/>
                                     <field name="cash_diff_hours_total"/>
                                     <field name="cash_diff_amount_total"/>
@@ -195,7 +195,7 @@
                 Import Excel openings for Annual / Extra Hours / PTO and reconcile Aug–Nov cash.
             </p>
             <p>
-                Excel columns: Employee Name, Annual Start, Extra Hours Start, PTO Start.
+                Excel columns (all balances in DAYS): Employee Name, Annual Start, Extra Start, PTO Start.
             </p>
         </field>
     </record>
