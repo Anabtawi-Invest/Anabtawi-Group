@@ -89,10 +89,14 @@ class LeaveBalanceReconRunMonth(models.Model):
             run.cash_over_count = len(run.month_line_ids.filtered(lambda m: m.cash_diff_hours > 0.01))
             run.cash_under_count = len(run.month_line_ids.filtered(lambda m: m.cash_diff_hours < -0.01))
 
-    def _iter_months(self):
+    def _iter_months(self, until_date=None):
         self.ensure_one()
         cur = date(self.period_start.year, self.period_start.month, 1)
         end = date(self.period_end.year, self.period_end.month, 1)
+        if until_date:
+            until_month = date(until_date.year, until_date.month, 1)
+            if until_month < end:
+                end = until_month
         while cur <= end:
             nxt = cur + relativedelta(months=1)
             yield cur, nxt - relativedelta(days=1)
@@ -110,12 +114,13 @@ class LeaveBalanceReconRunMonth(models.Model):
             wage = float((version.wage if version else 0.0) or employee.wage or 0.0)
         return wage
 
-    def _replay_employee_months(self, employee, excel_annual_days, excel_extra_hours, excel_pto_hours):
+    def _replay_employee_months(self, employee, excel_annual_days, excel_extra_hours, excel_pto_hours, until_date=None):
         """Replay PFR steps 1–4 month by month from Excel openings.
 
+        until_date: stop accrual/replay on/after this day (termination).
         Returns (month_vals_list, final_extra_real, final_pto_real).
         Annual running bank is used only for settlement cash; Annual Diff on the
-        employee line remains Excel+Accrued-Taken vs Current (unchanged).
+        employee line remains Excel+Accrued-Taken vs Current (capped at until_date).
         """
         self.ensure_one()
         Payslip = self.env['hr.payslip'].sudo()
@@ -123,11 +128,16 @@ class LeaveBalanceReconRunMonth(models.Model):
         pto_real = float(excel_pto_hours or 0.0)
         annual_hours = float(excel_annual_days or 0.0) * DAILY_HOURS
         month_vals = []
+        until_date = until_date or self.period_end
 
         allow_pto = bool(getattr(employee, 'allow_pto_lateness_deduction', True))
         allow_annual = bool(getattr(employee, 'allow_annual_leave_lateness_deduction', True))
 
-        for month_start, month_end in self._iter_months():
+        for month_start, month_end in self._iter_months(until_date=until_date):
+            effective_end = month_end if month_end <= until_date else until_date
+            if effective_end < month_start:
+                continue
+
             slip = Payslip.search([
                 ('employee_id', '=', employee.id),
                 ('date_to', '>=', month_start),
@@ -143,8 +153,8 @@ class LeaveBalanceReconRunMonth(models.Model):
                 })
                 continue
 
-            # Accrue annual for this month into the settlement bank (for cash only).
-            accrued_m = self._compute_accrued_days(employee, month_start, month_end)
+            # Accrue annual only through termination / month end (for cash bank).
+            accrued_m = self._compute_accrued_days(employee, month_start, effective_end)
             annual_hours += accrued_m * DAILY_HOURS
             # Manual annual leaves this month (exclude lateness settlements — those are step 3).
             leaves = self.env['hr.leave'].sudo().search([
@@ -152,7 +162,7 @@ class LeaveBalanceReconRunMonth(models.Model):
                 ('holiday_status_id', '=', self.leave_type_id.id),
                 ('state', '=', 'validate'),
                 ('request_date_from', '>=', month_start),
-                ('request_date_from', '<=', month_end),
+                ('request_date_from', '<=', effective_end),
             ])
             manual_taken_days = sum(
                 float(l.number_of_days or 0.0)
