@@ -209,8 +209,11 @@ class LeaveBalanceReconRun(models.Model):
         for row in rows:
             excel_name = row['name']
             start_balance = row['annual']
-            excel_extra = row['extra']
-            excel_pto = row['pto']
+            # Excel Extra/PTO openings are DAYS (like Annual); settlement banks use real hours.
+            excel_extra_days = row['extra']
+            excel_pto_days = row['pto']
+            excel_extra = excel_extra_days * DAILY_HOURS
+            excel_pto = excel_pto_days * DAILY_HOURS
             emp, note = self._match_employee(excel_name, by_name)
 
             # --- Annual Leave Diff (UNCHANGED formula) ---
@@ -293,8 +296,8 @@ class LeaveBalanceReconRun(models.Model):
                 'excel_name': excel_name,
                 'employee_id': emp.id if emp else False,
                 'start_balance': start_balance,
-                'excel_extra_hours': excel_extra,
-                'excel_pto_hours': excel_pto,
+                'excel_extra_hours': excel_extra_days,  # stored as Excel days (label: Excel Extra Days)
+                'excel_pto_hours': excel_pto_days,      # stored as Excel days (label: Excel PTO Days)
                 'accrued_days': round(accrued, 4),
                 'taken_days': round(taken, 4),
                 'should_days': round(should, 4) if emp else 0.0,
@@ -350,9 +353,10 @@ class LeaveBalanceReconRun(models.Model):
         return False, _('Employee not found')
 
     def _parse_excel(self):
-        """Parse Excel rows as dicts: name, annual (days), extra (hours), pto (hours).
+        """Parse Excel rows as dicts: name, annual (days), extra (days), pto (days).
 
         Headers (any language): Employee Name | Annual Start | Extra Hours Start | PTO Start
+        Extra and PTO openings are in DAYS (same as Annual); converted to hours (×8) in replay.
         Legacy 2-column sheets (Name + Annual) still work; Extra/PTO default to 0.
         """
         self.ensure_one()
