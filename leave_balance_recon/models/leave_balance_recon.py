@@ -260,7 +260,14 @@ class LeaveBalanceReconRun(models.Model):
                         settlement.balance_hours([emp.id], types['pto'].ids, target_date=self.as_of_date).values()
                     )
                 diff_extra = round(should_extra - current_extra, 4)
-                diff_pto = round(should_pto - current_pto, 4)
+                # PTO: Excel/should real hours are compared to Odoo after ×1.5 (settlement weight).
+                try:
+                    from odoo.addons.payroll_fix_recon.models.pfr_utils import PH_RATE
+                except Exception:
+                    PH_RATE = 1.5
+                should_pto_compare = round(should_pto * PH_RATE, 4)
+                diff_pto = round(should_pto_compare - current_pto, 4)
+                should_pto = should_pto_compare  # show comparable figure next to Odoo Current
                 if abs(diff_extra) < ZERO_EPS:
                     diff_extra = 0.0
                 if abs(diff_pto) < ZERO_EPS:
@@ -271,7 +278,7 @@ class LeaveBalanceReconRun(models.Model):
                 note = _(
                     'Annual: Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
                     'Current = %(current).4f; Diff = %(diff).4f | '
-                    'Extra Diff hours = %(de).4f | PTO Diff hours = %(dp).4f | '
+                    'Extra Diff hours = %(de).4f | PTO Diff (Should×1.5 − Current) = %(dp).4f | '
                     'Cash Diff Aug–Nov = %(ch).2fh / %(ca).3f'
                     '%(cash)s'
                 ) % {
