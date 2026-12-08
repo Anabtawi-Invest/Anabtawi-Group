@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_message_view_search" model="ir.ui.view">
+        <field name="name">hr.employee.message.search</field>
+        <field name="model">hr.employee.message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id" string="Employee"/>
+                <field name="body"/>
+                <field name="hr_responsible_id"/>
+                <filter name="filter_new" string="New" domain="[('state', '=', 'new')]"/>
+                <filter name="filter_read" string="Read" domain="[('state', '=', 'read')]"/>
+                <separator/>
+                <filter name="groupby_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                <filter name="groupby_state" string="Status" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="hr_employee_message_view_list" model="ir.ui.view">
+        <field name="name">hr.employee.message.list</field>
+        <field name="model">hr.employee.message</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'new'">
+                <field name="create_date" string="Date"/>
+                <field name="employee_id"/>
+                <field name="body"/>
+                <field name="hr_responsible_id" optional="hide"/>
+                <field name="state" widget="badge"
+                         decoration-info="state == 'new'"
+                         decoration-success="state == 'read'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hr_employee_message_view_form" model="ir.ui.view">
+        <field name="name">hr.employee.message.form</field>
+        <field name="model">hr.employee.message</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_mark_read" type="object" string="Mark as Read"
+                            invisible="state == 'read'" class="btn-primary"/>
+                    <button name="action_mark_new" type="object" string="Mark as New"
+                            invisible="state == 'new'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="id"/>
+                            <field name="create_date" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="hr_responsible_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Message">
+                        <field name="body" readonly="id" nolabel="1" colspan="2"
+                                 placeholder="Write the message..."/>
+                    </group>
+                    <group string="Attachments">
+                        <field name="attachment_ids" widget="many2many_binary" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hr_employee_message" model="ir.actions.act_window">
+        <field name="name">Employees Messages</field>
+        <field name="res_model">hr.employee.message</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_new': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No employee messages yet.
+            </p>
+            <p>
+                Create a message with New, or receive messages sent from the Employee App.
+                Use the search bar to filter by employee name.
+            </p>
+        </field>
+    </record>
+</odoo>

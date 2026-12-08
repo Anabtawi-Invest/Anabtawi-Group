@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <function model="approval.category" name="_ensure_employee_advance_categories"/>
+    </data>
+</odoo>

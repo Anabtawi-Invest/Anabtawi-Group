@@ -1,0 +1,118 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { useLang } from '@/i18n';
+import { useTheme } from '@/theme/ThemeProvider';
+import { minTouch, radius, space } from '@/theme/tokens';
+import { Text } from './Text';
+
+export function SectionHeader({ title, actionLabel, onAction }: { title: string; actionLabel?: string; onAction?: () => void }) {
+  const { row } = useLang();
+  const { colors } = useTheme();
+  return (
+    <View style={[row, styles.section]}>
+      <Text variant="heading" accessibilityRole="header" style={{ flex: 1 }}>
+        {title}
+      </Text>
+      {actionLabel && onAction ? (
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} hitSlop={10} style={{ minHeight: 32, justifyContent: 'center' }}>
+          <Text variant="label" style={{ color: colors.primary }}>
+            {actionLabel}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+  const { colors } = useTheme();
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: colors.accentSoft,
+        borderColor: colors.accent,
+        borderWidth: 1.5,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text variant="bodyStrong" color="accent" style={{ fontSize: size * 0.36, lineHeight: size * 0.5 }}>
+        {initials || '·'}
+      </Text>
+    </View>
+  );
+}
+
+type ChoiceProps<T extends string | number> = {
+  options: { value: T; label: string; hint?: string; disabled?: boolean }[];
+  value: T | null;
+  onChange: (value: T) => void;
+};
+
+/** Vertical single-choice list (radio semantics) for types and categories. */
+export function ChoiceList<T extends string | number>({ options, value, onChange }: ChoiceProps<T>) {
+  const { colors } = useTheme();
+  const { row } = useLang();
+  return (
+    <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={String(option.value)}
+            disabled={option.disabled}
+            accessibilityRole="radio"
+            accessibilityState={{ selected, disabled: option.disabled }}
+            accessibilityLabel={option.hint ? `${option.label}, ${option.hint}` : option.label}
+            onPress={() => onChange(option.value)}
+            style={[
+              row,
+              styles.choice,
+              {
+                backgroundColor: selected ? colors.primarySoft : colors.surface,
+                borderColor: selected ? colors.primary : colors.border,
+                borderWidth: selected ? 2 : 1,
+                opacity: option.disabled ? 0.5 : 1,
+              },
+            ]}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="bodyStrong">{option.label}</Text>
+              {option.hint ? (
+                <Text variant="caption" color="secondary">
+                  {option.hint}
+                </Text>
+              ) : null}
+            </View>
+            <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : 'transparent' }]}>
+              {selected ? <Check size={14} color={colors.textOnPrimary} strokeWidth={3} /> : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Row({ children, gap = space.md, style }: { children: React.ReactNode; gap?: number; style?: object }) {
+  const { row } = useLang();
+  return <View style={[row, { alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+const styles = StyleSheet.create({
+  section: { alignItems: 'center', gap: space.md, marginTop: space.sm },
+  choice: { minHeight: minTouch + 8, borderRadius: radius.md, padding: space.md, alignItems: 'center', gap: space.md },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+});

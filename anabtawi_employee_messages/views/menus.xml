@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Standalone app inbox retired; HR uses Discuss sidebar "Employees Messages". -->
+    <menuitem
+        id="menu_employee_messages_root"
+        name="Employees Messages"
+        sequence="45"
+        active="False"
+        groups="anabtawi_employee_messages.group_employee_message_user"
+    />
+
+    <menuitem
+        id="menu_employee_messages_inbox"
+        name="Messages"
+        parent="menu_employee_messages_root"
+        action="action_hr_employee_message"
+        sequence="10"
+        active="False"
+        groups="anabtawi_employee_messages.group_employee_message_user"
+    />
+
+    <menuitem
+        id="menu_employee_messages_config"
+        name="Configuration"
+        parent="menu_employee_messages_root"
+        sequence="90"
+        active="False"
+        groups="anabtawi_employee_messages.group_employee_message_manager"
+    />
+
+    <!-- Categories retired — Discuss threads no longer use message categories. -->
+    <menuitem
+        id="menu_employee_messages_categories"
+        name="Message Categories"
+        parent="mail.menu_configuration"
+        action="action_hr_employee_message_category"
+        sequence="40"
+        active="False"
+        groups="anabtawi_employee_messages.group_employee_message_user"
+    />
+</odoo>

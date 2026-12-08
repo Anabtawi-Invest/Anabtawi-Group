@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_view_form_company_loan_pending" model="ir.ui.view">
+        <field name="name">hr.employee.form.company.loan.pending</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="anabtawi_employee_profile.view_employee_form_employee_profile"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='profile_company_loans']/field[@name='company_loan_attachment_ids']" position="before">
+                <separator string="Pending Approvals"/>
+                <field name="pending_company_loan_ids" nolabel="1">
+                    <list create="0" delete="0" edit="0">
+                        <field name="name" string="Reference"/>
+                        <field name="amount" string="Requested Amount"/>
+                        <field name="advance_reason" string="Reason"/>
+                        <field name="request_status" string="Status" widget="badge"/>
+                        <field name="can_current_user_decide" column_invisible="1"/>
+                        <button
+                            name="action_company_loan_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-success"
+                            icon="fa-check"
+                            invisible="not can_current_user_decide"
+                        />
+                        <button
+                            name="action_company_loan_refuse"
+                            type="object"
+                            string="Refuse"
+                            class="btn-danger"
+                            icon="fa-times"
+                            invisible="not can_current_user_decide"
+                        />
+                    </list>
+                </field>
+                <separator string="Approved Loans"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

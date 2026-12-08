@@ -1,11 +1,16 @@
+import base64
 import logging
+import os
+import re
 from datetime import datetime, time
+from html import escape as html_escape
 
 import pytz
+from markupsafe import Markup
 
 from odoo import _, fields, http
 from odoo.exceptions import AccessDenied, UserError, ValidationError
-from odoo.http import request
+from odoo.http import content_disposition, request
 
 
 _logger = logging.getLogger(__name__)
@@ -49,6 +54,41 @@ def _as_float(value):
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+
+
+def _parse_attachment_payload(data):
+    """Return (name, mimetype, b64_datas) or (None, None, None) if empty."""
+    raw = data.get("attachment") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        return None, None, None
+    name = (raw.get("name") or "").strip()
+    datas = raw.get("datas") or ""
+    if isinstance(datas, bytes):
+        datas = datas.decode("ascii", errors="ignore")
+    datas = str(datas).strip()
+    if not name and not datas:
+        return None, None, None
+    if datas.startswith("data:") and "," in datas:
+        datas = datas.split(",", 1)[1]
+    datas = re.sub(r"\s+", "", datas)
+    mimetype = (raw.get("mimetype") or "application/octet-stream").strip() or "application/octet-stream"
+    return name or None, mimetype, datas or None
+
+
+def _decoded_attachment_bytes(att_datas):
+    """Validate base64 payload; return (clean_b64, raw_bytes) or raise ValueError."""
+    try:
+        raw_bytes = base64.b64decode(att_datas)
+    except Exception as exc:
+        raise ValueError("invalid") from exc
+    if not raw_bytes:
+        raise ValueError("empty")
+    if len(raw_bytes) > _MAX_ATTACHMENT_BYTES:
+        raise ValueError("too_large")
+    return base64.b64encode(raw_bytes).decode("ascii"), raw_bytes
 
 
 class AnabtawiMobileAPI(http.Controller):
@@ -385,10 +425,22 @@ class AnabtawiMobileAPI(http.Controller):
         employee, user, _token, error = self._require_employee()
         if error:
             return error
-        if not hasattr(employee, "action_generate_employee_portal_otp"):
-            return _error("otp_not_available", _("Employee OTP generation is not installed."), 501)
-        result = employee.sudo().action_generate_employee_portal_otp()
-        otp = result.get("employee_otp") or result.get("otp_number") or ""
+        # Self-service OTP generation is disabled. Codes are assigned daily at 03:00.
+        # Return the current daily OTP so older apps that still call generate do not break.
+        if "employee_password" not in employee._fields:
+            return _error("otp_not_available", _("Employee OTP is not installed."), 501)
+        now = fields.Datetime.now()
+        expires_at = employee.employee_password_expires_at
+        otp = ""
+        if employee.employee_password and (not expires_at or expires_at > now):
+            otp = str(employee.employee_password)
+        if not otp:
+            return _error(
+                "otp_not_ready",
+                _("No daily OTP is available yet. Codes are generated automatically every day at 03:00."),
+                404,
+            )
+        expires_in = max(0, int((expires_at - now).total_seconds())) if expires_at else 0
         return _json({
             "status": "ok",
             "success": True,
@@ -396,24 +448,34 @@ class AnabtawiMobileAPI(http.Controller):
             "employee_id": employee.id,
             "employee_otp": otp,
             "otp_number": otp,
-            "otp_expires_at": result.get("otp_expires_at"),
-            "expires_in_seconds": result.get("expires_in_seconds", 300),
+            "otp_expires_at": fields.Datetime.to_string(expires_at) if expires_at else None,
+            "expires_in_seconds": expires_in,
+            "generation_disabled": True,
+            "message": _("OTP generation is disabled. Showing today's daily code."),
         })
 
-    def _today_bounds_utc(self, employee):
-        tz_name = (
-            employee._get_attendance_timezone()
-            if hasattr(type(employee), "_get_attendance_timezone")
-            else (employee.tz or "UTC")
-        )
+    def _employee_tzinfo(self, employee):
         try:
-            timezone = pytz.timezone(tz_name or "UTC")
+            return pytz.timezone(self._employee_timezone_name(employee))
         except pytz.UnknownTimeZoneError:
-            timezone = pytz.UTC
+            return pytz.UTC
+
+    def _today_bounds_utc(self, employee):
+        timezone = self._employee_tzinfo(employee)
         today = datetime.now(timezone).date()
         start = timezone.localize(datetime.combine(today, time.min)).astimezone(pytz.UTC)
         end = timezone.localize(datetime.combine(today, time.max)).astimezone(pytz.UTC)
         return start.replace(tzinfo=None), end.replace(tzinfo=None)
+
+    def _date_bounds_utc(self, employee, date_from=None, date_to=None):
+        """Convert local calendar dates to naive UTC datetimes for check_in filtering."""
+        timezone = self._employee_tzinfo(employee)
+        start = end = None
+        if date_from:
+            start = timezone.localize(datetime.combine(date_from, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
+        if date_to:
+            end = timezone.localize(datetime.combine(date_to, time.max)).astimezone(pytz.UTC).replace(tzinfo=None)
+        return start, end
 
 
     def _employee_timezone_name(self, employee):
@@ -499,20 +561,10 @@ class AnabtawiMobileAPI(http.Controller):
         if latitude is not None and longitude is not None:
             if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
                 return _error("invalid_location", _("Invalid GPS coordinates."), 422)
+            # Same as old portal: lat/lon for geofence. Accuracy is diagnostic only.
             geo_information = {"latitude": latitude, "longitude": longitude}
-
-        if employee.attendance_state != "checked_in" and employee._is_portal_geo_tracking_required():
-            max_accuracy = _as_float(
-                request.env["ir.config_parameter"].sudo().get_param(
-                    "anabtawi_mobile.max_location_accuracy_m", "100"
-                )
-            ) or 100.0
-            if accuracy is None or accuracy < 0 or accuracy > max_accuracy:
-                return _error(
-                    "location_accuracy",
-                    _("A more accurate GPS location is required. Move outdoors and try again."),
-                    422,
-                )
+            if accuracy is not None:
+                geo_information["accuracy"] = accuracy
 
         lock_acquired = False
         try:
@@ -552,35 +604,58 @@ class AnabtawiMobileAPI(http.Controller):
         employee, _user, _token, error = self._require_employee()
         if error:
             return error
-        records = request.env["hr.attendance"].sudo().search(
-            [("employee_id", "=", employee.id)], order="check_in desc", limit=30
-        )
-        return _json({"status": "ok", "records": [{
-            "id": record.id,
-            "timezone": self._employee_timezone_name(employee),
-            "check_in": self._datetime_to_employee_local(employee, record.check_in),
-            "check_out": self._datetime_to_employee_local(employee, record.check_out),
-            "check_in_utc": self._datetime_to_utc_string(record.check_in),
-            "check_out_utc": self._datetime_to_utc_string(record.check_out),
-            "worked_hours": round(record.worked_hours or 0.0, 2),
-        } for record in records]})
+        data = _payload()
+        try:
+            limit = int(kwargs.get("limit") or data.get("limit") or 5)
+            offset = int(kwargs.get("offset") or data.get("offset") or 0)
+        except (TypeError, ValueError):
+            return _error("invalid_request", _("Invalid page parameters."), 422)
+        limit = max(1, min(limit, 50))
+        offset = max(0, offset)
+
+        date_from = date_to = None
+        raw_from = (kwargs.get("date_from") or data.get("date_from") or "").strip()
+        raw_to = (kwargs.get("date_to") or data.get("date_to") or "").strip()
+        try:
+            if raw_from:
+                date_from = fields.Date.to_date(raw_from)
+            if raw_to:
+                date_to = fields.Date.to_date(raw_to)
+        except (TypeError, ValueError):
+            return _error("invalid_dates", _("Use YYYY-MM-DD for the date filter."), 422)
+        if date_from and date_to and date_to < date_from:
+            return _error("invalid_dates", _("The end date must be on or after the start date."), 422)
+
+        domain = [("employee_id", "=", employee.id)]
+        start_utc, end_utc = self._date_bounds_utc(employee, date_from, date_to)
+        if start_utc:
+            domain.append(("check_in", ">=", start_utc))
+        if end_utc:
+            domain.append(("check_in", "<=", end_utc))
+
+        Attendance = request.env["hr.attendance"].sudo()
+        total = Attendance.search_count(domain)
+        records = Attendance.search(domain, order="check_in desc", limit=limit, offset=offset)
+        return _json({
+            "status": "ok",
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(records) < total,
+            "records": [{
+                "id": record.id,
+                "timezone": self._employee_timezone_name(employee),
+                "check_in": self._datetime_to_employee_local(employee, record.check_in),
+                "check_out": self._datetime_to_employee_local(employee, record.check_out),
+                "check_in_utc": self._datetime_to_utc_string(record.check_in),
+                "check_out_utc": self._datetime_to_utc_string(record.check_out),
+                "worked_hours": round(record.worked_hours or 0.0, 2),
+            } for record in records],
+        })
 
     def _eligible_leave_types(self, employee):
-        LeaveType = request.env["hr.leave.type"].sudo().with_company(
-            employee.company_id
-        ).with_context(
-            employee_id=employee.id,
-            default_employee_id=employee.id,
-            allowed_company_ids=[employee.company_id.id],
-        )
-        domain = [
-            ("active", "=", True),
-            ("time_type", "=", "leave"),
-            ("company_id", "in", [False, employee.company_id.id]),
-            ("country_id", "in", [False, employee.company_id.country_id.id]),
-            "|", ("requires_allocation", "=", False), ("has_valid_allocation", "=", True),
-        ]
-        return LeaveType.search(domain, order="sequence, id")
+        """Types from Time Off > Employee App settings that this employee can request."""
+        return request.env["res.company"].sudo()._anabtawi_leave_types_for_employee(employee)
 
     @http.route(
         "/anabtawi/mobile/leaves/balances",
@@ -591,17 +666,45 @@ class AnabtawiMobileAPI(http.Controller):
         if error:
             return error
         leave_types = self._eligible_leave_types(employee)
-        allocation_rows = leave_types.get_allocation_data(employee).get(employee, [])
+        allocation_rows = (
+            leave_types.get_allocation_data(employee).get(employee, [])
+            if leave_types and hasattr(leave_types, "get_allocation_data")
+            else []
+        )
         allocation_by_id = {row[3]: row[1] for row in allocation_rows}
-        return _json({"status": "ok", "leave_types": [{
-            "id": leave_type.id,
-            "name": leave_type.name,
-            "max_leaves": round(allocation_by_id.get(leave_type.id, {}).get("max_leaves", 0.0), 2),
-            "leaves_used": round(allocation_by_id.get(leave_type.id, {}).get("leaves_taken", 0.0), 2),
-            "remaining": round(allocation_by_id.get(leave_type.id, {}).get("virtual_remaining_leaves", 0.0), 2),
-            "request_unit": leave_type.request_unit,
-            "requires_allocation": bool(leave_type.requires_allocation),
-        } for leave_type in leave_types]})
+
+        def _leave_type_payload(leave_type):
+            requires_allocation = bool(leave_type.requires_allocation)
+            limit_enabled = bool(leave_type.employee_app_limit_enabled)
+            max_request = leave_type.employee_app_max_request or 0.0
+            payload = {
+                "id": leave_type.id,
+                "name": leave_type.name,
+                "request_unit": leave_type.request_unit,
+                "requires_allocation": requires_allocation,
+                "support_document": bool(leave_type.support_document),
+                "limit_enabled": limit_enabled,
+                "max_request": round(max_request, 2) if limit_enabled and max_request > 0 else None,
+                "max_request_uom": "hour" if leave_type.request_unit == "hour" else "day",
+            }
+            if requires_allocation:
+                allocation = allocation_by_id.get(leave_type.id, {})
+                payload.update({
+                    "max_leaves": round(allocation.get("max_leaves", 0.0), 2),
+                    "leaves_used": round(allocation.get("leaves_taken", 0.0), 2),
+                    "remaining": round(allocation.get("virtual_remaining_leaves", 0.0), 2),
+                })
+            else:
+                payload.update({
+                    "max_leaves": None,
+                    "leaves_used": None,
+                    "remaining": None,
+                })
+            return payload
+
+        return _json({"status": "ok", "leave_types": [
+            _leave_type_payload(leave_type) for leave_type in leave_types
+        ]})
 
     @http.route(
         "/anabtawi/mobile/leaves/create",
@@ -663,9 +766,72 @@ class AnabtawiMobileAPI(http.Controller):
                 "request_unit_half": True,
                 "request_date_from_period": data.get("request_date_from_period") if data.get("request_date_from_period") in ("am", "pm") else "am",
             })
+
+        if leave_type.employee_app_limit_enabled and (leave_type.employee_app_max_request or 0.0) > 0:
+            max_request = leave_type.employee_app_max_request
+            if bool(data.get("request_unit_hours")):
+                requested_amount = (_as_float(data.get("request_hour_to")) or 0.0) - (
+                    _as_float(data.get("request_hour_from")) or 0.0
+                )
+                unit_label = _("hours")
+            elif bool(data.get("request_unit_half")):
+                requested_amount = 0.5
+                unit_label = _("days")
+            else:
+                requested_amount = (date_to - date_from).days + 1
+                unit_label = _("days")
+            if requested_amount > max_request:
+                return _error(
+                    "request_limit_exceeded",
+                    _(
+                        "This amount is not approved. The maximum for this type is %(max)s %(unit)s.",
+                        max=max_request,
+                        unit=unit_label,
+                    ),
+                    422,
+                )
+
+        att_name, att_mimetype, att_datas = _parse_attachment_payload(data)
+        requires_document = bool(leave_type.support_document)
+        if requires_document and (not att_name or not att_datas):
+            return _error(
+                "attachment_required",
+                _("A supporting document is required for this time off type."),
+                422,
+            )
+        if att_datas:
+            try:
+                att_datas, _raw = _decoded_attachment_bytes(att_datas)
+            except ValueError as exc:
+                code = str(exc)
+                if code == "too_large":
+                    return _error(
+                        "attachment_too_large",
+                        _("The supporting document must be 10 MB or smaller."),
+                        422,
+                    )
+                return _error(
+                    "attachment_required" if requires_document else "invalid_attachment",
+                    _("A supporting document is required for this time off type.")
+                    if requires_document
+                    else _("The supporting document could not be read."),
+                    422,
+                )
+            if not att_name:
+                att_name = "supporting_document"
+
         try:
             with request.env.cr.savepoint():
                 leave = request.env["hr.leave"].sudo().with_company(employee.company_id).create(vals)
+                if att_datas:
+                    request.env["ir.attachment"].sudo().create({
+                        "name": att_name,
+                        "datas": att_datas,
+                        "res_model": "hr.leave",
+                        "res_id": leave.id,
+                        "type": "binary",
+                        "mimetype": att_mimetype or "application/octet-stream",
+                    })
         except (UserError, ValidationError) as exc:
             return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
         except Exception:
@@ -861,6 +1027,416 @@ class AnabtawiMobileAPI(http.Controller):
             "state": approval.request_status,
         } for approval in approvals]})
 
+    def _team_employee_ids(self, manager):
+        return request.env["hr.employee"].sudo().search([("parent_id", "=", manager.id)]).ids
+
+    def _is_time_off_officer(self, user):
+        return self._safe_has_group(user, "hr_holidays.group_hr_holidays_user")
+
+    def _is_time_off_full_approver(self, user):
+        """Group that bypasses Manager (parent_id) and can approve every leave step."""
+        return self._safe_has_group(user, "anabtawi_mobile_api.group_time_off_full_approver")
+
+    def _leave_validation_type(self, leave):
+        leave_type = leave.holiday_status_id
+        if not leave_type:
+            return ""
+        if "leave_validation_type" in leave_type._fields:
+            return leave_type.leave_validation_type or ""
+        if "validation_type" in leave_type._fields:
+            return leave_type.validation_type or ""
+        return ""
+
+    def _pending_leave_domain_for_user(self, user):
+        """Next actor for Time off in the app (Extra Hours-style Manager first).
+
+        confirm + manager/both → only employee.parent_id (same as Extra Hours manager_id).
+        confirm + hr, or validate1 + both → Time Off Officers.
+        Time Off Full Approver → all pending confirm/validate1 (no Manager gate).
+        """
+        if self._is_time_off_full_approver(user):
+            return [("state", "in", ["confirm", "validate1"])]
+        manager_branch = [
+            "&", "&",
+            ("state", "=", "confirm"),
+            ("employee_id.parent_id.user_id", "=", user.id),
+            ("holiday_status_id.leave_validation_type", "in", ["manager", "both"]),
+        ]
+        if not self._is_time_off_officer(user):
+            return manager_branch
+        return [
+            "|", "|",
+            "&", "&",
+            ("state", "=", "confirm"),
+            ("employee_id.parent_id.user_id", "=", user.id),
+            ("holiday_status_id.leave_validation_type", "in", ["manager", "both"]),
+            "&",
+            ("state", "=", "confirm"),
+            ("holiday_status_id.leave_validation_type", "=", "hr"),
+            "&",
+            ("state", "=", "validate1"),
+            ("holiday_status_id.leave_validation_type", "=", "both"),
+        ]
+
+    def _pending_leaves_for_user(self, user, limit=50):
+        return request.env["hr.leave"].sudo().search(
+            self._pending_leave_domain_for_user(user),
+            order="request_date_from desc, id desc",
+            limit=limit,
+        )
+
+    def _is_leave_line_manager(self, user, leave):
+        parent = leave.employee_id.parent_id
+        return bool(parent and parent.user_id and parent.user_id.id == user.id)
+
+    def _user_can_act_on_leave(self, user, leave):
+        if not leave or leave.state not in ("confirm", "validate1"):
+            return False
+        if self._is_time_off_full_approver(user):
+            return True
+        vtype = self._leave_validation_type(leave)
+        is_officer = self._is_time_off_officer(user)
+        is_parent = self._is_leave_line_manager(user, leave)
+        if leave.state == "confirm":
+            if vtype in ("manager", "both"):
+                return is_parent
+            if vtype == "hr":
+                return is_officer
+            return is_parent or is_officer
+        if leave.state == "validate1":
+            return vtype == "both" and is_officer
+        return False
+
+    def _approver_employee(self, user):
+        return request.env["hr.employee"].sudo().search([("user_id", "=", user.id)], limit=1)
+
+    def _apply_leave_parent_approve(self, leave, user, manager_employee):
+        """First app approve by parent_id; advances Odoo even if leave_manager_id differs."""
+        vtype = self._leave_validation_type(leave)
+        try:
+            leave.with_user(user).with_company(leave.company_id).action_approve()
+            return leave
+        except (UserError, ValidationError, AccessDenied):
+            _logger.info(
+                "Parent leave approve via rights failed leave_id=%s; applying Manager gate fallback",
+                leave.id,
+            )
+        leave = leave.sudo().with_company(leave.company_id)
+        if vtype == "both":
+            leave.write({"state": "validate1", "first_approver_id": manager_employee.id})
+            if hasattr(leave, "activity_update"):
+                leave.activity_update()
+            return leave
+        leave.write({"first_approver_id": manager_employee.id})
+        if hasattr(leave, "_action_validate"):
+            leave._action_validate(check_state=False)
+        else:
+            leave.write({"state": "validate"})
+        return leave
+
+    def _apply_leave_full_approver_approve(self, leave, user):
+        """Full Approver: complete every remaining leave step without Manager gate."""
+        actor = self._approver_employee(user)
+        try:
+            working = leave.with_user(user).with_company(leave.company_id)
+            working.action_approve()
+            working.invalidate_recordset(["state"])
+            if working.state == "validate1":
+                working.action_approve()
+            return working
+        except (UserError, ValidationError, AccessDenied):
+            _logger.info(
+                "Full Approver leave approve via rights failed leave_id=%s; applying sudo full validate",
+                leave.id,
+            )
+        leave = leave.sudo().with_company(leave.company_id)
+        if leave.state == "confirm" and self._leave_validation_type(leave) == "both" and actor:
+            leave.write({"state": "validate1", "first_approver_id": actor.id})
+        if leave.state in ("confirm", "validate1"):
+            if leave.state == "confirm" and actor and "first_approver_id" in leave._fields:
+                leave.write({"first_approver_id": actor.id})
+            if hasattr(leave, "_action_validate"):
+                leave._action_validate(check_state=False)
+            else:
+                vals = {"state": "validate"}
+                if actor and self._leave_validation_type(leave) == "both":
+                    vals["second_approver_id"] = actor.id
+                leave.write(vals)
+        return leave
+
+    def _leave_team_payload(self, leave):
+        parent = leave.employee_id.parent_id
+        leave_manager = leave.employee_id.leave_manager_id
+        first = leave.first_approver_id
+        second = leave.second_approver_id
+        return {
+            "id": leave.id,
+            "employee": leave.employee_id.name or "",
+            "employee_id": leave.employee_id.id,
+            "type": leave.holiday_status_id.name or "",
+            "reason": leave.name or "",
+            "date_from": fields.Date.to_string(leave.request_date_from) if leave.request_date_from else None,
+            "date_to": fields.Date.to_string(leave.request_date_to) if leave.request_date_to else None,
+            "hour_from": round(leave.request_hour_from, 4) if leave.request_unit_hours else None,
+            "hour_to": round(leave.request_hour_to, 4) if leave.request_unit_hours else None,
+            "days": round(leave.number_of_days or 0.0, 2),
+            "state": leave.state,
+            "validation_type": self._leave_validation_type(leave),
+            "manager_id": parent.id if parent else None,
+            "manager": parent.name if parent else "",
+            "leave_manager_id": leave_manager.id if leave_manager else None,
+            "leave_manager": leave_manager.name if leave_manager else "",
+            "first_approver_id": first.id if first else None,
+            "first_approver": first.name if first else "",
+            "second_approver_id": second.id if second else None,
+            "second_approver": second.name if second else "",
+        }
+
+    def _extra_hours_payload(self, approval):
+        hours = approval.extra_hours or 0.0
+        minutes_total = int(round(abs(hours) * 60))
+        return {
+            "id": approval.id,
+            "employee_id": approval.employee_id.id,
+            "employee_name": approval.employee_id.name or "",
+            "employee": approval.employee_id.name or "",
+            "category": _("Extra hours"),
+            "reason": "",
+            "date": fields.Date.to_string(approval.date) if approval.date else None,
+            "date_from": fields.Date.to_string(approval.date) if approval.date else None,
+            "date_to": fields.Date.to_string(approval.date) if approval.date else None,
+            "extra_hours": round(hours, 4),
+            "extra_hours_display": "%02d:%02d" % (minutes_total // 60, minutes_total % 60),
+            "hours": round(hours, 4),
+            "state": approval.state,
+        }
+
+    @http.route(
+        "/anabtawi/mobile/manager/summary",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def manager_summary(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        team_ids = self._team_employee_ids(employee)
+        pending_leaves = request.env["hr.leave"].sudo().search_count(
+            self._pending_leave_domain_for_user(user)
+        )
+        pending_extra = 0
+        if "hr.attendance.extra.hours.approval" in request.env:
+            pending_extra = request.env["hr.attendance.extra.hours.approval"].sudo().search_count(
+                [
+                    ("manager_id", "=", employee.id),
+                    ("state", "=", "waiting"),
+                ]
+            )
+        is_officer = self._is_time_off_officer(user)
+        is_full_approver = self._is_time_off_full_approver(user)
+        pending_advances = self._pending_advance_count_for_user(user)
+        is_manager = (
+            bool(team_ids)
+            or pending_extra > 0
+            or pending_leaves > 0
+            or pending_advances > 0
+            or is_officer
+            or is_full_approver
+            or self._user_is_advance_approver(user)
+        )
+        return _json({
+            "status": "ok",
+            "is_manager": is_manager,
+            "team_size": len(team_ids),
+            "pending_leaves": pending_leaves,
+            "pending_overtime": pending_extra,
+            "pending_extra_hours": pending_extra,
+            "pending_advances": pending_advances,
+        })
+
+    @http.route(
+        "/anabtawi/mobile/manager/leaves/pending",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def manager_leaves_pending(self, **kwargs):
+        _employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        leaves = self._pending_leaves_for_user(user)
+        return _json({
+            "status": "ok",
+            "records": [self._leave_team_payload(leave) for leave in leaves],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/manager/leaves/decision",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def manager_leaves_decision(self, **kwargs):
+        _employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        data = _payload()
+        try:
+            leave_id = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return _error("invalid_request", _("A valid leave request is required."), 422)
+        action = (data.get("action") or "").strip()
+        if action not in ("approve", "refuse"):
+            return _error("invalid_request", _("Choose approve or refuse."), 422)
+        leave = request.env["hr.leave"].sudo().browse(leave_id).exists()
+        if not leave or not self._user_can_act_on_leave(user, leave):
+            return _error("not_found", _("This leave request is not assigned to you."), 404)
+        if leave.state not in ("confirm", "validate1"):
+            return _error("already_handled", _("This request was already handled."), 409)
+        try:
+            vtype = self._leave_validation_type(leave)
+            is_full = self._is_time_off_full_approver(user)
+            is_parent_first = (
+                not is_full
+                and leave.state == "confirm"
+                and vtype in ("manager", "both")
+                and self._is_leave_line_manager(user, leave)
+            )
+            if action == "approve" and is_full:
+                leave = self._apply_leave_full_approver_approve(leave, user)
+            elif action == "refuse" and is_full:
+                reason = (data.get("reason") or "").strip()
+                try:
+                    leave_user = leave.with_user(user).with_company(leave.company_id)
+                    if reason and "report_note" in leave_user._fields:
+                        leave_user.write({"report_note": reason})
+                    leave_user.action_refuse()
+                except (UserError, ValidationError, AccessDenied):
+                    vals = {"state": "refuse"}
+                    if reason and "report_note" in leave._fields:
+                        vals["report_note"] = reason
+                    leave.sudo().write(vals)
+            elif action == "approve" and is_parent_first:
+                leave = self._apply_leave_parent_approve(leave, user, leave.employee_id.parent_id)
+            elif action == "refuse" and is_parent_first:
+                reason = (data.get("reason") or "").strip()
+                try:
+                    leave_user = leave.with_user(user).with_company(leave.company_id)
+                    if reason and "report_note" in leave_user._fields:
+                        leave_user.write({"report_note": reason})
+                    leave_user.action_refuse()
+                except (UserError, ValidationError, AccessDenied):
+                    vals = {"state": "refuse", "first_approver_id": leave.employee_id.parent_id.id}
+                    if reason and "report_note" in leave._fields:
+                        vals["report_note"] = reason
+                    leave.sudo().write(vals)
+            else:
+                leave = leave.with_user(user).with_company(leave.company_id)
+                if action == "approve":
+                    if hasattr(leave, "action_approve"):
+                        leave.action_approve()
+                    elif hasattr(leave, "action_validate"):
+                        leave.action_validate()
+                    else:
+                        leave.write({"state": "validate"})
+                else:
+                    reason = (data.get("reason") or "").strip()
+                    if reason and "report_note" in leave._fields:
+                        leave.write({"report_note": reason})
+                    elif reason and leave.name:
+                        leave.write({"name": "%s\n[%s] %s" % (leave.name, _("Refuse reason"), reason)})
+                    if hasattr(leave, "action_refuse"):
+                        leave.action_refuse()
+                    else:
+                        leave.write({"state": "refuse"})
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        except Exception:
+            _logger.exception("Manager leave decision failed leave_id=%s action=%s", leave_id, action)
+            return _error("server_error", _("The leave decision could not be saved."), 500)
+        return _json({"status": "ok", "state": leave.state})
+
+    @http.route(
+        "/anabtawi/mobile/manager/overtime/pending",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def manager_overtime_pending(self, **kwargs):
+        """Compatibility alias: team Extra Hours waiting for manager approval."""
+        return self.extra_hours_pending(**kwargs)
+
+    @http.route(
+        "/anabtawi/mobile/manager/overtime/decision",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def manager_overtime_decision(self, **kwargs):
+        """Compatibility alias for Extra Hours decide using action approve/refuse."""
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        data = _payload()
+        try:
+            approval_id = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return _error("invalid_request", _("A valid request is required."), 422)
+        action = (data.get("action") or data.get("decision") or "").strip()
+        decision = "approve" if action == "approve" else "refuse" if action == "refuse" else ""
+        if decision not in ("approve", "refuse"):
+            return _error("invalid_request", _("Choose approve or refuse."), 422)
+        approval = request.env["hr.attendance.extra.hours.approval"].sudo().browse(approval_id).exists()
+        if not approval or approval.manager_id != employee:
+            return _error("not_found", _("This extra hours request is not assigned to you."), 404)
+        try:
+            approval._decide("approved" if decision == "approve" else "refused", user)
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        return _json({"status": "ok", "state": approval.state, "record": self._extra_hours_payload(approval)})
+
+    @http.route(
+        "/anabtawi/mobile/extra-hours/pending",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def extra_hours_pending(self, **kwargs):
+        employee, _user, _token, error = self._require_employee()
+        if error:
+            return error
+        data = _payload()
+        employee_name = (kwargs.get("employee") or data.get("employee") or "").strip()
+        domain = [
+            ("manager_id", "=", employee.id),
+            ("state", "=", "waiting"),
+        ]
+        if employee_name:
+            domain.append(("employee_id.name", "ilike", employee_name))
+        approvals = request.env["hr.attendance.extra.hours.approval"].sudo().search(
+            domain,
+            order="date desc, id desc",
+            limit=50,
+        )
+        return _json({
+            "status": "ok",
+            "records": [self._extra_hours_payload(approval) for approval in approvals],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/extra-hours/decide",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def extra_hours_decide(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        data = _payload()
+        try:
+            approval_id = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return _error("invalid_request", _("A valid request is required."), 422)
+        decision = (data.get("decision") or "").strip()
+        if decision not in ("approve", "refuse"):
+            return _error("invalid_request", _("Choose approve or refuse."), 422)
+        approval = request.env["hr.attendance.extra.hours.approval"].sudo().browse(approval_id).exists()
+        if not approval or approval.manager_id != employee:
+            return _error("not_found", _("This extra hours request is not assigned to you."), 404)
+        try:
+            approval._decide("approved" if decision == "approve" else "refused", user)
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        return _json({"status": "ok", "record": self._extra_hours_payload(approval)})
+
     @http.route(
             "/anabtawi/mobile/payslips/list",
             type="http", auth="public", methods=["GET"], csrf=False,
@@ -926,22 +1502,342 @@ class AnabtawiMobileAPI(http.Controller):
         if not payslip:
             return _error("not_found", _("Payslip not found or access denied."), 404)
 
-        try:
-            report_name = "hr_payroll.report_payslip"
-            pdf_content, _format = request.env["ir.actions.report"].sudo()._render_qweb_pdf(
-                report_name, [payslip.id]
+        # Odoo 19: dotted strings are resolved via env.ref(). Using the QWeb template
+        # xmlid (hr_payroll.report_payslip) hits ir.ui.view and PDF render fails.
+        # Pass the ir.actions.report id (or action xmlid) instead.
+        report = request.env.ref("hr_payroll.action_report_payslip", raise_if_not_found=False)
+        if not report:
+            report = request.env["ir.actions.report"].sudo().search(
+                [("model", "=", "hr.payslip"), ("report_type", "=", "qweb-pdf")],
+                order="id",
+                limit=1,
             )
+        if not report:
+            return _error("pdf_failed", _("Payslip PDF report is not available."), 500)
+
+        try:
+            pdf_content, _format = report.sudo()._render_qweb_pdf(report.id, [payslip.id])
         except Exception:
-            _logger.exception("Failed to render PDF for payslip_id=%s", payslip.id)
+            _logger.exception("Failed to render PDF for payslip_id=%s report_id=%s", payslip.id, report.id)
             return _error("pdf_failed", _("Could not generate payslip PDF."), 500)
 
-        filename = f"Payslip_{payslip.name or payslip.id}.pdf"
+        if not pdf_content:
+            return _error("pdf_failed", _("Could not generate payslip PDF."), 500)
+
+        filename = "Payslip_%s.pdf" % (payslip.name or payslip.id)
         headers = [
             ("Content-Type", "application/pdf"),
-            ("Content-Disposition", f'attachment; filename="{filename}"'),
+            ("Content-Disposition", content_disposition(filename)),
             ("Content-Length", str(len(pdf_content))),
         ]
         return request.make_response(pdf_content, headers=headers)
+
+    def _employee_advance_available(self):
+        return (
+            "approval.request" in request.env
+            and "advance_employee_id" in request.env["approval.request"]._fields
+        )
+
+    def _ensure_employee_advance_category(self, employee):
+        Category = request.env["approval.category"].sudo()
+        if "approval_type" not in Category._fields:
+            return Category.browse()
+        domain = [
+            ("approval_type", "=", "employee_advance"),
+            ("active", "=", True),
+        ]
+        if "company_id" in Category._fields and employee.company_id:
+            domain.append(("company_id", "in", [False, employee.company_id.id]))
+        category = Category.search(domain, limit=1)
+        if category:
+            return category
+        if hasattr(Category, "_ensure_employee_advance_categories"):
+            Category._ensure_employee_advance_categories(
+                companies=employee.company_id if employee.company_id else None
+            )
+            return Category.search(domain, limit=1)
+        return Category.browse()
+
+    def _advance_payload(self, approval):
+        currency = approval.company_id.currency_id if approval.company_id else False
+        return {
+            "id": approval.id,
+            "name": approval.name or "",
+            "employee": approval.advance_employee_id.name if approval.advance_employee_id else (
+                approval.request_owner_id.name if approval.request_owner_id else ""
+            ),
+            "employee_id": approval.advance_employee_id.id if approval.advance_employee_id else None,
+            "amount": round(approval.amount or 0.0, 3),
+            "reason": approval.advance_reason or "",
+            "state": approval.request_status,
+            "currency": currency.name if currency else "",
+            "input_type_id": approval.advance_input_type_id.id if approval.advance_input_type_id else None,
+            "input_type": approval.advance_input_type_id.name if approval.advance_input_type_id else "",
+            "duration_type": approval.advance_duration_type or "",
+            "monthly_amount": round(approval.advance_monthly_amount or 0.0, 3),
+            "total_amount": round(approval.advance_total_amount or 0.0, 3),
+            "date_start": fields.Date.to_string(approval.advance_date_start) if approval.advance_date_start else None,
+            "salary_attachment_id": approval.advance_salary_attachment_id.id if approval.advance_salary_attachment_id else None,
+        }
+
+    def _pending_advance_request_ids_for_user(self, user):
+        """Requests where THIS user's own approver line is still waiting.
+
+        Matching user_id and status separately on approver_ids can keep showing a
+        request after the current user already approved (another approver still pending).
+        """
+        if not self._employee_advance_available():
+            return []
+        Approver = request.env["approval.approver"].sudo()
+        return Approver.search(
+            [
+                ("user_id", "=", user.id),
+                ("status", "in", ["new", "pending"]),
+                ("request_id.approval_type", "=", "employee_advance"),
+                ("request_id.request_status", "=", "pending"),
+            ]
+        ).mapped("request_id").ids
+
+    def _user_is_advance_approver(self, user):
+        return bool(self._pending_advance_request_ids_for_user(user))
+
+    def _pending_advance_count_for_user(self, user):
+        return len(self._pending_advance_request_ids_for_user(user))
+
+    def _pending_advances_for_user(self, user, limit=50):
+        if not self._employee_advance_available():
+            return request.env["approval.request"]
+        ids = self._pending_advance_request_ids_for_user(user)
+        if not ids:
+            return request.env["approval.request"]
+        return request.env["approval.request"].sudo().search(
+            [("id", "in", ids)],
+            order="id desc",
+            limit=limit,
+        )
+
+    def _user_can_act_on_advance(self, user, approval):
+        if not approval or not approval._is_employee_advance():
+            return False
+        if approval.request_status != "pending":
+            return False
+        return bool(
+            approval.approver_ids.filtered(
+                lambda a: a.user_id.id == user.id and a.status in ("new", "pending")
+            )
+        )
+
+    def _default_advance_input_type(self):
+        """Salary Advances (SALADV) — fixed default for Employee App approvals."""
+        if "hr.payslip.input.type" not in request.env:
+            return request.env["hr.payslip.input.type"]
+        InputType = request.env["hr.payslip.input.type"].sudo()
+        input_type = InputType.search(
+            [("code", "=", "com_lon"), ("available_in_attachments", "=", True)],
+            limit=1,
+        )
+        if not input_type:
+            input_type = InputType.search([("code", "=", "com_lon")], limit=1)
+        if not input_type:
+            input_type = InputType.search([("name", "ilike", "company loan")], limit=1)
+        return input_type
+
+    def _write_advance_salary_fields(self, approval, data):
+        vals = {}
+        if "input_type_id" in data and data.get("input_type_id") not in (None, ""):
+            try:
+                vals["advance_input_type_id"] = int(data.get("input_type_id"))
+            except (TypeError, ValueError) as exc:
+                raise UserError(_("A valid salary input type is required.")) from exc
+        elif not approval.advance_input_type_id:
+            default_type = self._default_advance_input_type()
+            if default_type:
+                vals["advance_input_type_id"] = default_type.id
+        if data.get("duration_type") in ("one", "limited", "unlimited"):
+            vals["advance_duration_type"] = data.get("duration_type")
+        monthly = _as_float(data.get("monthly_amount"))
+        if monthly is not None:
+            vals["advance_monthly_amount"] = monthly
+        total = _as_float(data.get("total_amount"))
+        if total is not None:
+            vals["advance_total_amount"] = total
+        date_start = (data.get("date_start") or "").strip()
+        if date_start:
+            vals["advance_date_start"] = date_start
+        if vals:
+            approval.sudo().write(vals)
+
+    @http.route(
+        "/anabtawi/mobile/advance/list",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def advance_list(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        if not self._employee_advance_available():
+            return _json({"status": "ok", "records": []})
+        Approval = request.env["approval.request"].sudo()
+        approvals = Approval.search(
+            [
+                ("approval_type", "=", "employee_advance"),
+                "|",
+                ("advance_employee_id", "=", employee.id),
+                ("request_owner_id", "=", user.id),
+            ],
+            order="id desc",
+            limit=50,
+        )
+        return _json({
+            "status": "ok",
+            "records": [self._advance_payload(item) for item in approvals],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/advance/create",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def advance_create(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        if not self._employee_advance_available():
+            return _error("unavailable", _("Loan is not installed on this database."), 503)
+        data = _payload()
+        amount = _as_float(data.get("amount"))
+        reason = (data.get("reason") or "").strip()
+        duration_type = (data.get("duration_type") or "").strip()
+        monthly = _as_float(data.get("monthly_amount"))
+        date_start = (data.get("date_start") or "").strip()
+        if amount is None or amount <= 0:
+            return _error("invalid_request", _("Enter a requested amount greater than zero."), 422)
+        if not reason:
+            return _error("invalid_request", _("A reason is required."), 422)
+        if duration_type not in ("one", "limited", "unlimited"):
+            return _error("invalid_request", _("Choose a loan duration."), 422)
+        if monthly is None or monthly <= 0:
+            return _error("invalid_request", _("Enter a monthly amount greater than zero."), 422)
+        if not date_start:
+            return _error("invalid_request", _("A start date is required."), 422)
+        # Limited loans: total amount is always the requested amount.
+        if duration_type == "limited" and monthly > amount:
+            return _error(
+                "invalid_request",
+                _("Monthly amount cannot be greater than the requested amount."),
+                422,
+            )
+        category = self._ensure_employee_advance_category(employee)
+        if not category:
+            return _error("unavailable", _("Loan approval type is not configured."), 503)
+        default_type = self._default_advance_input_type()
+        vals = {
+            "name": _("Loan — %s") % (employee.name or user.name),
+            "category_id": category.id,
+            "request_owner_id": user.id,
+            "company_id": employee.company_id.id or category.company_id.id,
+            "amount": amount,
+            "advance_employee_id": employee.id,
+            "advance_reason": reason,
+            "advance_duration_type": duration_type,
+            "advance_monthly_amount": monthly,
+            "advance_date_start": date_start,
+        }
+        if default_type:
+            vals["advance_input_type_id"] = default_type.id
+        if duration_type == "limited":
+            vals["advance_total_amount"] = amount
+        Approval = request.env["approval.request"].sudo()
+        try:
+            with request.env.cr.savepoint():
+                approval = Approval.create(vals)
+                approval.action_confirm()
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        except Exception:
+            _logger.exception("Employee advance create failed employee_id=%s", employee.id)
+            return _error("server_error", _("The loan request could not be created."), 500)
+        return _json({
+            "status": "ok",
+            "request_id": approval.id,
+            "state": approval.request_status,
+            "record": self._advance_payload(approval),
+        }, 201)
+
+    @http.route(
+        "/anabtawi/mobile/advance/input-types",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def advance_input_types(self, **kwargs):
+        _employee, _user, _token, error = self._require_employee()
+        if error:
+            return error
+        if "hr.payslip.input.type" not in request.env:
+            return _json({"status": "ok", "records": []})
+        InputType = request.env["hr.payslip.input.type"].sudo()
+        domain = []
+        if "available_in_attachments" in InputType._fields:
+            domain.append(("available_in_attachments", "=", True))
+        records = InputType.search(domain, order="name")
+        return _json({
+            "status": "ok",
+            "records": [{"id": item.id, "name": item.name or "", "code": item.code or ""} for item in records],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/manager/advances/pending",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def manager_advances_pending(self, **kwargs):
+        _employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        advances = self._pending_advances_for_user(user)
+        return _json({
+            "status": "ok",
+            "records": [self._advance_payload(item) for item in advances],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/manager/advances/decision",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def manager_advances_decision(self, **kwargs):
+        _employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        if not self._employee_advance_available():
+            return _error("unavailable", _("Loan is not installed on this database."), 503)
+        data = _payload()
+        try:
+            approval_id = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return _error("invalid_request", _("A valid advance request is required."), 422)
+        action = (data.get("action") or "").strip()
+        if action not in ("approve", "refuse"):
+            return _error("invalid_request", _("Choose approve or refuse."), 422)
+        approval = request.env["approval.request"].sudo().browse(approval_id).exists()
+        if not approval or not self._user_can_act_on_advance(user, approval):
+            return _error("not_found", _("This advance request is not assigned to you."), 404)
+        try:
+            # Loan salary fields are set by the employee on create; managers only decide.
+            approval = approval.with_user(user)
+            if action == "approve":
+                approval.action_approve()
+            else:
+                if hasattr(approval, "action_refuse"):
+                    approval.action_refuse()
+                else:
+                    approval.write({"request_status": "refused"})
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        except Exception:
+            _logger.exception("Manager advance decision failed id=%s action=%s", approval_id, action)
+            return _error("server_error", _("The loan decision could not be saved."), 500)
+        return _json({
+            "status": "ok",
+            "state": approval.request_status,
+            "record": self._advance_payload(approval.sudo()),
+        })
 
     @http.route(
             "/anabtawi/mobile/app/check_update",
@@ -973,6 +1869,192 @@ class AnabtawiMobileAPI(http.Controller):
             "download_url": download_url,
             "force_update": force_update,
         })
+
+    def _employee_messages_available(self):
+        Channel = request.env.get("discuss.channel")
+        if Channel is None:
+            return False
+        return hasattr(Channel, "_anabtawi_get_or_create_employee_hr_channel")
+
+    def _employee_hr_channel(self, employee, create=False):
+        Channel = request.env["discuss.channel"].sudo()
+        if create:
+            return Channel._anabtawi_get_or_create_employee_hr_channel(employee)
+        return Channel.search([
+            ("channel_type", "=", "employee_hr"),
+            ("employee_id", "=", employee.id),
+        ], limit=1)
+
+    def _mail_message_attachments(self, mail_message):
+        return request.env["ir.attachment"].sudo().search([
+            ("res_model", "=", "mail.message"),
+            ("res_id", "=", mail_message.id),
+        ])
+
+    def _strip_html_to_text(self, html_value):
+        raw = html_value or ""
+        text = re.sub(r"<br\s*/?>", "\n", raw, flags=re.I)
+        text = re.sub(r"</p\s*>", "\n", text, flags=re.I)
+        text = re.sub(r"<[^>]+>", "", text)
+        return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+    def _parse_hr_message_body(self, plain_body):
+        """Strip legacy leading 'Category: Name' line from older posts."""
+        text = (plain_body or "").strip()
+        match = re.match(r"^Category:\s*.+\s*\n+([\s\S]*)$", text, flags=re.I)
+        if match:
+            return match.group(1).strip()
+        return text
+
+    def _discuss_message_payload(self, mail_message, employee):
+        plain = self._strip_html_to_text(mail_message.body)
+        body = self._parse_hr_message_body(plain) or plain
+        author_partner = mail_message.author_id
+        employee_partner = employee.user_id.partner_id if employee.user_id else False
+        is_mine = bool(author_partner and employee_partner and author_partner.id == employee_partner.id)
+        attachments = self._mail_message_attachments(mail_message)
+        hr_user = employee.hr_responsible_id
+        return {
+            "id": mail_message.id,
+            "body": body,
+            "state": "read" if not is_mine else "new",
+            "hr_responsible": hr_user.name if hr_user else "",
+            "create_date": fields.Datetime.to_string(mail_message.date or mail_message.create_date),
+            "author": author_partner.name if author_partner else "",
+            "author_id": author_partner.id if author_partner else None,
+            "is_mine": is_mine,
+            "channel_id": mail_message.res_id if mail_message.model == "discuss.channel" else None,
+            "has_attachment": bool(attachments),
+            "attachments": [
+                {
+                    "id": item.id,
+                    "name": item.name or "",
+                    "mimetype": item.mimetype or "",
+                }
+                for item in attachments
+            ],
+        }
+
+    @http.route(
+        "/anabtawi/mobile/hr-messages/categories",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def hr_message_categories(self, **kwargs):
+        """Categories retired; keep route for older app builds."""
+        _employee, _user, _token, error = self._require_employee()
+        if error:
+            return error
+        return _json({"status": "ok", "records": []})
+
+    @http.route(
+        "/anabtawi/mobile/hr-messages/list",
+        type="http", auth="public", methods=["GET"], csrf=False,
+    )
+    def hr_message_list(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        if not self._employee_messages_available():
+            return _error("unavailable", _("Employees Messages is not installed on this database."), 503)
+        channel = self._employee_hr_channel(employee, create=False)
+        if not channel:
+            return _json({
+                "status": "ok",
+                "channel_id": None,
+                "hr_responsible": employee.hr_responsible_id.name if employee.hr_responsible_id else "",
+                "records": [],
+            })
+        MailMessage = request.env["mail.message"].sudo()
+        messages = MailMessage.search([
+            ("model", "=", "discuss.channel"),
+            ("res_id", "=", channel.id),
+            ("message_type", "in", ["comment", "email"]),
+        ], order="date asc, id asc", limit=200)
+        return _json({
+            "status": "ok",
+            "channel_id": channel.id,
+            "hr_responsible": employee.hr_responsible_id.name if employee.hr_responsible_id else "",
+            "records": [self._discuss_message_payload(item, employee) for item in messages],
+        })
+
+    @http.route(
+        "/anabtawi/mobile/hr-messages/create",
+        type="http", auth="public", methods=["POST"], csrf=False,
+    )
+    def hr_message_create(self, **kwargs):
+        employee, user, _token, error = self._require_employee()
+        if error:
+            return error
+        if not self._employee_messages_available():
+            return _error("unavailable", _("Employees Messages is not installed on this database."), 503)
+        data = _payload()
+        body = (data.get("body") or "").strip()
+        if not body:
+            return _error("invalid_request", _("Please write a message."), 422)
+        if not employee.sudo().hr_responsible_id:
+            return _error(
+                "invalid_request",
+                _("No HR Responsible is set on your employee profile. Contact HR."),
+                422,
+            )
+        att_name, att_mimetype, att_datas = _parse_attachment_payload(data)
+        if att_datas:
+            try:
+                att_datas, _raw = _decoded_attachment_bytes(att_datas)
+            except ValueError as exc:
+                if str(exc) == "too_large":
+                    return _error(
+                        "attachment_too_large",
+                        _("The attachment must be 10 MB or smaller."),
+                        422,
+                    )
+                return _error("invalid_attachment", _("The attachment could not be read."), 422)
+            if not att_name:
+                att_name = "attachment"
+
+        try:
+            with request.env.cr.savepoint():
+                channel = self._employee_hr_channel(employee, create=True)
+                attachment_ids = []
+                if att_datas:
+                    attachment = request.env["ir.attachment"].sudo().create({
+                        "name": att_name,
+                        "datas": att_datas,
+                        "res_model": "discuss.channel",
+                        "res_id": channel.id,
+                        "type": "binary",
+                        "mimetype": att_mimetype or "application/octet-stream",
+                    })
+                    attachment_ids = [attachment.id]
+                # Post with the employee partner as author (works for portal users).
+                body_html = Markup("<br/>").join(
+                    html_escape(line) for line in body.split("\n")
+                )
+                post_body = Markup("<p>%s</p>") % body_html
+                mail_message = channel.sudo().message_post(
+                    body=post_body,
+                    message_type="comment",
+                    subtype_xmlid="mail.mt_comment",
+                    author_id=user.partner_id.id,
+                    attachment_ids=attachment_ids,
+                )
+                # Re-link attachments onto the mail.message for chatter/download.
+                if attachment_ids:
+                    request.env["ir.attachment"].sudo().browse(attachment_ids).write({
+                        "res_model": "mail.message",
+                        "res_id": mail_message.id,
+                    })
+        except (UserError, ValidationError) as exc:
+            return _error("validation_error", exc.args[0] if exc.args else str(exc), 422)
+        except Exception:
+            _logger.exception("HR message create failed employee_id=%s", employee.id)
+            return _error("server_error", _("The message could not be sent."), 500)
+        return _json({
+            "status": "ok",
+            "message_id": mail_message.id,
+            "channel_id": channel.id,
+            "record": self._discuss_message_payload(mail_message, employee),
+        }, 201)
 
     @http.route(
             "/anabtawi/mobile/apk/download",

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="category_general" model="hr.employee.message.category">
+        <field name="name">General inquiry</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="category_payroll" model="hr.employee.message.category">
+        <field name="name">Payroll / payslip</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="category_leave" model="hr.employee.message.category">
+        <field name="name">Time off</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="category_document" model="hr.employee.message.category">
+        <field name="name">Documents / certificates</field>
+        <field name="sequence">40</field>
+    </record>
+</odoo>

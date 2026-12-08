@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_form_employee_advance" model="ir.ui.view">
+        <field name="name">approval.request.view.form.employee.advance</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Loan" invisible="approval_type != 'employee_advance'">
+                    <group>
+                        <field name="advance_employee_id" readonly="1"/>
+                        <field name="advance_reason"/>
+                        <field name="amount" string="Requested Amount"/>
+                    </group>
+                    <group string="Salary Adjustment (approver)">
+                        <field name="advance_input_type_id"/>
+                        <field name="advance_duration_type"/>
+                        <field name="advance_monthly_amount"/>
+                        <field name="advance_total_amount" invisible="advance_duration_type != 'limited'" required="advance_duration_type == 'limited'"/>
+                        <field name="advance_date_start"/>
+                        <field name="advance_salary_attachment_id" readonly="1"/>
+                        <field name="company_currency_id" invisible="1"/>
+                        <field name="can_current_user_decide" invisible="1"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

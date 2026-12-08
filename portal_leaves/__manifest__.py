@@ -9,11 +9,12 @@
     'category': 'Portal',
     'author': "Enbtawi Sweet",
     'website': "Enbtawi Sweet",
-    'version': '1.2',
+    'version': '1.3',
     'depends': ['base', 'hr', 'hr_payroll', 'base_portal', 'hr_holidays', 'resource'],
     'data': [
         'security/ir.model.access.csv',
         'views/employee_portal.xml',
+        'views/res_config_settings_views.xml',
     ],
     'assets': {
         'web.assets_frontend': [

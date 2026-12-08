@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_employee_messages" model="ir.module.category">
+        <field name="name">Employees Messages</field>
+        <field name="sequence">28</field>
+    </record>
+
+    <record id="privilege_employee_messages" model="res.groups.privilege">
+        <field name="name">Employees Messages</field>
+        <field name="category_id" ref="module_category_employee_messages"/>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="group_employee_message_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="privilege_id" ref="privilege_employee_messages"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_employee_message_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_employee_messages"/>
+        <field name="implied_ids" eval="[(4, ref('group_employee_message_user'))]"/>
+    </record>
+
+    <!-- HR officers can open Employees Messages -->
+    <record id="hr.group_hr_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_employee_message_user'))]"/>
+    </record>
+
+    <!-- HR managers get full Employees Messages admin (all messages + config) -->
+    <record id="hr.group_hr_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_employee_message_manager'))]"/>
+    </record>
+
+    <record id="hr_employee_message_comp_rule" model="ir.rule">
+        <field name="name">Employee messages: multi-company</field>
+        <field name="model_id" ref="model_hr_employee_message"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="hr_employee_message_hr_own_rule" model="ir.rule">
+        <field name="name">Employee messages: HR sees own inbox</field>
+        <field name="model_id" ref="model_hr_employee_message"/>
+        <field name="domain_force">[('hr_responsible_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_employee_message_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="hr_employee_message_manager_rule" model="ir.rule">
+        <field name="name">Employee messages: administrator all</field>
+        <field name="model_id" ref="model_hr_employee_message"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_employee_message_manager'))]"/>
+    </record>
+
+    <record id="hr_employee_message_employee_own_rule" model="ir.rule">
+        <field name="name">Employee messages: employee own</field>
+        <field name="model_id" ref="model_hr_employee_message"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

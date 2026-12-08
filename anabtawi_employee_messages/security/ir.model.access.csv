@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_employee_message_category_user,hr.employee.message.category user,model_hr_employee_message_category,group_employee_message_user,1,1,1,1
+access_hr_employee_message_category_manager,hr.employee.message.category manager,model_hr_employee_message_category,group_employee_message_manager,1,1,1,1
+access_hr_employee_message_user,hr.employee.message user,model_hr_employee_message,group_employee_message_user,1,1,1,0
+access_hr_employee_message_manager,hr.employee.message manager,model_hr_employee_message,group_employee_message_manager,1,1,1,1
+access_hr_employee_message_category_internal,hr.employee.message.category internal,model_hr_employee_message_category,base.group_user,1,0,0,0
+access_hr_employee_message_employee_create,hr.employee.message employee create,model_hr_employee_message,base.group_user,1,0,1,0

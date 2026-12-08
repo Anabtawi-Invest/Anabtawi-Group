@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_category_view_form_hr_responsible" model="ir.ui.view">
+        <field name="name">approval.category.form.hr.responsible</field>
+        <field name="model">approval.category</field>
+        <field name="inherit_id" ref="approvals.approval_category_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='manager_approval']" position="after">
+                <field name="hr_responsible_approval"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
