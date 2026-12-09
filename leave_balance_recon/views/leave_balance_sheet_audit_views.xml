@@ -157,12 +157,96 @@
         </field>
     </record>
 
+    <record id="view_leave_balance_sheet_audit_line_form" model="ir.ui.view">
+        <field name="name">leave.balance.sheet.audit.line.form</field>
+        <field name="model">leave.balance.recon.line</field>
+        <field name="arch" type="xml">
+            <form string="Audit Employee Details" create="0" edit="0">
+                <header>
+                    <button name="action_audit_apply_selected" type="object" string="Apply Fix"
+                            class="btn-primary"
+                            invisible="audit_status != 'matched' or fix_state in ('done', 'skipped')"/>
+                    <field name="fix_state" widget="statusbar" statusbar_visible="none,queued,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="arabic_name"/></h1>
+                        <h3><field name="english_name"/></h3>
+                    </div>
+                    <group>
+                        <group string="Employee">
+                            <field name="employee_id"/>
+                            <field name="emp_number"/>
+                            <field name="excel_name" string="Sheet Name"/>
+                            <field name="audit_status"/>
+                            <field name="run_id"/>
+                        </group>
+                        <group string="Planned Fix">
+                            <field name="planned_annual_days"/>
+                            <field name="planned_extra_days"/>
+                            <field name="planned_pto_days"/>
+                            <field name="cash_diff_hours_total" string="Cash Over (h)"/>
+                            <field name="fix_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Fix Log" name="fix_log_page">
+                            <field name="fix_log" nolabel="1" readonly="1"
+                                   placeholder="No fix applied yet. Click 'Apply Fix' to apply and record the log here."/>
+                        </page>
+                        <page string="Comparison Details" name="comparison_page">
+                            <group>
+                                <group string="Annual Leave (Days)">
+                                    <field name="start_balance" string="Sheet Opening"/>
+                                    <field name="accrued_days"/>
+                                    <field name="taken_days"/>
+                                    <field name="should_days"/>
+                                    <field name="current_days"/>
+                                    <field name="diff_days"/>
+                                </group>
+                                <group string="Extra Hours &amp; PTO (Hours)">
+                                    <field name="excel_extra_days" string="Sheet Extra (d)"/>
+                                    <field name="should_extra_hours"/>
+                                    <field name="current_extra_hours"/>
+                                    <field name="diff_extra_hours"/>
+                                    <field name="excel_pto_days" string="Sheet PTO (d)"/>
+                                    <field name="should_pto_hours"/>
+                                    <field name="current_pto_hours"/>
+                                    <field name="diff_pto_hours"/>
+                                </group>
+                            </group>
+                            <group string="Calculation Note">
+                                <field name="note" nolabel="1" readonly="1"/>
+                            </group>
+                        </page>
+                        <page string="Monthly Breakdown (Aug–Nov)" name="months_page">
+                            <field name="month_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="month_date"/>
+                                    <field name="payslip_id"/>
+                                    <field name="gross_undertime"/>
+                                    <field name="actual_cash_hours"/>
+                                    <field name="should_cash_hours"/>
+                                    <field name="cash_diff_hours"/>
+                                    <field name="cash_diff_amount"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="action_leave_balance_sheet_audit_lines" model="ir.actions.act_window">
         <field name="name">Audit Employees</field>
         <field name="res_model">leave.balance.recon.line</field>
         <field name="domain">[('run_id.is_audit', '=', True)]</field>
-        <field name="view_mode">list</field>
-        <field name="view_id" ref="view_leave_balance_sheet_audit_line_list"/>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_leave_balance_sheet_audit_line_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_leave_balance_sheet_audit_line_form')})]"/>
         <field name="search_view_id" ref="view_leave_balance_sheet_audit_line_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
