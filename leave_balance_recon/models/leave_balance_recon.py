@@ -568,24 +568,13 @@ class LeaveBalanceReconRun(models.Model):
             self.state = 'done'
         return self._action_open_form()
 
-    def _action_open_form(self):
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Leave Balance Recon'),
-            'res_model': 'leave.balance.recon.run',
-            'res_id': self.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
-
     def action_export_excel(self):
-        """Export recon lines to Excel, highlighting over-deducted cash employees in red."""
+        """Export recon lines to Excel; highlight rows over-deducted in cash in red."""
         self.ensure_one()
         if not openpyxl:
-            raise UserError(_("Python package 'openpyxl' is required to export Excel files."))
+            raise UserError(_("The Python package 'openpyxl' is required to export Excel files."))
         if not self.line_ids:
-            raise UserError(_("No lines to export. Please compute the run first."))
+            raise UserError(_("No lines to export. Click Compute first."))
 
         from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -622,20 +611,17 @@ class LeaveBalanceReconRun(models.Model):
 
             row_vals = [
                 emp_name,
-                round(float(line.current_days or 0.0), 4),
-                round(float(line.should_days or 0.0), 4),
-                round(float(line.diff_days or 0.0), 4),
+                round(line.current_days or 0.0, 4),
+                round(line.should_days or 0.0, 4),
+                round(line.diff_days or 0.0, 4),
                 round(cash_h, 2),
                 round(cash_amt, 3),
             ]
             ws.append(row_vals)
             row_idx = ws.max_row
 
-            ws.cell(row=row_idx, column=2).number_format = '0.0000'
-            ws.cell(row=row_idx, column=3).number_format = '0.0000'
-            ws.cell(row=row_idx, column=4).number_format = '0.0000'
-            ws.cell(row=row_idx, column=5).number_format = '0.00'
-            ws.cell(row=row_idx, column=6).number_format = '0.000'
+            for col_idx, fmt in ((2, '0.0000'), (3, '0.0000'), (4, '0.0000'), (5, '0.00'), (6, '0.000')):
+                ws.cell(row=row_idx, column=col_idx).number_format = fmt
 
             if over_deducted:
                 for col_idx in range(1, len(headers) + 1):
@@ -644,30 +630,38 @@ class LeaveBalanceReconRun(models.Model):
                     cell.font = red_font
 
         ws.freeze_panes = 'A2'
-
         for col in ws.columns:
-            max_len = 0
-            col_letter = col[0].column_letter
-            for cell in col:
-                val = '' if cell.value is None else str(cell.value)
-                if len(val) > max_len:
-                    max_len = len(val)
-            ws.column_dimensions[col_letter].width = min(max_len + 4, 50)
+            max_len = max((len(str(c.value or '')) for c in col), default=10)
+            ws.column_dimensions[col[0].column_letter].width = min(max(max_len + 3, 14), 48)
 
         buf = io.BytesIO()
         wb.save(buf)
         buf.seek(0)
 
-        safe_name = re.sub(r'[^A-Za-z0-9._-]+', '_', (self.name or 'leave_balance_recon').strip())
+        safe_name = re.sub(r'[^A-Za-z0-9._-]+', '_', self.name or 'leave_balance_recon').strip('_')
         filename = f'{safe_name}.xlsx'
-        self.sudo().write({
+        self.write({
             'export_file': base64.b64encode(buf.getvalue()),
             'export_filename': filename,
         })
         return {
             'type': 'ir.actions.act_url',
-            'url': f'/web/content/{self._name}/{self.id}/export_file/{filename}?download=true',
+            'url': (
+                f'/web/content?model={self._name}&id={self.id}'
+                f'&field=export_file&filename_field=export_filename&download=true'
+            ),
             'target': 'self',
+        }
+
+    def _action_open_form(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Leave Balance Recon'),
+            'res_model': 'leave.balance.recon.run',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
         }
 
 
