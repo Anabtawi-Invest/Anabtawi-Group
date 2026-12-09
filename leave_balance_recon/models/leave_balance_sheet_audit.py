@@ -46,13 +46,15 @@ class LeaveBalanceReconRunAudit(models.Model):
             ('employee_id', 'in', emp_ids),
             ('state', '=', 'validate'),
             ('allocation_type', '!=', 'accrual'),
-            '|', '|', '|', '|', '|',
+            '|', '|', '|', '|', '|', '|', '|',
             ('name', 'ilike', 'Balance Sheet Audit'),
             ('name', 'ilike', 'Manual Fix'),
             ('name', 'ilike', 'Recon'),
             ('name', 'ilike', 'Cash'),
             ('name', 'ilike', 'Over-deduct'),
             ('name', 'ilike', 'Adjustment'),
+            ('name', 'ilike', 'correction'),
+            ('name', 'ilike', 'replay to'),
         ]
         prior_allocs = Alloc.search(name_domain, order='id asc')
         by_emp = {}
