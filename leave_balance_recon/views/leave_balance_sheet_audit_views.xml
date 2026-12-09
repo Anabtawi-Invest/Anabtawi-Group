@@ -205,11 +205,11 @@
                                     <field name="diff_days"/>
                                 </group>
                                 <group string="Extra Hours &amp; PTO (Hours)">
-                                    <field name="excel_extra_days" string="Sheet Extra (d)"/>
+                                    <field name="excel_extra_hours" string="Sheet Extra (h)"/>
                                     <field name="should_extra_hours"/>
                                     <field name="current_extra_hours"/>
                                     <field name="diff_extra_hours"/>
-                                    <field name="excel_pto_days" string="Sheet PTO (d)"/>
+                                    <field name="excel_pto_hours" string="Sheet PTO (h)"/>
                                     <field name="should_pto_hours"/>
                                     <field name="current_pto_hours"/>
                                     <field name="diff_pto_hours"/>
@@ -220,7 +220,7 @@
                             </group>
                         </page>
                         <page string="Monthly Breakdown (Aug–Nov)" name="months_page">
-                            <field name="month_ids" nolabel="1" readonly="1">
+                            <field name="month_line_ids" nolabel="1" readonly="1">
                                 <list>
                                     <field name="month_date"/>
                                     <field name="payslip_id"/>
