@@ -98,6 +98,8 @@ class HrPayslip(models.Model):
 
             annual = slip._pfr_leave_balance_days(types['annual'], bal)
             annual = round(annual - (slip.lateness_covered_by_annual_leave or 0.0) / U.DAILY_HOURS, 4)
+            if abs(annual) < 0.005:
+                annual = 0.0
             slip._pfr_set_input('CLEAR_ANNUAL', annual, round(annual * daily, 3))
 
             # Remaining PTO balance is in real hours (divided by 1.5).
