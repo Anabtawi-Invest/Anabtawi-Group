@@ -382,7 +382,7 @@ class LeaveBalanceReconRun(models.Model):
 
         # Fallback: DB search on name / name_arabic (handles leftover spacing/punctuation).
         Employee = self.env['hr.employee'].with_context(active_test=False).sudo()
-        domain = ['|', ('name', 'ilike', excel_name)]
+        domain = [('name', 'ilike', excel_name)]
         if 'name_arabic' in Employee._fields:
             domain = ['|', ('name_arabic', 'ilike', excel_name)] + domain
         found = Employee.search(domain, limit=5)
