@@ -40,38 +40,21 @@ class LeaveBalanceReconRunAudit(models.Model):
             return
         emp_ids = matched.mapped('employee_id').ids
         Alloc = self.env['hr.leave.allocation'].sudo()
-        # 1. Allocations linked to any previous recon/audit run
-        prev_lines = self.env['leave.balance.recon.line'].sudo().search([
-            ('employee_id', 'in', emp_ids),
-            ('run_id', '!=', self.id),
-            '|', '|',
-            ('allocation_id', '!=', False),
-            ('extra_allocation_id', '!=', False),
-            ('pto_allocation_id', '!=', False),
-        ])
-        linked_alloc_ids = set(
-            prev_lines.mapped('allocation_id').ids
-            + prev_lines.mapped('extra_allocation_id').ids
-            + prev_lines.mapped('pto_allocation_id').ids
-        )
-        # 2. Validated regular allocations whose name indicates a manual / shell / recon / audit fix
+        # Only explicit manual fixes count: allocations created by Apply Fix ("Balance Sheet Audit ...")
+        # or by an admin with the "Manual Fix" prefix. Regular monthly reconciliation allocations
+        # ("Extra Hours Reconciliation: ...") are NOT fixes and are never matched here.
         name_domain = [
             ('employee_id', 'in', emp_ids),
             ('state', '=', 'validate'),
             ('allocation_type', '!=', 'accrual'),
-            '|', '|', '|', '|', '|',
-            ('name', 'ilike', 'Balance Sheet Audit'),
-            ('name', 'ilike', 'Recon'),
-            ('name', 'ilike', 'Cash'),
-            ('name', 'ilike', 'Manual Fix'),
-            ('name', 'ilike', 'Over-deduct'),
-            ('id', 'in', list(linked_alloc_ids) or [0]),
+            '|',
+            ('name', '=like', 'Balance Sheet Audit%'),
+            ('name', '=like', 'Manual Fix%'),
         ]
         prior_allocs = Alloc.search(name_domain, order='id asc')
         by_emp = {}
         for a in prior_allocs:
-            nm = (a.name or '').lower()
-            if 'lateness settlement' in nm:
+            if 'reconciliation' in (a.name or '').lower():
                 continue
             by_emp.setdefault(a.employee_id.id, []).append(a)
 
