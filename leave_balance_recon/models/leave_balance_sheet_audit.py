@@ -26,8 +26,91 @@ class LeaveBalanceReconRunAudit(models.Model):
         self.action_compute()
         for line in self.line_ids:
             line.audit_status = 'matched' if (line.employee_id and line.state != 'error') else 'not_in_odoo'
+        self._audit_detect_prior_fixes()
         self._audit_add_not_in_sheet()
         return True
+
+    def _audit_detect_prior_fixes(self):
+        """Find employees already fixed earlier (via shell / previous audit / recon) and mark them
+        as Applied with a clear Fix Log so Apply All never double-fixes them.
+        """
+        self.ensure_one()
+        matched = self.line_ids.filtered(lambda l: l.audit_status == 'matched' and l.employee_id)
+        if not matched:
+            return
+        emp_ids = matched.mapped('employee_id').ids
+        Alloc = self.env['hr.leave.allocation'].sudo()
+        # 1. Allocations linked to any previous recon/audit run
+        prev_lines = self.env['leave.balance.recon.line'].sudo().search([
+            ('employee_id', 'in', emp_ids),
+            ('run_id', '!=', self.id),
+            '|', '|',
+            ('allocation_id', '!=', False),
+            ('extra_allocation_id', '!=', False),
+            ('pto_allocation_id', '!=', False),
+        ])
+        linked_alloc_ids = set(
+            prev_lines.mapped('allocation_id').ids
+            + prev_lines.mapped('extra_allocation_id').ids
+            + prev_lines.mapped('pto_allocation_id').ids
+        )
+        # 2. Validated regular allocations whose name indicates a manual / shell / recon / audit fix
+        name_domain = [
+            ('employee_id', 'in', emp_ids),
+            ('state', '=', 'validate'),
+            ('allocation_type', '!=', 'accrual'),
+            '|', '|', '|', '|', '|',
+            ('name', 'ilike', 'Balance Sheet Audit'),
+            ('name', 'ilike', 'Recon'),
+            ('name', 'ilike', 'Cash'),
+            ('name', 'ilike', 'Manual Fix'),
+            ('name', 'ilike', 'Over-deduct'),
+            ('id', 'in', list(linked_alloc_ids) or [0]),
+        ]
+        prior_allocs = Alloc.search(name_domain, order='id asc')
+        by_emp = {}
+        for a in prior_allocs:
+            nm = (a.name or '').lower()
+            if 'lateness settlement' in nm:
+                continue
+            by_emp.setdefault(a.employee_id.id, []).append(a)
+
+        for line in matched:
+            allocs = by_emp.get(line.employee_id.id)
+            if not allocs:
+                continue
+            alloc_lines = []
+            for a in allocs:
+                alloc_lines.append(
+                    _('Allocation #%(id)s | %(lt)s | %(days)+.4f d | Date %(dt)s | "%(name)s"') % {
+                        'id': a.id,
+                        'lt': a.holiday_status_id.name or '',
+                        'days': float(a.number_of_days or 0.0),
+                        'dt': fields.Date.to_string(a.date_from) if a.date_from else '',
+                        'name': a.name or '',
+                    }
+                )
+            cash_h = max(line.cash_diff_hours_total or 0.0, 0.0)
+            reason = ''
+            if cash_h >= 0.01:
+                reason = _(
+                    ' Reason: Aug–Nov payslips had %.2f h (%.4f d) over-deducted cash; instead of editing '
+                    'closed payslips, the difference was compensated via leave allocation.'
+                ) % (cash_h, cash_h / DAILY_HOURS)
+            msg = _(
+                'ALREADY FIXED EARLIER — automatically marked as Applied and skipped to prevent double-fixing.\n'
+                'Prior fix allocation(s) found:\n  - %(allocs)s%(reason)s\n%(bal)s'
+            ) % {
+                'allocs': '\n  - '.join(alloc_lines),
+                'reason': reason,
+                'bal': line._audit_balances_text(),
+            }
+            line.write({
+                'fix_state': 'done',
+                'state': 'done',
+                'fix_steps': 'prior_fix',
+            })
+            line._audit_log(msg)
 
     def _audit_add_not_in_sheet(self):
         self.ensure_one()
