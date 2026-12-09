@@ -40,21 +40,25 @@ class LeaveBalanceReconRunAudit(models.Model):
             return
         emp_ids = matched.mapped('employee_id').ids
         Alloc = self.env['hr.leave.allocation'].sudo()
-        # Only explicit manual fixes count: allocations created by Apply Fix ("Balance Sheet Audit ...")
-        # or by an admin with the "Manual Fix" prefix. Regular monthly reconciliation allocations
-        # ("Extra Hours Reconciliation: ...") are NOT fixes and are never matched here.
+        # Match explicit audit / manual / shell fix allocations, while strictly excluding
+        # standard monthly accruals, "Extra Hours Reconciliation: ...", and "Lateness Settlement".
         name_domain = [
             ('employee_id', 'in', emp_ids),
             ('state', '=', 'validate'),
             ('allocation_type', '!=', 'accrual'),
-            '|',
-            ('name', '=like', 'Balance Sheet Audit%'),
-            ('name', '=like', 'Manual Fix%'),
+            '|', '|', '|', '|', '|',
+            ('name', 'ilike', 'Balance Sheet Audit'),
+            ('name', 'ilike', 'Manual Fix'),
+            ('name', 'ilike', 'Recon'),
+            ('name', 'ilike', 'Cash'),
+            ('name', 'ilike', 'Over-deduct'),
+            ('name', 'ilike', 'Adjustment'),
         ]
         prior_allocs = Alloc.search(name_domain, order='id asc')
         by_emp = {}
         for a in prior_allocs:
-            if 'reconciliation' in (a.name or '').lower():
+            nm = (a.name or '').lower()
+            if 'reconciliation' in nm or 'lateness settlement' in nm:
                 continue
             by_emp.setdefault(a.employee_id.id, []).append(a)
 
