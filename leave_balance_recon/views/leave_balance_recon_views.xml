@@ -69,6 +69,9 @@
                             string="Post Cash to Next Payslip"
                             invisible="state != 'computed'"
                             confirm="Create Other Input on next draft payslip to reverse Aug–Nov cash Diff (refund over-deduct / deduct under-deduct)?"/>
+                    <button name="action_export_excel" type="object"
+                            string="Export Excel"
+                            invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,computed,done"/>
                 </header>
                 <sheet>

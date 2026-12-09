@@ -111,6 +111,8 @@ class LeaveBalanceReconRun(models.Model):
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     excel_file = fields.Binary(string='Excel File', attachment=False)
     excel_filename = fields.Char()
+    export_file = fields.Binary(string='Exported Excel', attachment=False, copy=False)
+    export_filename = fields.Char(copy=False)
     accrual_start_date = fields.Date(
         string='Accrual Start Date',
         required=True,
@@ -575,6 +577,97 @@ class LeaveBalanceReconRun(models.Model):
             'res_id': self.id,
             'view_mode': 'form',
             'target': 'current',
+        }
+
+    def action_export_excel(self):
+        """Export recon lines to Excel, highlighting over-deducted cash employees in red."""
+        self.ensure_one()
+        if not openpyxl:
+            raise UserError(_("Python package 'openpyxl' is required to export Excel files."))
+        if not self.line_ids:
+            raise UserError(_("No lines to export. Please compute the run first."))
+
+        from openpyxl.styles import Alignment, Font, PatternFill
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = 'Annual Leave Recon'
+
+        headers = [
+            'Employee Name',
+            'Current Annual Leave',
+            'Should Be',
+            'Difference',
+            'Over-Deducted Cash Hours',
+            'Over-Deducted Cash Amount',
+        ]
+        ws.append(headers)
+
+        header_fill = PatternFill(start_color='1F4E78', end_color='1F4E78', fill_type='solid')
+        header_font = Font(bold=True, color='FFFFFF')
+        red_fill = PatternFill(start_color='FFC7CE', end_color='FFC7CE', fill_type='solid')
+        red_font = Font(color='9C0006')
+
+        for col_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal='center', vertical='center')
+
+        for line in self.line_ids:
+            emp_name = line.employee_id.name if line.employee_id else (line.excel_name or '')
+            cash_h = float(getattr(line, 'cash_diff_hours_total', 0.0) or 0.0)
+            cash_amt = float(getattr(line, 'cash_diff_amount_total', 0.0) or 0.0)
+            over_deducted = cash_h > 0.01
+
+            row_vals = [
+                emp_name,
+                round(float(line.current_days or 0.0), 4),
+                round(float(line.should_days or 0.0), 4),
+                round(float(line.diff_days or 0.0), 4),
+                round(cash_h, 2),
+                round(cash_amt, 3),
+            ]
+            ws.append(row_vals)
+            row_idx = ws.max_row
+
+            ws.cell(row=row_idx, column=2).number_format = '0.0000'
+            ws.cell(row=row_idx, column=3).number_format = '0.0000'
+            ws.cell(row=row_idx, column=4).number_format = '0.0000'
+            ws.cell(row=row_idx, column=5).number_format = '0.00'
+            ws.cell(row=row_idx, column=6).number_format = '0.000'
+
+            if over_deducted:
+                for col_idx in range(1, len(headers) + 1):
+                    cell = ws.cell(row=row_idx, column=col_idx)
+                    cell.fill = red_fill
+                    cell.font = red_font
+
+        ws.freeze_panes = 'A2'
+
+        for col in ws.columns:
+            max_len = 0
+            col_letter = col[0].column_letter
+            for cell in col:
+                val = '' if cell.value is None else str(cell.value)
+                if len(val) > max_len:
+                    max_len = len(val)
+            ws.column_dimensions[col_letter].width = min(max_len + 4, 50)
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+
+        safe_name = re.sub(r'[^A-Za-z0-9._-]+', '_', (self.name or 'leave_balance_recon').strip())
+        filename = f'{safe_name}.xlsx'
+        self.sudo().write({
+            'export_file': base64.b64encode(buf.getvalue()),
+            'export_filename': filename,
+        })
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{self._name}/{self.id}/export_file/{filename}?download=true',
+            'target': 'self',
         }
 
 
