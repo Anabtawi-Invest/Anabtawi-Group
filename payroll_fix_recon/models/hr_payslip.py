@@ -80,6 +80,26 @@ class HrPayslip(models.Model):
     undertime_cash_deduction_hours = fields.Float(
         string="Step 4: Remaining Lateness Deducted from Cash",
         compute="_compute_attendance_reconciliation_fields", store=True)
+    pfr_annual_balance_hours = fields.Float(
+        string="Remaining Annual Leave (hrs)", compute="_compute_pfr_annual_balance_hours",
+        help="Annual Leave balance at the slip end date. For draft/verify slips it is reduced by this "
+             "slip's Step 3 lateness deduction (not yet booked). Used by the payslip PDF.")
+
+    @api.depends('employee_id', 'date_to', 'state', 'lateness_covered_by_annual_leave')
+    def _compute_pfr_annual_balance_hours(self):
+        settlement = self.env['pfr.settlement']
+        for slip in self:
+            slip.pfr_annual_balance_hours = 0.0
+            if not slip.employee_id or not slip.date_to:
+                continue
+            annual = settlement.leave_types(slip.company_id)['annual']
+            if not annual:
+                continue
+            bal = settlement.balance_hours([slip.employee_id.id], annual.ids, target_date=slip.date_to)
+            days = slip._pfr_leave_balance_days(annual, bal)
+            if slip.state in ('draft', 'verify'):
+                days -= (slip.lateness_covered_by_annual_leave or 0.0) / U.DAILY_HOURS
+            slip.pfr_annual_balance_hours = round(days * U.DAILY_HOURS, 2)
     pfr_paid_days = fields.Float(
         string="Paid Days", compute="_compute_pfr_paid_days",
         help="Days paid by the Actual Salary rule: calendar days minus out-of-contract and unpaid leave.")
