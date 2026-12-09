@@ -18,6 +18,11 @@ try:
 except ImportError:  # pragma: no cover
     openpyxl = None
 
+try:
+    import xlrd
+except ImportError:  # pragma: no cover
+    xlrd = None
+
 ANNUAL_NAMES = ('Annual Leave', 'سنوي')
 ZERO_EPS = 0.0001
 DAILY_HOURS = 8.0
@@ -397,20 +402,47 @@ class LeaveBalanceReconRun(models.Model):
         return False, _('Employee not found')
 
     def _parse_excel(self):
-        """Parse Excel rows as dicts: name, annual (days), extra (days), pto (days).
+        """Parse Excel (.xlsx or .xls) rows as dicts: name, annual (days), extra (days), pto (days).
 
-        Headers (any language): Employee Name | Annual Start | Extra Hours Start | PTO Start
+        Headers (any language):
+          - Employee Name / Emp Name / الاسم
+          - Annual Start / سنوية
+          - Extra Hours Start / Overtime
+          - PTO Start / بدل عطل
         Extra and PTO openings are in DAYS (same as Annual); converted to hours (×8) in replay.
         Legacy 2-column sheets (Name + Annual) still work; Extra/PTO default to 0.
         """
         self.ensure_one()
         data = base64.b64decode(self.excel_file)
-        wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True)
-        ws = wb.active
-        rows_iter = ws.iter_rows(values_only=True)
-        try:
-            header = next(rows_iter)
-        except StopIteration:
+        is_xls = data[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' or (
+            (self.excel_filename or '').lower().endswith('.xls')
+            and not (self.excel_filename or '').lower().endswith('.xlsx')
+        )
+        if is_xls:
+            if not xlrd:
+                raise UserError(_(
+                    "This is an older .xls file. Install 'xlrd' on the server or save the file as .xlsx."
+                ))
+            wb = xlrd.open_workbook(file_contents=data)
+            sh = wb.sheet_by_index(0)
+            all_rows = [
+                [sh.cell_value(r, c) for c in range(sh.ncols)]
+                for r in range(sh.nrows)
+            ]
+            rows_iter = iter(all_rows)
+        else:
+            if not openpyxl:
+                raise UserError(_("The Python package 'openpyxl' is required to read .xlsx files."))
+            wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+            ws = wb.active
+            rows_iter = ws.iter_rows(values_only=True)
+
+        header = None
+        for candidate in rows_iter:
+            if candidate and any(c is not None and str(c).strip() != '' for c in candidate):
+                header = candidate
+                break
+        if not header:
             return []
 
         name_idx = annual_idx = extra_idx = pto_idx = None
@@ -424,11 +456,14 @@ class LeaveBalanceReconRun(models.Model):
             ):
                 name_idx = i
                 continue
-            if extra_idx is None and ('extra' in label or 'اضاف' in label or 'إضاف' in label):
+            if extra_idx is None and (
+                'extra' in label or 'overtime' in label or 'اضاف' in label or 'إضاف' in label
+            ):
                 extra_idx = i
                 continue
             if pto_idx is None and (
-                'pto' in label or 'paid time' in label or 'مدفوع' in label or 'time off' in label
+                'pto' in label or 'paid time' in label or 'مدفوع' in label
+                or 'time off' in label or 'بدل عطل' in label or 'عطل' in label
             ):
                 pto_idx = i
                 continue
@@ -457,6 +492,8 @@ class LeaveBalanceReconRun(models.Model):
             if name is None or str(name).strip() == '':
                 continue
             emp_name = str(name).strip()
+            if _norm_name(emp_name) in ('total', 'grand total', 'property total', 'المجموع'):
+                continue
             annual = _num(row[annual_idx] if annual_idx < len(row) else 0, _('Annual'), emp_name)
             extra = _num(row[extra_idx] if extra_idx is not None and extra_idx < len(row) else 0, _('Extra'), emp_name)
             pto = _num(row[pto_idx] if pto_idx is not None and pto_idx < len(row) else 0, _('PTO'), emp_name)
