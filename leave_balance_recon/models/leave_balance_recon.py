@@ -278,9 +278,10 @@ class LeaveBalanceReconRun(models.Model):
                     current_pto = sum(
                         settlement.balance_hours([emp.id], types['pto'].ids, target_date=emp_end).values()
                     )
-                # Opening-only Should (hours). PTO compared to Odoo after ×1.5.
-                should_extra = round(excel_extra, 4)
-                should_pto = round(excel_pto * PH_RATE, 4)
+                # Should Extra/PTO = ending bank after Aug→Nov replay (earned OT/PTO
+                # minus manual leaves & lateness settlement coverage), capped at emp_end.
+                should_extra = round(_replay_extra, 4)
+                should_pto = round(_replay_pto * PH_RATE, 4)
                 diff_extra = round(should_extra - current_extra, 4)
                 diff_pto = round(should_pto - current_pto, 4)
                 if abs(diff_extra) < ZERO_EPS:

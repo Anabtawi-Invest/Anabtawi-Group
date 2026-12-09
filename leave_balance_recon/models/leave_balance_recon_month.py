@@ -132,6 +132,9 @@ class LeaveBalanceReconRunMonth(models.Model):
 
         allow_pto = bool(getattr(employee, 'allow_pto_lateness_deduction', True))
         allow_annual = bool(getattr(employee, 'allow_annual_leave_lateness_deduction', True))
+        bank_types = self._resolve_bank_leave_types()
+        extra_type_ids = bank_types['extra'].ids if bank_types.get('extra') else []
+        pto_type_ids = bank_types['pto'].ids if bank_types.get('pto') else []
 
         for month_start, month_end in self._iter_months(until_date=until_date):
             effective_end = month_end if month_end <= until_date else until_date
@@ -170,6 +173,36 @@ class LeaveBalanceReconRunMonth(models.Model):
                 if 'Lateness Settlement' not in (l.name or '')
             )
             annual_hours = max(0.0, annual_hours - manual_taken_days * DAILY_HOURS)
+
+            if extra_type_ids:
+                extra_leaves = self.env['hr.leave'].sudo().search([
+                    ('employee_id', '=', employee.id),
+                    ('holiday_status_id', 'in', extra_type_ids),
+                    ('state', '=', 'validate'),
+                    ('request_date_from', '>=', month_start),
+                    ('request_date_from', '<=', effective_end),
+                ])
+                manual_extra_h = sum(
+                    float(l.number_of_hours or (l.number_of_days or 0.0) * DAILY_HOURS)
+                    for l in extra_leaves
+                    if 'Lateness Settlement' not in (l.name or '')
+                )
+                extra_real = max(0.0, extra_real - manual_extra_h)
+
+            if pto_type_ids:
+                pto_leaves = self.env['hr.leave'].sudo().search([
+                    ('employee_id', '=', employee.id),
+                    ('holiday_status_id', 'in', pto_type_ids),
+                    ('state', '=', 'validate'),
+                    ('request_date_from', '>=', month_start),
+                    ('request_date_from', '<=', effective_end),
+                ])
+                manual_pto_h = sum(
+                    float(l.number_of_hours or (l.number_of_days or 0.0) * DAILY_HOURS)
+                    for l in pto_leaves
+                    if 'Lateness Settlement' not in (l.name or '')
+                )
+                pto_real = max(0.0, pto_real - manual_pto_h / PH_RATE)
 
             gross_ut = float(slip.attendance_gross_undertime or 0.0)
             reg_ot = float(getattr(slip, 'overtime_regular_hours', 0.0) or 0.0)
