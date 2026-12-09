@@ -88,6 +88,7 @@ class HrPayslip(models.Model):
     @api.depends('employee_id', 'date_to', 'state', 'lateness_covered_by_annual_leave')
     def _compute_pfr_annual_balance_hours(self):
         settlement = self.env['pfr.settlement']
+        Alloc = self.env['hr.leave.allocation'].sudo()
         for slip in self:
             slip.pfr_annual_balance_hours = 0.0
             if not slip.employee_id or not slip.date_to:
@@ -95,8 +96,34 @@ class HrPayslip(models.Model):
             annual = settlement.leave_types(slip.company_id)['annual']
             if not annual:
                 continue
-            bal = settlement.balance_hours([slip.employee_id.id], annual.ids, target_date=slip.date_to)
-            days = slip._pfr_leave_balance_days(annual, bal)
+            emp = slip.employee_id.sudo()
+            days = 0.0
+            for ltype in annual:
+                try:
+                    data, to_recheck = emp._get_consumed_leaves(ltype, target_date=slip.date_to)
+                    content = data.get(emp, {}).get(ltype, {})
+                    recheck = to_recheck.get(emp, {}).get(ltype, {}) if isinstance(to_recheck, dict) else {}
+                    if 'virtual_remaining_leaves' in content or 'remaining_leaves' in content:
+                        rem = float(content.get('virtual_remaining_leaves') or content.get('remaining_leaves') or 0.0)
+                    else:
+                        rem = sum(
+                            float(v.get('virtual_remaining_leaves', 0.0) or 0.0)
+                            for v in content.values()
+                            if isinstance(v, dict)
+                        )
+                    excess = float(recheck.get('excess_days', 0.0) or 0.0)
+                    days += (rem - excess)
+                except Exception:
+                    pass
+            # _get_consumed_leaves ignores negative allocations; include any up to slip.date_to.
+            neg_allocs = Alloc.search([
+                ('employee_id', '=', emp.id),
+                ('state', '=', 'validate'),
+                ('holiday_status_id', 'in', annual.ids),
+                ('number_of_days', '<', 0.0),
+                ('date_from', '<=', slip.date_to),
+            ])
+            days += sum(neg_allocs.mapped('number_of_days'))
             if slip.state in ('draft', 'verify'):
                 days -= (slip.lateness_covered_by_annual_leave or 0.0) / U.DAILY_HOURS
             slip.pfr_annual_balance_hours = round(days * U.DAILY_HOURS, 2)
