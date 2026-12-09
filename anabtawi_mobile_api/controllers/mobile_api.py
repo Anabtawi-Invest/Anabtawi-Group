@@ -561,10 +561,9 @@ class AnabtawiMobileAPI(http.Controller):
         if latitude is not None and longitude is not None:
             if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
                 return _error("invalid_location", _("Invalid GPS coordinates."), 422)
-            # Same as old portal: lat/lon for geofence. Accuracy is diagnostic only.
+            # Odoo prefixes every geo_information key with in_/out_ on hr.attendance,
+            # so only pass fields that exist on hr.attendance (latitude, longitude).
             geo_information = {"latitude": latitude, "longitude": longitude}
-            if accuracy is not None:
-                geo_information["accuracy"] = accuracy
 
         lock_acquired = False
         try:
