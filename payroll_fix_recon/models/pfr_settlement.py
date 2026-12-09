@@ -254,11 +254,16 @@ class PfrSettlement(models.AbstractModel):
         worked = len(qualifying_dates)
         if worked:
             if emp._pfr_is_fixed_schedule():
-                # fixed schedule (head office): flat monthly allowance, as before
+                # fixed schedule (head office): flat monthly allowance on full months;
+                # on partial/termination periods, cap by actual Fridays in the period.
                 off = sum(1 for d in U.daterange(slip.date_from, slip.date_to)
                           if d not in L.physical_dates and (d in L.leave_calendar_dates or d in L.holiday_dates))
                 rest_taken = max(0, total_days - len(L.physical_dates) - off)
-                allowance = U.MONTHLY_REST_ALLOWANCE
+                if getattr(slip, 'termination_clearance', False) or total_days < 25:
+                    fridays = sum(1 for d in U.daterange(slip.date_from, slip.date_to) if d.weekday() == 4)
+                    allowance = min(U.MONTHLY_REST_ALLOWANCE, fridays)
+                else:
+                    allowance = U.MONTHLY_REST_ALLOWANCE
             else:
                 # flexible (factory Monday / retail Friday): 6 work + 1 rest cycle; full cap when
                 # work+ceil(work/6) >= 24. Rest days taken are unpunched days not leave/holiday.
