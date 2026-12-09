@@ -132,7 +132,7 @@ class LeaveBalanceReconRunMonth(models.Model):
 
         allow_pto = bool(getattr(employee, 'allow_pto_lateness_deduction', True))
         allow_annual = bool(getattr(employee, 'allow_annual_leave_lateness_deduction', True))
-        bank_types = self._resolve_bank_leave_types()
+        bank_types = self.env['pfr.settlement'].sudo().leave_types(self.company_id)
         extra_type_ids = bank_types['extra'].ids if bank_types.get('extra') else []
         pto_type_ids = bank_types['pto'].ids if bank_types.get('pto') else []
 
