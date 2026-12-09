@@ -100,7 +100,7 @@
                 <filter string="Queued" name="f_queued" domain="[('fix_state', '=', 'queued')]"/>
                 <filter string="Failed" name="f_failed" domain="[('fix_state', '=', 'failed')]"/>
                 <filter string="Applied" name="f_done" domain="[('fix_state', '=', 'done')]"/>
-                <group expand="0" string="Group By">
+                <group>
                     <filter string="Audit Status" name="g_status" context="{'group_by': 'audit_status'}"/>
                     <filter string="Fix Status" name="g_fix" context="{'group_by': 'fix_state'}"/>
                 </group>
