@@ -332,6 +332,12 @@ class LeaveBalanceReconLineAudit(models.Model):
                     m.should_covered_extra or 0.0, m.actual_covered_extra or 0.0))
         out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
             ex_should_h, ex_curr_h, ex_diff_h, ex_diff_h / DAILY_HOURS))
+        replay_gap_h = ex_should_h - ex_curr_h
+        if abs(replay_gap_h - ex_diff_h) > 0.01:
+            out.append(
+                '   NOTE: Raw gap (Excel opening - Odoo now) = %+.2f h is BEFORE the September lateness replay. '
+                'The leave correction is based on the replayed Should: %.2f h - Odoo now %.2f h = %+.2f h '
+                '(%+.4f d).' % (ex_diff_h, ex_should_h, ex_curr_h, replay_gap_h, replay_gap_h / DAILY_HOURS))
 
         # 2. Paid Time Off / PTO (excel_pto_hours is stored in days)
         pto_open_d = float(self.excel_pto_hours or 0.0)
@@ -404,6 +410,8 @@ class LeaveBalanceReconLineAudit(models.Model):
         else:
             out.append('   Balance Diff: Should %.4f d - Odoo Now %.4f d = %+.4f d' % (
                 an_should, an_curr, an_diff))
+            out.append('   NOTE: Annual compares like-for-like: Should (opening + accrued - taken) vs Odoo now. '
+                       'The Excel opening alone is not comparable because Odoo already includes accruals.')
             if cash_over_h >= 0.01:
                 out.append('   Total Annual To Add = %+.4f d + %.4f d = %+.4f d' % (
                     an_diff, cash_over_d, total_an_add))
