@@ -156,6 +156,22 @@ class LeaveBalanceReconRunMonth(models.Model):
                 })
                 continue
 
+            if slip.state in ('draft', 'verify'):
+                gross_ut = round(
+                    float(slip.lateness_covered_by_extra_hours or 0.0)
+                    + float(slip.lateness_covered_by_pto or 0.0)
+                    + float(slip.lateness_covered_by_annual_leave or 0.0)
+                    + float(slip.undertime_cash_deduction_hours or 0.0),
+                    2,
+                )
+                month_vals.append({
+                    'month_date': month_start,
+                    'payslip_id': slip.id,
+                    'gross_undertime': gross_ut,
+                    'note': _('Draft slip #%s — not yet confirmed; lateness will be deducted on slip compute.') % slip.id,
+                })
+                continue
+
             # Accrue annual only through termination / month end (for cash bank).
             accrued_m = self._compute_accrued_days(employee, month_start, effective_end)
             annual_hours += accrued_m * DAILY_HOURS
