@@ -281,7 +281,7 @@ class LeaveBalanceReconRun(models.Model):
                 # Should Extra/PTO = ending bank after Aug→Nov replay (earned OT/PTO
                 # minus manual leaves & lateness settlement coverage), capped at emp_end.
                 should_extra = round(_replay_extra, 4)
-                should_pto = round(_replay_pto * PH_RATE, 4)
+                should_pto = round(_replay_pto, 4)
                 diff_extra = round(should_extra - current_extra, 4)
                 diff_pto = round(should_pto - current_pto, 4)
                 if abs(diff_extra) < ZERO_EPS:
@@ -294,8 +294,8 @@ class LeaveBalanceReconRun(models.Model):
                 note = _(
                     'Annual: Should = Excel %(excel).4f + Accrued %(accrued).4f - Taken %(taken).4f = %(should).4f; '
                     'Current = %(current).4f; Diff = %(diff).4f | '
-                    'Extra Diff (Excel opening − Current) = %(de).4f | '
-                    'PTO Diff (Excel opening×1.5 − Current) = %(dp).4f | '
+                    'Extra Diff = %(de).4f | '
+                    'PTO Diff = %(dp).4f | '
                     'Cash Diff Aug–Nov = %(ch).2fh / %(ca).3f'
                     '%(cash)s'
                 ) % {

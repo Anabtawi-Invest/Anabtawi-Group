@@ -161,7 +161,7 @@ class LeaveBalanceReconLineAudit(models.Model):
         string='Extra To Add (d)', compute='_compute_audit_plan', digits=(16, 4))
     planned_pto_days = fields.Float(
         string='PTO To Add (d)', compute='_compute_audit_plan', digits=(16, 4),
-        help='Diff PTO hours (×1.5 scale) converted to real days.')
+        help='Diff PTO hours (real hours) converted to days (÷8).')
 
     @api.depends('employee_id', 'excel_name')
     def _compute_audit_identity(self):
@@ -182,7 +182,7 @@ class LeaveBalanceReconLineAudit(models.Model):
             cash_days = max(line.cash_diff_hours_total or 0.0, 0.0) / DAILY_HOURS
             line.planned_annual_days = round((line.diff_days or 0.0) + cash_days, 4)
             line.planned_extra_days = round((line.diff_extra_hours or 0.0) / DAILY_HOURS, 4)
-            line.planned_pto_days = round((line.diff_pto_hours or 0.0) / PH_RATE / DAILY_HOURS, 4)
+            line.planned_pto_days = round((line.diff_pto_hours or 0.0) / DAILY_HOURS, 4)
 
     # ------------------------------------------------------------------
     # Applying fixes
@@ -360,7 +360,7 @@ class LeaveBalanceReconLineAudit(models.Model):
                 out.append('   %s: Covered by PTO (Should) = %.2f h (Actual = %.2f h)' % (
                     mlabel, m.should_covered_pto or 0.0, m.actual_covered_pto or 0.0))
         out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
-            pto_should_h, pto_curr_h, pto_diff_h, pto_diff_h / PH_RATE / DAILY_HOURS))
+            pto_should_h, pto_curr_h, pto_diff_h, pto_diff_h / DAILY_HOURS))
 
         # 3. Annual Leave + Cash Replay
         an_open = float(self.start_balance or 0.0)
