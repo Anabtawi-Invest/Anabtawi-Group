@@ -327,8 +327,8 @@ class LeaveBalanceReconLineAudit(models.Model):
         ex_diff_h = float(self.diff_extra_hours or 0.0)
         out.append('')
         out.append('1. EXTRA HOURS (1 day = 8 h; weighted x%.2f)' % OT_RATE)
-        out.append('   Opening (Excel) = %.4f d = %.2f real h (%.2f weighted h)' % (
-            ex_open_d, ex_open_h, ex_open_h * OT_RATE))
+        out.append('   Opening (Excel, already weighted x%.2f) = %.4f d = %.2f weighted h (%.2f real h)' % (
+            OT_RATE, ex_open_d, ex_open_h, ex_open_h / OT_RATE))
         for m in months:
             if (m.gross_undertime or 0.0) > 0.005 or (m.should_covered_extra or 0.0) > 0.005:
                 mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''

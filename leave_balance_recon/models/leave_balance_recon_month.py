@@ -124,7 +124,8 @@ class LeaveBalanceReconRunMonth(models.Model):
         """
         self.ensure_one()
         Payslip = self.env['hr.payslip'].sudo()
-        extra_real = float(excel_extra_hours or 0.0)
+        # Excel Extra Hours is already weighted (x1.25); convert to real hours for the replay bank.
+        extra_real = float(excel_extra_hours or 0.0) / OT_RATE
         pto_real = float(excel_pto_hours or 0.0)
         annual_hours = float(excel_annual_days or 0.0) * DAILY_HOURS
         month_vals = []
