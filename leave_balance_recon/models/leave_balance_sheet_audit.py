@@ -291,12 +291,17 @@ class LeaveBalanceReconLineAudit(models.Model):
     def _audit_create_allocation(self, leave_type, days, label):
         self.ensure_one()
         Alloc = self.env['hr.leave.allocation'].sudo()
+        alloc_date = self.run_id.as_of_date
+        if hasattr(self.run_id, '_termination_end_date'):
+            term_end = self.run_id._termination_end_date(self.employee_id)
+            if term_end and (not alloc_date or term_end < alloc_date):
+                alloc_date = term_end
         vals = {
             'name': _('Balance Sheet Audit %s (%s d)') % (label, round(days, 4)),
             'employee_id': self.employee_id.id,
             'holiday_status_id': leave_type.id,
             'number_of_days': round(days, 4),
-            'date_from': self.run_id.as_of_date,
+            'date_from': alloc_date,
         }
         if 'holiday_type' in Alloc._fields:
             vals['holiday_type'] = 'employee'
