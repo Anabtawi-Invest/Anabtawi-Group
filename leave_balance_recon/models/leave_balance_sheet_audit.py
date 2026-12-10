@@ -9,7 +9,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 from .leave_balance_recon import ALLOC_CTX, DAILY_HOURS, ZERO_EPS, _logger
-from .leave_balance_recon_month import PH_RATE
+from .leave_balance_recon_month import OT_RATE, PH_RATE
 
 AUDIT_IMMEDIATE_LIMIT = 15   # up to this many employees are fixed right away
 AUDIT_BATCH_SIZE = 20        # background cron processes this many queued lines per run
@@ -27,6 +27,9 @@ class LeaveBalanceReconRunAudit(models.Model):
         for line in self.line_ids:
             line.audit_status = 'matched' if (line.employee_id and line.state != 'error') else 'not_in_odoo'
         self._audit_detect_prior_fixes()
+        # Pre-fill clear equations for matched employees not yet fixed so users can review the math first
+        for line in self.line_ids.filtered(lambda l: l.audit_status == 'matched' and l.fix_state == 'none'):
+            line.fix_log = line._audit_equations_text()
         self._audit_add_not_in_sheet()
         return True
 
@@ -88,11 +91,12 @@ class LeaveBalanceReconRunAudit(models.Model):
                 ) % (cash_h, cash_h / DAILY_HOURS)
             msg = _(
                 'ALREADY FIXED EARLIER — automatically marked as Applied and skipped to prevent double-fixing.\n'
-                'Prior fix allocation(s) found:\n  - %(allocs)s%(reason)s\n%(bal)s'
+                'Prior fix allocation(s) found:\n  - %(allocs)s%(reason)s\n%(bal)s\n\n%(eq)s'
             ) % {
                 'allocs': '\n  - '.join(alloc_lines),
                 'reason': reason,
                 'bal': line._audit_balances_text(),
+                'eq': line._audit_equations_text(),
             }
             line.write({
                 'fix_state': 'done',
@@ -280,7 +284,7 @@ class LeaveBalanceReconLineAudit(models.Model):
                 'Note: cash was under-deducted by %.2f h in Aug-Nov. Not charged, no action taken.'
             ) % abs(self.cash_diff_hours_total))
         parts.append(self._audit_balances_text())
-        self._audit_log(' '.join(parts))
+        self._audit_log('\n'.join(parts) + '\n\n' + self._audit_equations_text())
         return True
 
     def _audit_create_allocation(self, leave_type, days, label):
@@ -302,6 +306,88 @@ class LeaveBalanceReconLineAudit(models.Model):
         if alloc.state != 'validate':
             raise UserError(_('Allocation %s is not validated (state %s).') % (alloc.id, alloc.state))
         return alloc
+
+    def _audit_equations_text(self):
+        """Return clear step-by-step equations for Extra Hours, PTO, and Annual Leave."""
+        self.ensure_one()
+        out = ['=== BALANCE EQUATIONS ===']
+        months = self.month_line_ids.sorted(lambda m: (m.month_date or fields.Date.today(), m.id))
+
+        # 1. Extra Hours
+        ex_open_h = float(self.excel_extra_hours or 0.0)
+        ex_open_d = ex_open_h / DAILY_HOURS
+        ex_should_h = float(self.should_extra_hours or 0.0)
+        ex_curr_h = float(self.current_extra_hours or 0.0)
+        ex_diff_h = float(self.diff_extra_hours or 0.0)
+        out.append('')
+        out.append('1. EXTRA HOURS (1 day = 8 h; weighted x%.2f)' % OT_RATE)
+        out.append('   Opening (Excel) = %.4f d = %.2f real h (%.2f weighted h)' % (
+            ex_open_d, ex_open_h, ex_open_h * OT_RATE))
+        for m in months:
+            if (m.gross_undertime or 0.0) > 0.005 or (m.should_covered_extra or 0.0) > 0.005:
+                mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+                out.append('   %s: Lateness = %.2f h | Covered by Extra (Should) = %.2f h (Actual = %.2f h)' % (
+                    mlabel, m.gross_undertime or 0.0,
+                    m.should_covered_extra or 0.0, m.actual_covered_extra or 0.0))
+        out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
+            ex_should_h, ex_curr_h, ex_diff_h, ex_diff_h / DAILY_HOURS))
+
+        # 2. Paid Time Off (PTO)
+        pto_open_h = float(self.excel_pto_hours or 0.0)
+        pto_open_d = pto_open_h / DAILY_HOURS
+        pto_should_h = float(self.should_pto_hours or 0.0)
+        pto_curr_h = float(self.current_pto_hours or 0.0)
+        pto_diff_h = float(self.diff_pto_hours or 0.0)
+        out.append('')
+        out.append('2. PAID TIME OFF / PTO (1 day = 8 h; weighted x%.2f)' % PH_RATE)
+        out.append('   Opening (Excel) = %.4f d = %.2f real h (%.2f weighted h)' % (
+            pto_open_d, pto_open_h, pto_open_h * PH_RATE))
+        for m in months:
+            if (m.should_covered_pto or 0.0) > 0.005 or (m.actual_covered_pto or 0.0) > 0.005:
+                mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+                out.append('   %s: Covered by PTO (Should) = %.2f h (Actual = %.2f h)' % (
+                    mlabel, m.should_covered_pto or 0.0, m.actual_covered_pto or 0.0))
+        out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
+            pto_should_h, pto_curr_h, pto_diff_h, pto_diff_h / PH_RATE / DAILY_HOURS))
+
+        # 3. Annual Leave + Cash Replay
+        an_open = float(self.start_balance or 0.0)
+        an_acc = float(self.accrued_days or 0.0)
+        an_taken = float(self.taken_days or 0.0)
+        an_should = float(self.should_days or 0.0)
+        an_curr = float(self.current_days or 0.0)
+        an_diff = float(self.diff_days or 0.0)
+        cash_over_h = max(float(self.cash_diff_hours_total or 0.0), 0.0)
+        cash_over_d = cash_over_h / DAILY_HOURS
+        total_an_add = an_diff + cash_over_d
+        out.append('')
+        out.append('3. ANNUAL LEAVE (1 day = 8 h)')
+        out.append('   Opening (Excel) + Accrued - Taken = Should')
+        out.append('   %.4f d + %.4f d - %.4f d = %.4f d (%.2f h)' % (
+            an_open, an_acc, an_taken, an_should, an_should * DAILY_HOURS))
+        for m in months:
+            if ((m.gross_undertime or 0.0) > 0.005 or (m.actual_cash_hours or 0.0) > 0.005
+                    or (m.should_cash_hours or 0.0) > 0.005):
+                mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+                out.append(
+                    '   %s: Lateness = %.2f h | By Annual (Should) = %.2f h | '
+                    'Cash Actual %.2f h - Should %.2f h = Diff %+.2f h (%+.3f JOD)' % (
+                        mlabel, m.gross_undertime or 0.0, m.should_covered_annual or 0.0,
+                        m.actual_cash_hours or 0.0, m.should_cash_hours or 0.0,
+                        m.cash_diff_hours or 0.0, m.cash_diff_amount or 0.0,
+                    )
+                )
+        out.append('   Balance Diff: Should %.4f d - Odoo Now %.4f d = %+.4f d' % (
+            an_should, an_curr, an_diff))
+        if cash_over_h >= 0.01:
+            out.append('   Cash Over-Deducted Refund: %.2f h / 8 = +%.4f d (%.3f JOD)' % (
+                cash_over_h, cash_over_d, float(self.cash_diff_amount_total or 0.0)))
+            out.append('   Total Annual To Add = %+.4f d + %.4f d = %+.4f d' % (
+                an_diff, cash_over_d, total_an_add))
+        else:
+            out.append('   Total Annual To Add = %+.4f d' % total_an_add)
+
+        return '\n'.join(out)
 
     def _audit_balances_text(self):
         self.ensure_one()
