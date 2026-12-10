@@ -82,13 +82,19 @@ class LeaveBalanceReconRunAudit(models.Model):
                         'name': a.name or '',
                     }
                 )
-            cash_h = max(line.cash_diff_hours_total or 0.0, 0.0)
+            pos_cash_h = sum(max(float(m.cash_diff_hours or 0.0), 0.0) for m in line.month_line_ids)
+            cash_h = pos_cash_h if pos_cash_h >= 0.01 else max(line.cash_diff_hours_total or 0.0, 0.0)
             reason = ''
             if cash_h >= 0.01:
                 reason = _(
-                    ' Reason: Aug–Nov payslips had %.2f h (%.4f d) over-deducted cash; instead of editing '
+                    '\nReason: Aug–Nov payslips had %.2f h (%.4f d) over-deducted cash; instead of editing '
                     'closed payslips, the difference was compensated via leave allocation.'
                 ) % (cash_h, cash_h / DAILY_HOURS)
+            line.write({
+                'fix_state': 'done',
+                'state': 'done',
+                'fix_steps': 'prior_fix',
+            })
             msg = _(
                 'ALREADY FIXED EARLIER — automatically marked as Applied and skipped to prevent double-fixing.\n'
                 'Prior fix allocation(s) found:\n  - %(allocs)s%(reason)s\n%(bal)s\n\n%(eq)s'
@@ -98,11 +104,6 @@ class LeaveBalanceReconRunAudit(models.Model):
                 'bal': line._audit_balances_text(),
                 'eq': line._audit_equations_text(),
             }
-            line.write({
-                'fix_state': 'done',
-                'state': 'done',
-                'fix_steps': 'prior_fix',
-            })
             line._audit_log(msg)
 
     def _audit_add_not_in_sheet(self):
@@ -313,9 +314,9 @@ class LeaveBalanceReconLineAudit(models.Model):
         out = ['=== BALANCE EQUATIONS ===']
         months = self.month_line_ids.sorted(lambda m: (m.month_date or fields.Date.today(), m.id))
 
-        # 1. Extra Hours
-        ex_open_h = float(self.excel_extra_hours or 0.0)
-        ex_open_d = ex_open_h / DAILY_HOURS
+        # 1. Extra Hours (excel_extra_hours is stored in days)
+        ex_open_d = float(self.excel_extra_hours or 0.0)
+        ex_open_h = ex_open_d * DAILY_HOURS
         ex_should_h = float(self.should_extra_hours or 0.0)
         ex_curr_h = float(self.current_extra_hours or 0.0)
         ex_diff_h = float(self.diff_extra_hours or 0.0)
@@ -332,9 +333,9 @@ class LeaveBalanceReconLineAudit(models.Model):
         out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
             ex_should_h, ex_curr_h, ex_diff_h, ex_diff_h / DAILY_HOURS))
 
-        # 2. Paid Time Off (PTO)
-        pto_open_h = float(self.excel_pto_hours or 0.0)
-        pto_open_d = pto_open_h / DAILY_HOURS
+        # 2. Paid Time Off / PTO (excel_pto_hours is stored in days)
+        pto_open_d = float(self.excel_pto_hours or 0.0)
+        pto_open_h = pto_open_d * DAILY_HOURS
         pto_should_h = float(self.should_pto_hours or 0.0)
         pto_curr_h = float(self.current_pto_hours or 0.0)
         pto_diff_h = float(self.diff_pto_hours or 0.0)
@@ -357,7 +358,9 @@ class LeaveBalanceReconLineAudit(models.Model):
         an_should = float(self.should_days or 0.0)
         an_curr = float(self.current_days or 0.0)
         an_diff = float(self.diff_days or 0.0)
-        cash_over_h = max(float(self.cash_diff_hours_total or 0.0), 0.0)
+        pos_cash_h = sum(max(float(m.cash_diff_hours or 0.0), 0.0) for m in months)
+        pos_cash_amt = sum(max(float(m.cash_diff_amount or 0.0), 0.0) for m in months)
+        cash_over_h = pos_cash_h if pos_cash_h >= 0.01 else max(float(self.cash_diff_hours_total or 0.0), 0.0)
         cash_over_d = cash_over_h / DAILY_HOURS
         total_an_add = an_diff + cash_over_d
         out.append('')
@@ -365,27 +368,47 @@ class LeaveBalanceReconLineAudit(models.Model):
         out.append('   Opening (Excel) + Accrued - Taken = Should')
         out.append('   %.4f d + %.4f d - %.4f d = %.4f d (%.2f h)' % (
             an_open, an_acc, an_taken, an_should, an_should * DAILY_HOURS))
+        draft_lateness_h = 0.0
         for m in months:
             if ((m.gross_undertime or 0.0) > 0.005 or (m.actual_cash_hours or 0.0) > 0.005
                     or (m.should_cash_hours or 0.0) > 0.005):
                 mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
-                out.append(
-                    '   %s: Lateness = %.2f h | By Annual (Should) = %.2f h | '
-                    'Cash Actual %.2f h - Should %.2f h = Diff %+.2f h (%+.3f JOD)' % (
-                        mlabel, m.gross_undertime or 0.0, m.should_covered_annual or 0.0,
-                        m.actual_cash_hours or 0.0, m.should_cash_hours or 0.0,
-                        m.cash_diff_hours or 0.0, m.cash_diff_amount or 0.0,
+                is_draft = bool(m.payslip_id and m.payslip_id.state in ('draft', 'verify'))
+                if is_draft:
+                    draft_lateness_h += float(m.gross_undertime or 0.0)
+                    out.append(
+                        '   %s (Draft Slip #%s): Lateness = %.2f h (%.4f d) -> deducted on slip compute' % (
+                            mlabel, m.payslip_id.id, m.gross_undertime or 0.0,
+                            (m.gross_undertime or 0.0) / DAILY_HOURS,
+                        )
                     )
-                )
-        out.append('   Balance Diff: Should %.4f d - Odoo Now %.4f d = %+.4f d' % (
-            an_should, an_curr, an_diff))
+                else:
+                    out.append(
+                        '   %s: Lateness = %.2f h | By Annual (Should) = %.2f h | '
+                        'Cash Actual %.2f h - Should %.2f h = Diff %+.2f h (%+.3f JOD)' % (
+                            mlabel, m.gross_undertime or 0.0, m.should_covered_annual or 0.0,
+                            m.actual_cash_hours or 0.0, m.should_cash_hours or 0.0,
+                            m.cash_diff_hours or 0.0, m.cash_diff_amount or 0.0,
+                        )
+                    )
         if cash_over_h >= 0.01:
             out.append('   Cash Over-Deducted Refund: %.2f h / 8 = +%.4f d (%.3f JOD)' % (
-                cash_over_h, cash_over_d, float(self.cash_diff_amount_total or 0.0)))
-            out.append('   Total Annual To Add = %+.4f d + %.4f d = %+.4f d' % (
-                an_diff, cash_over_d, total_an_add))
+                cash_over_h, cash_over_d, pos_cash_amt or float(self.cash_diff_amount_total or 0.0)))
+        if self.fix_state == 'done':
+            out.append('   Odoo Balance Now (after applied fix) = %.4f d (%.2f h)' % (
+                an_curr, an_curr * DAILY_HOURS))
+            if draft_lateness_h >= 0.01:
+                net_d = an_curr - (draft_lateness_h / DAILY_HOURS)
+                out.append('   Net on Draft Slip = %.4f d - %.4f d (%.2f h lateness) = %.4f d (%.2f h)' % (
+                    an_curr, draft_lateness_h / DAILY_HOURS, draft_lateness_h, net_d, net_d * DAILY_HOURS))
         else:
-            out.append('   Total Annual To Add = %+.4f d' % total_an_add)
+            out.append('   Balance Diff: Should %.4f d - Odoo Now %.4f d = %+.4f d' % (
+                an_should, an_curr, an_diff))
+            if cash_over_h >= 0.01:
+                out.append('   Total Annual To Add = %+.4f d + %.4f d = %+.4f d' % (
+                    an_diff, cash_over_d, total_an_add))
+            else:
+                out.append('   Total Annual To Add = %+.4f d' % total_an_add)
 
         return '\n'.join(out)
 
