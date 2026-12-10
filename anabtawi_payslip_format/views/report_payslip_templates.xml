@@ -182,6 +182,9 @@
                 <t t-else="">
                     <t t-set="extra_hrs" t-value="extra_hrs_raw or 0.0"/>
                 </t>
+                <t t-if="is_termination">
+                    <t t-set="extra_hrs" t-value="(extra_hrs or 0.0) / 1.25"/>
+                </t>
                 <t t-set="unpaid" t-value="o.worked_days_line_ids.filtered(lambda d: d.work_entry_type_id.code in cfg['unpaid_codes'] or 'unpaid' in (d.work_entry_type_id.code or '').lower() or 'unpaid' in (d.name or '').lower() or 'absent' in (d.work_entry_type_id.code or '').lower() or 'absent' in (d.name or '').lower())"/>
                 <t t-set="lateness" t-value="o.worked_days_line_ids.filtered(lambda d: d.work_entry_type_id.code in ('LAT', 'LATENESS', 'DED_UNDERTIME') or 'late' in (d.work_entry_type_id.code or '').lower() or 'late' in (d.name or '').lower() or 'undertime' in (d.work_entry_type_id.code or '').lower() or 'undertime' in (d.name or '').lower())"/>
                 <t t-set="deduction_worked_lines" t-value="unpaid | lateness"/>

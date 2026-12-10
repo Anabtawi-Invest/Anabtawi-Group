@@ -157,9 +157,13 @@
                 <t t-set="annual_days" t-value="((o.pfr_annual_balance_hours or 0.0) / 8.0) if 'pfr_annual_balance_hours' in o._fields else (annual_input[0].quantity if annual_input and 'quantity' in annual_input._fields else 0.0)"/>
                 <t t-set="pto_input" t-value="o.input_line_ids.filtered(lambda l: l.input_type_id.code == 'CLEAR_PTO' or 'paid time off' in (l.name or '').lower())"/>
                 <t t-set="extra_input" t-value="o.input_line_ids.filtered(lambda l: l.input_type_id.code in ('CLEAR_EXTRA', 'ETH_PAY_EOC') or 'extra' in (l.name or '').lower())"/>
-                <!-- Balance boxes show the real remaining balances stored on the slip (hours): PTO /8 = days, Extra = hours. -->
+                <t t-set="is_termination" t-value="bool(('termination_clearance' in o._fields and o.termination_clearance) or (o.struct_id and ('termination' in (o.struct_id.name or '').lower() or 'مخالصة' in (o.struct_id.name or '').lower() or 'تيرمنيشن' in (o.struct_id.name or '').lower())))"/>
+                <!-- Balance boxes show the real remaining balances stored on the slip (hours): PTO /8 = days, Extra = hours (/1.25 on termination PDF). -->
                 <t t-set="pto_days" t-value="((o.remaining_pto_balance or 0.0) / 8.0) if 'remaining_pto_balance' in o._fields else (pto_input[0].quantity if pto_input and 'quantity' in pto_input._fields else 0.0)"/>
                 <t t-set="extra_hrs" t-value="(o.remaining_extra_hours_balance or 0.0) if 'remaining_extra_hours_balance' in o._fields else (extra_input[0].quantity if extra_input and 'quantity' in extra_input._fields else (o.employee_extra_hours_balance if 'employee_extra_hours_balance' in o._fields else 0.0))"/>
+                <t t-if="is_termination">
+                    <t t-set="extra_hrs" t-value="(extra_hrs or 0.0) / 1.25"/>
+                </t>
                 <t t-set="unpaid" t-value="o.worked_days_line_ids.filtered(lambda d: d.work_entry_type_id.code in cfg['unpaid_codes'] or 'unpaid' in (d.work_entry_type_id.code or '').lower() or 'unpaid' in (d.name or '').lower() or 'absent' in (d.work_entry_type_id.code or '').lower() or 'absent' in (d.name or '').lower())"/>
                 <t t-set="lateness" t-value="o.worked_days_line_ids.filtered(lambda d: d.work_entry_type_id.code in ('LAT', 'LATENESS', 'DED_UNDERTIME') or 'late' in (d.work_entry_type_id.code or '').lower() or 'late' in (d.name or '').lower() or 'undertime' in (d.work_entry_type_id.code or '').lower() or 'undertime' in (d.name or '').lower())"/>
                 <t t-set="deduction_worked_lines" t-value="unpaid | lateness"/>
