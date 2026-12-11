@@ -5,6 +5,8 @@ Reuses the Leave Balance Recon run/line pipeline (Excel parse, Annual/Extra/PTO 
 replay). Adds: Not-in-Sheet lines, search fields, per-line Fix Log, and batched fixing (immediate for
 small selections, background cron for large ones).
 """
+from datetime import date, datetime, timedelta
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
@@ -233,11 +235,23 @@ class LeaveBalanceReconLineAudit(models.Model):
 
         plan = []
         if abs(self.planned_annual_days) >= ZERO_EPS and run.leave_type_id and 'annual' not in steps:
-            plan.append(('annual', run.leave_type_id, self.planned_annual_days, _('Annual Leave')))
+            plan.append(('annual', run.leave_type_id, self.planned_annual_days, _('Annual Leave'), None))
         if abs(self.planned_extra_days) >= ZERO_EPS and run.extra_leave_type_id and 'extra' not in steps:
-            plan.append(('extra', run.extra_leave_type_id, self.planned_extra_days, _('Extra Hours')))
+            plan.append(('extra', run.extra_leave_type_id, self.planned_extra_days, _('Extra Hours'), None))
         if abs(self.planned_pto_days) >= ZERO_EPS and run.pto_leave_type_id and 'pto' not in steps:
-            plan.append(('pto', run.pto_leave_type_id, self.planned_pto_days, _('Paid Time Off')))
+            plan.append(('pto', run.pto_leave_type_id, self.planned_pto_days, _('Paid Time Off'), None))
+
+        hol_info = None
+        if run.pto_leave_type_id and 'holiday_pto' not in steps:
+            hol_info = self._audit_unreconciled_holiday_pto()
+            if hol_info and not hol_info.get('skipped_terminated') and not hol_info.get('already_exists'):
+                plan.append((
+                    'holiday_pto',
+                    run.pto_leave_type_id,
+                    hol_info['days'],
+                    _('Public Holiday PTO'),
+                    hol_info['alloc_date'],
+                ))
 
         if not plan:
             if steps:
@@ -245,14 +259,20 @@ class LeaveBalanceReconLineAudit(models.Model):
                 self._audit_log(_('Already applied earlier. Nothing new to add.'))
             else:
                 self.fix_state = 'skipped'
-                self._audit_log(_('No change needed. Odoo already matches the sheet.'))
+                msg = _('No change needed. Odoo already matches the sheet.')
+                if hol_info and hol_info.get('skipped_terminated'):
+                    dates_str = ', '.join(d.isoformat() for d in hol_info['dates'])
+                    msg += '\n' + _(
+                        'Public Holiday PTO (%.2f h on %s): skipped (terminated employee with no draft payslip).'
+                    ) % (hol_info['hours'], dates_str)
+                self._audit_log(msg)
             return True
 
         try:
             with self.env.cr.savepoint():
                 created = []
-                for key, ltype, days, label in plan:
-                    alloc = self._audit_create_allocation(ltype, days, label)
+                for key, ltype, days, label, alloc_date in plan:
+                    alloc = self._audit_create_allocation(ltype, days, label, alloc_date=alloc_date)
                     created.append((key, label, days, alloc))
                     steps.add(key)
                 self.fix_steps = ','.join(sorted(steps))
@@ -276,10 +296,27 @@ class LeaveBalanceReconLineAudit(models.Model):
                     'cash': max(self.cash_diff_hours_total or 0.0, 0.0) / DAILY_HOURS,
                     'id': alloc.id,
                 })
+            elif key == 'holiday_pto' and hol_info:
+                dates_str = ', '.join(d.isoformat() for d in hol_info['dates'])
+                parts.append(_(
+                    'Public Holiday PTO +%(days).4f d (%(hours).2f h worked on %(dates)s, start %(start)s). '
+                    'Allocation #%(id)s created.'
+                ) % {
+                    'days': days,
+                    'hours': hol_info['hours'],
+                    'dates': dates_str,
+                    'start': hol_info['alloc_date'].isoformat(),
+                    'id': alloc.id,
+                })
             else:
                 parts.append(_('%(label)s %(days)+.4f d. Allocation #%(id)s created.') % {
                     'label': label, 'days': days, 'id': alloc.id,
                 })
+        if hol_info and hol_info.get('skipped_terminated'):
+            dates_str = ', '.join(d.isoformat() for d in hol_info['dates'])
+            parts.append(_(
+                'Public Holiday PTO (%.2f h on %s): skipped (terminated employee with no draft payslip).'
+            ) % (hol_info['hours'], dates_str))
         if (self.cash_diff_hours_total or 0.0) < -0.01:
             parts.append(_(
                 'Note: cash was under-deducted by %.2f h in Aug-Nov. Not charged, no action taken.'
@@ -288,14 +325,128 @@ class LeaveBalanceReconLineAudit(models.Model):
         self._audit_log('\n'.join(parts) + '\n\n' + self._audit_equations_text())
         return True
 
-    def _audit_create_allocation(self, leave_type, days, label):
+    def _audit_unreconciled_holiday_pto(self):
+        """Find public-holiday attendances in the replay period that missed PTO credit.
+
+        Criteria:
+        - Global public holiday (resource.calendar.leaves with resource_id = False) in [period_start, period_end]
+        - Employee has hr.attendance on that date with unapproved overtime (not 'approved' and validated_overtime_hours <= 0)
+        - Employee's payslip for that month is 'paid' with is_reconciled = False
+        Returns dict with hours, days (actual hours / 8), alloc_date, dates, or None if not applicable.
+        """
+        self.ensure_one()
+        emp = self.employee_id.sudo()
+        run = self.run_id
+        if not emp or not run.pto_leave_type_id:
+            return None
+
+        p_start = getattr(run, 'period_start', None) or date(2026, 8, 1)
+        p_end = getattr(run, 'period_end', None) or date(2026, 11, 30)
+        dt_start = datetime.combine(p_start, datetime.min.time())
+        dt_end = datetime.combine(p_end, datetime.max.time())
+
+        cal_leaves = self.env['resource.calendar.leaves'].sudo().search([
+            ('resource_id', '=', False),
+            ('date_from', '<=', dt_end),
+            ('date_to', '>=', dt_start),
+        ])
+        holiday_dates = set()
+        for cl in cal_leaves:
+            d0 = max(fields.Datetime.to_datetime(cl.date_from).date(), p_start)
+            d1 = min(fields.Datetime.to_datetime(cl.date_to).date(), p_end)
+            cur = d0
+            while cur <= d1:
+                holiday_dates.add(cur)
+                cur += timedelta(days=1)
+        if not holiday_dates:
+            return None
+
+        atts = self.env['hr.attendance'].sudo().search([
+            ('employee_id', '=', emp.id),
+            ('check_in', '>=', dt_start),
+            ('check_in', '<=', dt_end),
+        ])
+        by_date = {}
+        for att in atts:
+            d = fields.Datetime.to_datetime(att.check_in).date()
+            if d in holiday_dates:
+                by_date.setdefault(d, []).append(att)
+        if not by_date:
+            return None
+
+        Payslip = self.env['hr.payslip'].sudo()
+        has_reconciled = 'is_reconciled' in Payslip._fields
+        qualifying_hours = 0.0
+        qualifying_dates = []
+        for d, day_atts in sorted(by_date.items()):
+            if any(a.overtime_status == 'approved' or (a.validated_overtime_hours or 0.0) > 0 for a in day_atts):
+                continue
+            slip = Payslip.search([
+                ('employee_id', '=', emp.id),
+                ('date_from', '<=', d),
+                ('date_to', '>=', d),
+                ('state', '=', 'paid'),
+            ], order='id desc', limit=1)
+            if not slip:
+                continue
+            if has_reconciled and slip.is_reconciled:
+                continue
+            day_h = sum((getattr(a, 'net_worked_hours', 0.0) or a.worked_hours or 0.0) for a in day_atts)
+            if day_h >= 0.01:
+                qualifying_hours += day_h
+                qualifying_dates.append(d)
+
+        days = round(qualifying_hours / DAILY_HOURS, 4)
+        if days < ZERO_EPS:
+            return None
+
+        is_terminated = (getattr(emp, 'profile_employment_status', None) == 'terminated')
+        if not is_terminated and hasattr(run, '_termination_end_date'):
+            is_terminated = bool(run._termination_end_date(emp))
+
+        if is_terminated:
+            draft_slip = Payslip.search([
+                ('employee_id', '=', emp.id),
+                ('state', '=', 'draft'),
+            ], order='date_from desc, id desc', limit=1)
+            if not draft_slip:
+                return {
+                    'hours': qualifying_hours,
+                    'days': days,
+                    'dates': qualifying_dates,
+                    'alloc_date': None,
+                    'skipped_terminated': True,
+                    'already_exists': False,
+                }
+            alloc_date = draft_slip.date_from
+        else:
+            alloc_date = date(2026, 10, 1)
+
+        existing = self.env['hr.leave.allocation'].sudo().search([
+            ('employee_id', '=', emp.id),
+            ('holiday_status_id', '=', run.pto_leave_type_id.id),
+            ('date_from', '=', alloc_date),
+            ('state', '=', 'validate'),
+            ('name', 'ilike', 'Public Holiday PTO'),
+        ], limit=1)
+        return {
+            'hours': qualifying_hours,
+            'days': days,
+            'dates': qualifying_dates,
+            'alloc_date': alloc_date,
+            'skipped_terminated': False,
+            'already_exists': bool(existing),
+        }
+
+    def _audit_create_allocation(self, leave_type, days, label, alloc_date=None):
         self.ensure_one()
         Alloc = self.env['hr.leave.allocation'].sudo()
-        alloc_date = self.run_id.as_of_date
-        if hasattr(self.run_id, '_termination_end_date'):
-            term_end = self.run_id._termination_end_date(self.employee_id)
-            if term_end and (not alloc_date or term_end < alloc_date):
-                alloc_date = term_end
+        if not alloc_date:
+            alloc_date = self.run_id.as_of_date
+            if hasattr(self.run_id, '_termination_end_date'):
+                term_end = self.run_id._termination_end_date(self.employee_id)
+                if term_end and (not alloc_date or term_end < alloc_date):
+                    alloc_date = term_end
         vals = {
             'name': _('Balance Sheet Audit %s (%s d)') % (label, round(days, 4)),
             'employee_id': self.employee_id.id,
@@ -307,7 +458,8 @@ class LeaveBalanceReconLineAudit(models.Model):
             vals['holiday_type'] = 'employee'
         if 'allocation_type' in Alloc._fields:
             vals['allocation_type'] = 'regular'
-        alloc = Alloc.with_context(**ALLOC_CTX).create(vals)
+        ctx = dict(ALLOC_CTX, pfr_allow_terminated_leave=True)
+        alloc = Alloc.with_context(**ctx).create(vals)
         self._validate_allocation(alloc)
         if alloc.state != 'validate':
             raise UserError(_('Allocation %s is not validated (state %s).') % (alloc.id, alloc.state))
