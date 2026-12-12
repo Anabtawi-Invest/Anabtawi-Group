@@ -481,12 +481,52 @@ class LeaveBalanceReconLineAudit(models.Model):
         out.append('1. EXTRA HOURS (1 day = 8 h; weighted x%.2f)' % OT_RATE)
         out.append('   Opening (Excel, already weighted x%.2f) = %.4f d = %.2f weighted h (%.2f real h)' % (
             OT_RATE, ex_open_d, ex_open_h, ex_open_h / OT_RATE))
+        extra_weighted = ex_open_h
         for m in months:
-            if (m.gross_undertime or 0.0) > 0.005 or (m.should_covered_extra or 0.0) > 0.005:
-                mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
-                out.append('   %s: Lateness = %.2f h | Covered by Extra (Should) = %.2f h (Actual = %.2f h)' % (
-                    mlabel, m.gross_undertime or 0.0,
-                    m.should_covered_extra or 0.0, m.actual_covered_extra or 0.0))
+            slip = m.payslip_id
+            unreconciled = bool(
+                slip and slip.state not in ('draft', 'verify', 'cancel')
+                and 'is_reconciled' in slip._fields and not slip.is_reconciled
+            )
+            is_draft = bool(slip and slip.state in ('draft', 'verify'))
+            lateness = float(m.gross_undertime or 0.0)
+            covered = float(m.should_covered_extra or 0.0)
+            if lateness <= 0.005 and covered <= 0.005 and not unreconciled:
+                continue
+            mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+            if unreconciled:
+                out.append('   %s: payslip not reconciled, lateness from attendance and absence = %.2f h' % (
+                    mlabel, lateness))
+            if is_draft:
+                out.append('   %s (Draft Slip #%s): Lateness = %.2f h -> deducted on slip compute' % (
+                    mlabel, slip.id, lateness))
+                out.append('   Extra Hours before draft slip = %.2f weighted h (%.2f real h)' % (
+                    extra_weighted, extra_weighted / OT_RATE))
+                continue
+            reg_ot = 0.0
+            if slip:
+                if unreconciled:
+                    ledger = self.env['pfr.day.ledger'].sudo().build(
+                        self.employee_id, slip.date_from, slip.date_to)
+                    sett = self.env['pfr.settlement'].sudo()
+                    reg_ot = float(sett.compute(slip, ledger, sett.preload(slip)).get(
+                        'overtime_regular_hours') or 0.0)
+                else:
+                    reg_ot = float(slip.overtime_regular_hours or 0.0)
+            before = extra_weighted
+            extra_weighted = extra_weighted + reg_ot
+            if reg_ot > 0.005:
+                out.append('   %s: %.2f + overtime %.2f = %.2f weighted h' % (
+                    mlabel, before, reg_ot, extra_weighted))
+                before = extra_weighted
+            extra_weighted = max(0.0, extra_weighted - covered)
+            out.append(
+                '   %s: %.2f - %.2f lateness covered by Extra = %.2f weighted h (%.2f real h)' % (
+                    mlabel, before, covered, extra_weighted, extra_weighted / OT_RATE))
+            leftover = max(0.0, lateness - covered - float(m.should_covered_pto or 0.0))
+            if leftover > 0.005:
+                out.append('   %s: lateness left after Extra and PTO = %.2f h -> Annual Leave or cash' % (
+                    mlabel, leftover))
         out.append('   Final: Should = %.2f h | Odoo Now = %.2f h | Diff = %+.2f h (%+.4f d)' % (
             ex_should_h, ex_curr_h, ex_diff_h, ex_diff_h / DAILY_HOURS))
         replay_gap_h = ex_should_h - ex_curr_h
@@ -531,6 +571,19 @@ class LeaveBalanceReconLineAudit(models.Model):
         out.append('   Opening (Excel) + Accrued - Taken = Should')
         out.append('   %.4f d + %.4f d - %.4f d = %.4f d (%.2f h)' % (
             an_open, an_acc, an_taken, an_should, an_should * DAILY_HOURS))
+        annual_h = an_should * DAILY_HOURS
+        for m in months:
+            covered_an = float(m.should_covered_annual or 0.0)
+            if covered_an <= 0.005:
+                continue
+            slip = m.payslip_id
+            if slip and slip.state in ('draft', 'verify'):
+                continue
+            mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+            before = annual_h
+            annual_h = max(0.0, annual_h - covered_an)
+            out.append('   %s: Annual Leave %.2f h - %.2f h lateness = %.2f h (%.4f d)' % (
+                mlabel, before, covered_an, annual_h, annual_h / DAILY_HOURS))
         draft_lateness_h = 0.0
         for m in months:
             if ((m.gross_undertime or 0.0) > 0.005 or (m.actual_cash_hours or 0.0) > 0.005
