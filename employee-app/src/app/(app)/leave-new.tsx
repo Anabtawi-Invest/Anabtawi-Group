@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/EmptyState';
 import { Input } from '@/components/Input';
-import { ChoiceList } from '@/components/Misc';
+import { SelectField } from '@/components/Misc';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Skeleton } from '@/components/Skeleton';
@@ -49,22 +49,29 @@ export default function NewLeave() {
   const types = useMemo(() => balances.data?.leave_types ?? [], [balances.data]);
   const selected = useMemo(() => types.find((item) => item.id === typeId) ?? null, [types, typeId]);
   const needsDocument = Boolean(selected?.support_document);
+  const hoursOnly = selected?.request_unit === 'hour';
   const canHalf = selected?.request_unit === 'half_day';
-  const canHours = selected?.request_unit === 'hour';
+  const maxRequest = selected?.limit_enabled && (selected.max_request ?? 0) > 0 ? selected.max_request ?? 0 : null;
+  const maxUnit = hoursOnly || selected?.max_request_uom === 'hour' ? t('hoursUnitWord') : t('daysUnitWord');
 
-  const modeOptions = [
-    { value: 'days' as const, label: t('fullDays') },
-    ...(canHalf ? [{ value: 'half' as const, label: t('halfDay') }] : []),
-    ...(canHours ? [{ value: 'hours' as const, label: t('byHours') }] : []),
-  ];
+  const modeOptions = hoursOnly
+    ? [{ value: 'hours' as const, label: t('byHours') }]
+    : [
+        { value: 'days' as const, label: t('fullDays') },
+        ...(canHalf ? [{ value: 'half' as const, label: t('halfDay') }] : []),
+      ];
 
   const pickType = (id: number) => {
     setTypeId(id);
-    setErrors((e) => ({ ...e, type: '', attachment: '' }));
+    setErrors((e) => ({ ...e, type: '', attachment: '', time: '' }));
     const next = types.find((item) => item.id === id);
     if (!next?.support_document) setAttachment(null);
-    // Fall back to full days when the new type does not support the chosen duration.
-    if ((mode === 'half' && next?.request_unit !== 'half_day') || (mode === 'hours' && next?.request_unit !== 'hour')) setMode('days');
+    if (next?.request_unit === 'hour') {
+      setMode('hours');
+      setTo(from);
+    } else if (mode === 'hours' || (mode === 'half' && next?.request_unit !== 'half_day')) {
+      setMode('days');
+    }
   };
 
   const changeFrom = (iso: string) => {
@@ -90,7 +97,15 @@ export default function NewLeave() {
     if (!from || !to) next.dates = t('chooseDates');
     if (to < from) next.dates = t('chooseDates');
     if (!reason.trim()) next.reason = t('reasonRequired');
+    if (selected?.request_unit === 'hour' && mode !== 'hours') next.time = t('hoursOnly');
     if (mode === 'hours' && endHour <= startHour) next.time = t('endAfterStart');
+    if (mode === 'hours' && maxRequest != null && endHour - startHour > maxRequest) {
+      next.time = t('requestLimit', { n: formatPlain(maxRequest, locale), unit: maxUnit });
+    }
+    if (mode === 'days' && maxRequest != null && selected?.request_unit !== 'hour') {
+      const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+      if (days > maxRequest) next.dates = t('requestLimit', { n: formatPlain(maxRequest, locale), unit: maxUnit });
+    }
     if (needsDocument && !attachment) next.attachment = t('documentRequired');
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -138,31 +153,30 @@ export default function NewLeave() {
         <ErrorState error={balances.error} onRetry={() => balances.refetch()} />
       ) : (
         <>
-          <View style={{ gap: space.sm }}>
-            <Text variant="label" color="secondary">
-              {t('leaveType')}
+          <SelectField
+            label={t('leaveType')}
+            placeholder={t('selectType')}
+            value={typeId}
+            onChange={pickType}
+            error={errors.type}
+            options={types.map((item) => ({
+              value: item.id,
+              label: item.name,
+              hint: item.requires_allocation
+                ? t('balanceLeft', {
+                    n: t(item.request_unit === 'hour' ? 'hoursUnit' : 'daysUnit', {
+                      n: formatPlain(item.remaining, locale),
+                    }),
+                  })
+                : undefined,
+            }))}
+          />
+
+          {maxRequest != null ? (
+            <Text variant="caption" color="secondary">
+              {t('maxRequest', { n: formatPlain(maxRequest, locale), unit: maxUnit })}
             </Text>
-            <ChoiceList
-              value={typeId}
-              onChange={pickType}
-              options={types.map((item) => ({
-                value: item.id,
-                label: item.name,
-                hint: item.requires_allocation
-                  ? t('balanceLeft', {
-                      n: t(item.request_unit === 'hour' ? 'hoursUnit' : 'daysUnit', {
-                        n: formatPlain(item.remaining, locale),
-                      }),
-                    })
-                  : undefined,
-              }))}
-            />
-            {errors.type ? (
-              <Text variant="caption" color="danger" role="alert">
-                {errors.type}
-              </Text>
-            ) : null}
-          </View>
+          ) : null}
 
           {modeOptions.length > 1 ? (
             <View style={{ gap: space.sm }}>

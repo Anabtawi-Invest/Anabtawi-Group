@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Inbox, LogIn, LogOut, MapPin, WifiOff } from 'lucide-react-native';
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Inbox, LogIn, LogOut, MapPin, Sun, WifiOff, X } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DateField } from '@/components/DateField';
@@ -17,7 +17,7 @@ import { useAttendanceHistory, useAttendanceStatus, useBalances, useManagerSumma
 import { useLang } from '@/i18n';
 import { formatClock, formatDayOfStamp, formatHoursDuration, formatPlain } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { minTouch, radius, space } from '@/theme/tokens';
 
 const PAGE_SIZE = 5;
 
@@ -178,6 +178,37 @@ export default function Home() {
         )}
       </View>
 
+      {action.greeting ? (
+        <View
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+          style={[
+            row,
+            styles.greeting,
+            { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+          ]}
+        >
+          <View style={[styles.iconBubble, { backgroundColor: colors.surface }]}>
+            <Sun size={22} color={colors.accentText} />
+          </View>
+          <Text
+            variant="bodyStrong"
+            style={[{ flex: 1 }, isRTL ? { textAlign: 'right', writingDirection: 'rtl' } : { textAlign: 'left', writingDirection: 'ltr' }]}
+          >
+            {action.greeting.message}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('close')}
+            onPress={action.clearGreeting}
+            hitSlop={8}
+            style={{ minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <X size={18} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* Manager banner */}
       {summary.data?.is_manager && pending > 0 ? (
         <Card onPress={() => router.push('/approvals')} tone="accent" accessibilityLabel={t('waitingForYou')}>
@@ -333,4 +364,5 @@ const styles = StyleSheet.create({
   iconBubble: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   activity: { alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 60 },
   offline: { padding: space.md, borderRadius: radius.md },
+  greeting: { alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1 },
 });

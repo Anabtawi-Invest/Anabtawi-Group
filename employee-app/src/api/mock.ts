@@ -52,8 +52,21 @@ export function mockResponse(
     case 'attendance/status':
       return { status: 200, data: ok({ attendance_state: checkedIn ? 'checked_in' : 'checked_out', today_worked_hours: checkedIn ? 0.4 : 5.5, geo_required: false, allow_remote: false, open_attendance_id: checkedIn ? 99 : null }) };
     case 'attendance/action':
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('mock_checkin_fail') === '1') {
+        return { status: 422, data: { error: 'attendance_rejected', message: 'Check-in was rejected.' } };
+      }
       checkedIn = !checkedIn;
-      return { status: 200, data: ok({ action: checkedIn ? 'check_in' : 'check_out', attendance_state: checkedIn ? 'checked_in' : 'checked_out' }) };
+      return {
+        status: 200,
+        data: ok({
+          action: checkedIn ? 'check_in' : 'check_out',
+          attendance_state: checkedIn ? 'checked_in' : 'checked_out',
+          employee_id: 7,
+          check_in_utc: checkedIn ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null,
+          greeting_fixed_schedule: typeof localStorage === 'undefined' || localStorage.getItem('mock_greeting_station') !== 'factory',
+          greeting_undertime_exempt: typeof localStorage !== 'undefined' && localStorage.getItem('mock_greeting_exempt') === '1',
+        }),
+      };
     case 'attendance/history': {
       const all = [
         ...(checkedIn ? [{ id: 99, check_in: `${iso()} 08:02:00`, check_out: null, worked_hours: 0.4 }] : []),
@@ -97,16 +110,24 @@ export function mockResponse(
         data: ok({
           leave_types: [
             { id: 1, name: 'Annual Leave', max_leaves: 21, leaves_used: 6, remaining: 15, request_unit: 'half_day', requires_allocation: true, support_document: false },
-            { id: 2, name: 'Sick Leave', max_leaves: 14, leaves_used: 1, remaining: 13, request_unit: 'hour', requires_allocation: true, support_document: true },
+            { id: 2, name: 'Daily Time Off', max_leaves: 16, leaves_used: 0.6, remaining: 15.4, request_unit: 'hour', requires_allocation: true, support_document: false, limit_enabled: true, max_request: 4, max_request_uom: 'hour' },
             { id: 3, name: 'Unpaid Leave', max_leaves: 0, leaves_used: 0, remaining: 0, request_unit: 'day', requires_allocation: false, support_document: false },
           ],
         }),
       };
     case 'leaves/list':
       return { status: 200, data: ok({ records: leaves }) };
-    case 'leaves/create':
-      leaves.unshift({ id: Date.now(), name: body.name, type: body.holiday_status_id === 2 ? 'Sick Leave' : 'Annual Leave', date_from: body.request_date_from, date_to: body.request_date_to, hour_from: body.request_hour_from ?? null, hour_to: body.request_hour_to ?? null, days: 1, state: 'confirm' });
+    case 'leaves/create': {
+      if (body.holiday_status_id === 2 && !body.request_unit_hours) {
+        return { status: 422, data: { error: 'hours_required', message: 'This time off type must be requested in hours.' } };
+      }
+      const hours = (body.request_hour_to ?? 0) - (body.request_hour_from ?? 0);
+      if (body.holiday_status_id === 2 && hours > 4) {
+        return { status: 422, data: { error: 'request_limit_exceeded', message: 'This amount is not approved. The maximum for this type is 4 hours.' } };
+      }
+      leaves.unshift({ id: Date.now(), name: body.name, type: body.holiday_status_id === 2 ? 'Daily Time Off' : 'Annual Leave', date_from: body.request_date_from, date_to: body.request_date_to, hour_from: body.request_hour_from ?? null, hour_to: body.request_hour_to ?? null, days: 1, state: 'confirm' });
       return { status: 201, data: ok({ leave_id: 1, state: 'confirm' }) };
+    }
     case 'overtime/categories':
       return { status: 200, data: ok({ categories: [{ id: 1, name: 'Regular Weekday OT' }, { id: 2, name: 'Weekend / Weekly Off OT' }, { id: 3, name: 'Public Holiday OT' }, { id: 4, name: 'Emergency OT' }] }) };
     case 'overtime/list':

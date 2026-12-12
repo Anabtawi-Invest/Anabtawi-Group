@@ -52,7 +52,14 @@ export const Api = {
       has_more: boolean;
     }>('attendance/history', { query }),
   attendanceAction: (body: { latitude?: number; longitude?: number; accuracy?: number }) =>
-    api<{ action: 'check_in' | 'check_out'; attendance_state: string }>('attendance/action', { method: 'POST', body }),
+    api<{
+      action: 'check_in' | 'check_out';
+      attendance_state: string;
+      employee_id?: number;
+      check_in_utc?: string | null;
+      greeting_fixed_schedule?: boolean;
+      greeting_undertime_exempt?: boolean;
+    }>('attendance/action', { method: 'POST', body }),
 
   leaveBalances: () => api<{ leave_types: LeaveBalance[] }>('leaves/balances'),
   leaveList: () => api<{ records: LeaveRecord[] }>('leaves/list'),

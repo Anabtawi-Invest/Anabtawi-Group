@@ -54,6 +54,9 @@ export type LeaveBalance = {
   requires_allocation: boolean;
   /** When true, the employee must attach a supporting document. */
   support_document?: boolean;
+  limit_enabled?: boolean;
+  max_request?: number | null;
+  max_request_uom?: 'hour' | 'day' | string;
 };
 
 export type LeaveRecord = {

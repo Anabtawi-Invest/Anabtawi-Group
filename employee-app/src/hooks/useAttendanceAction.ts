@@ -7,6 +7,7 @@ import { Api } from '@/api/endpoints';
 import { useToast } from '@/components/Toast';
 import { useLang } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
+import { buildAttendanceGreeting, type AttendanceGreeting } from '@/lib/attendanceGreeting';
 import { keys } from './queries';
 
 type Place = { latitude: number; longitude: number; accuracy: number };
@@ -29,11 +30,12 @@ async function readPlace(): Promise<Place | 'denied' | 'unavailable'> {
 
 /** Check in / out. Location is mandatory for check-in when HR requires it; check-out never blocks on GPS. */
 export function useAttendanceAction(geoRequired: boolean, checkedIn: boolean) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'locating' | 'saving'>('idle');
+  const [greeting, setGreeting] = useState<AttendanceGreeting | null>(null);
 
   const run = async () => {
     if (busy) return;
@@ -54,6 +56,16 @@ export function useAttendanceAction(geoRequired: boolean, checkedIn: boolean) {
       const result = await Api.attendanceAction(body);
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       toast.show(result.action === 'check_in' ? t('checkedInToast') : t('checkedOutToast'));
+      setGreeting(
+        buildAttendanceGreeting({
+          action: result.action,
+          fixedSchedule: Boolean(result.greeting_fixed_schedule),
+          undertimeExempt: Boolean(result.greeting_undertime_exempt),
+          employeeId: result.employee_id ?? 0,
+          checkInUtc: result.check_in_utc,
+          lang,
+        }),
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.attendanceStatus }),
         queryClient.invalidateQueries({ queryKey: ['attendance', 'history'] }),
@@ -67,5 +79,5 @@ export function useAttendanceAction(geoRequired: boolean, checkedIn: boolean) {
     }
   };
 
-  return { run, busy, phase };
+  return { run, busy, phase, greeting, clearGreeting: () => setGreeting(null) };
 }

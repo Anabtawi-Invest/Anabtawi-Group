@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Anabtawi Employee App — HR Testing Checklist</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 14mm 12mm;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1f2937;
+    margin: 0;
+    font-size: 10pt;
+    line-height: 1.35;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #0f4c81;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 16pt;
+    color: #0f4c81;
+  }
+  .header .subtitle {
+    margin: 3px 0 0 0;
+    font-size: 9.5pt;
+    color: #4b5563;
+  }
+  .meta {
+    font-size: 9pt;
+    color: #374151;
+    text-align: right;
+  }
+  .meta span {
+    display: inline-block;
+    margin-left: 14px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  th {
+    background-color: #0f4c81;
+    color: #ffffff;
+    font-weight: 600;
+    text-align: left;
+    padding: 7px 8px;
+    font-size: 9pt;
+    border: 1px solid #0f4c81;
+  }
+  td {
+    padding: 6px 8px;
+    border: 1px solid #d1d5db;
+    vertical-align: top;
+    font-size: 9pt;
+    word-wrap: break-word;
+  }
+  tbody tr:nth-child(even) {
+    background-color: #f9fafb;
+  }
+  tr.section-row td {
+    background-color: #e8f0f8;
+    color: #0f4c81;
+    font-weight: 700;
+    font-size: 9.5pt;
+    padding: 6px 8px;
+    border-top: 1.5px solid #93c5fd;
+    border-bottom: 1.5px solid #93c5fd;
+  }
+  .col-num { width: 4%; text-align: center; }
+  .col-area { width: 16%; font-weight: 600; color: #111827; }
+  .col-step { width: 42%; }
+  .col-status { width: 12%; text-align: center; }
+  .col-tester { width: 10%; }
+  .col-notes { width: 16%; }
+  .box {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 1.2px solid #4b5563;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-right: 3px;
+  }
+  .status-opts {
+    white-space: nowrap;
+    font-size: 8.5pt;
+    color: #374151;
+  }
+  .status-opts span {
+    margin: 0 4px;
+  }
+  code {
+    background: #f3f4f6;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-family: Consolas, monospace;
+    font-size: 8.5pt;
+  }
+  .footer {
+    margin-top: 12px;
+    font-size: 8.5pt;
+    color: #6b7280;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Anabtawi Employee App — HR Testing Checklist</h1>
+    <p class="subtitle">Staging UAT Checklist for <code>/employee-portal</code> (Odoo 19)</p>
+  </div>
+  <div class="meta">
+    <span><strong>Date:</strong> ____ / ____ / 2026</span>
+    <span><strong>Environment:</strong> Staging</span>
+    <span><strong>Lead Tester:</strong> _______________________</span>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th class="col-num">#</th>
+      <th class="col-area">Feature Area</th>
+      <th class="col-step">Test Case &amp; Expected Result</th>
+      <th class="col-status">Result</th>
+      <th class="col-tester">Tester</th>
+      <th class="col-notes">Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="section-row"><td colspan="6">1. Sign-In &amp; Device Lock</td></tr>
+    <tr>
+      <td class="col-num">1</td>
+      <td class="col-area">Sign-In</td>
+      <td class="col-step">Open <code>/employee-portal</code> and sign in with a valid employee account. Home screen loads.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">2</td>
+      <td class="col-area">Invalid Login</td>
+      <td class="col-step">Enter a wrong password and confirm a clear error message is shown.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">3</td>
+      <td class="col-area">Single-Device Lock</td>
+      <td class="col-step">Try logging in from a second device with the same account; confirm access is blocked.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">4</td>
+      <td class="col-area">Reset Device (HR)</td>
+      <td class="col-step">As HR Officer in Odoo, click <strong>Reset Device</strong> on the employee form; confirm login now works on the new device.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">5</td>
+      <td class="col-area">Change Password</td>
+      <td class="col-step">Change password inside the app, sign out, and sign back in using the new password.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">2. Home, Attendance &amp; Time Off Balance</td></tr>
+    <tr>
+      <td class="col-num">6</td>
+      <td class="col-area">Check-In / Out</td>
+      <td class="col-step">Check in and check out inside the allowed geofence (works without GPS accuracy block). Live status updates.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">7</td>
+      <td class="col-area">Attendance History</td>
+      <td class="col-step">Confirm the new check-in/out appears in Attendance History and matches Odoo Attendance.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">8</td>
+      <td class="col-area">Geofence Block</td>
+      <td class="col-step">Attempt check-in outside the allowed geofence and confirm it is blocked.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">9</td>
+      <td class="col-area">Time Off Balance</td>
+      <td class="col-step">Verify Time Off balances display cleanly on Home (without progress bars).</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">3. Time Off Requests &amp; Attachments</td></tr>
+    <tr>
+      <td class="col-num">10</td>
+      <td class="col-area">Allowed Leave Types</td>
+      <td class="col-step">Confirm only leave types enabled for the Employee App appear in the New Request picker.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">11</td>
+      <td class="col-area">Leave Durations</td>
+      <td class="col-step">Submit a Full Day, Half Day, and Hours leave request and verify all three appear in Odoo Time Off.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">12</td>
+      <td class="col-area">Leave Attachment</td>
+      <td class="col-step">Select a leave type requiring a Supporting Document (e.g., Sick Leave), attach a PDF/image, submit, and verify it is attached in Odoo.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">4. Loan (Employee Advance)</td></tr>
+    <tr>
+      <td class="col-num">13</td>
+      <td class="col-area">Loan Labels</td>
+      <td class="col-step">Open the <strong>Loan</strong> tab and confirm all labels say <strong>Loan</strong> (not <em>Company Loan</em>).</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">14</td>
+      <td class="col-area">One-Time Loan</td>
+      <td class="col-step">Submit a one-time loan request; confirm Submit/Cancel hide after submit and app returns to Loan list.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">15</td>
+      <td class="col-area">Limited Loan</td>
+      <td class="col-step">Submit a limited loan (amount, monthly amount, start date) and verify total equals requested amount.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">16</td>
+      <td class="col-area">Odoo Approval &amp; Payroll</td>
+      <td class="col-step">In Odoo Approvals, confirm request uses <code>SALADV</code>, includes HR Responsible as final approver, and creates Salary Adjustment on final approval.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">5. Message HR (Two-Way Chat in Discuss)</td></tr>
+    <tr>
+      <td class="col-num">17</td>
+      <td class="col-area">Send Message (No Category)</td>
+      <td class="col-step">Open <strong>Message HR</strong>, send a message, and confirm <strong>no category</strong> picker is shown.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">18</td>
+      <td class="col-area">Message Attachment</td>
+      <td class="col-step">Send a message with an optional file attachment and confirm the file is visible in Odoo Discuss.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">19</td>
+      <td class="col-area">HR Reply in Discuss</td>
+      <td class="col-step">As HR Responsible, open <strong>Discuss → Employees Messages</strong>, reply to the employee, and confirm the reply appears in the app thread.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">20</td>
+      <td class="col-area">Admin Visibility</td>
+      <td class="col-step">As Admin (<code>Employees Messages → Administrator</code> or Settings), open Discuss and confirm all employee HR channels are visible.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">6. Manager Approvals (Time Off &amp; Loan)</td></tr>
+    <tr>
+      <td class="col-num">21</td>
+      <td class="col-area">Time Off Approvals</td>
+      <td class="col-step">Sign in as Manager, open <strong>Approvals</strong>, verify direct reports' (<code>parent_id</code>) pending Time Off requests appear, and approve/refuse one.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">6.1 Time Off Approval Sequence</td></tr>
+    <tr>
+      <td class="col-num">22</td>
+      <td class="col-area">Approval Setting</td>
+      <td class="col-step">On the Time Off type, open <strong>Time Off Requests → Approval</strong> and set <strong>By Employee's Approver and Time Off Officer</strong>. Confirm the test employee has a manager.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">23</td>
+      <td class="col-area">First Step: Manager</td>
+      <td class="col-step">Employee submits a leave. The request appears for the manager and stays <strong>To Approve</strong>. It is not fully Approved yet.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">24</td>
+      <td class="col-area">Second Approval</td>
+      <td class="col-step">Manager, without Time Off Officer rights, approves in the app. In Odoo the leave status becomes <strong>Second Approval</strong>.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">25</td>
+      <td class="col-area">Final Officer Approval</td>
+      <td class="col-step">Time Off Officer approves the same request. The leave status becomes <strong>Approved</strong>.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">26</td>
+      <td class="col-area">Manager Refusal</td>
+      <td class="col-step">Employee submits another leave. Manager refuses it. Status is <strong>Refused</strong>, and the Time Off Officer step does not run.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">27</td>
+      <td class="col-area">Daily Leave After Final Approval</td>
+      <td class="col-step">Approve a daily leave through both steps. <strong>Daily Leave Hours Counter</strong> stays unchanged after the manager step, and increases only after the Time Off Officer approval.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">28</td>
+      <td class="col-area">Full Approver Bypass</td>
+      <td class="col-step">As a user with <strong>Time Off Full Approver</strong> group, confirm they can approve without waiting for the manager gate.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">29</td>
+      <td class="col-area">Loan Approvals</td>
+      <td class="col-step">Approve/refuse a pending Loan from the Approvals tab and confirm the card disappears once decided.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">7. Extra Hours Approval</td></tr>
+    <tr>
+      <td class="col-num">30</td>
+      <td class="col-area">Auto-Refuse &lt; 45 min</td>
+      <td class="col-step">Confirm attendance extra hours under 45 minutes are auto-refused and do not appear for manager approval.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">31</td>
+      <td class="col-area">Extra Hours List &amp; Search</td>
+      <td class="col-step">Confirm extra hours ≥ 45 minutes appear in Extra Hours Approval, employee search works, and manager approve unlocks Attendance.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="6">8. Payslips, Profile, Language &amp; OTP</td></tr>
+    <tr>
+      <td class="col-num">32</td>
+      <td class="col-area">Payslips</td>
+      <td class="col-step">Open <strong>Payslips</strong> tab, verify history loads, and open/download a payslip PDF.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">33</td>
+      <td class="col-area">Profile &amp; OTP</td>
+      <td class="col-step">Open <strong>Profile</strong>, verify employee details are accurate, and confirm the employee OTP code displays properly.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">34</td>
+      <td class="col-area">English / Arabic (RTL)</td>
+      <td class="col-step">Switch language between English and Arabic (RTL) and verify layout, alignment, and labels display properly.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>Pass</span><span><i class="box"></i>Fail</span></div></td>
+      <td class="col-tester"></td>
+      <td class="col-notes"></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="footer">
+  <span>Anabtawi Group — HR UAT Checklist</span>
+  <span>Sign-off: ___________________________ &nbsp;&nbsp; Date: ____ / ____ / 2026</span>
+</div>
+
+</body>
+</html>

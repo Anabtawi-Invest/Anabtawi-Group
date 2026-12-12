@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>تطبيق موظفي عنبتاوي — قائمة اختبار الموارد البشرية</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 14mm 12mm;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    color: #1f2937;
+    margin: 0;
+    font-size: 10pt;
+    line-height: 1.5;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #0f4c81;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 16pt;
+    color: #0f4c81;
+  }
+  .header .subtitle {
+    margin: 3px 0 0 0;
+    font-size: 9.5pt;
+    color: #4b5563;
+  }
+  .meta {
+    font-size: 9pt;
+    color: #374151;
+    text-align: left;
+  }
+  .meta span {
+    display: inline-block;
+    margin-right: 14px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  th {
+    background-color: #0f4c81;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: right;
+    padding: 7px 8px;
+    font-size: 9pt;
+    border: 1px solid #0f4c81;
+  }
+  td {
+    padding: 6px 8px;
+    border: 1px solid #d1d5db;
+    vertical-align: top;
+    font-size: 9pt;
+    word-wrap: break-word;
+    text-align: right;
+  }
+  tbody tr:nth-child(even) {
+    background-color: #f9fafb;
+  }
+  tr.section-row td {
+    background-color: #e8f0f8;
+    color: #0f4c81;
+    font-weight: 700;
+    font-size: 9.5pt;
+    padding: 6px 8px;
+    border-top: 1.5px solid #93c5fd;
+    border-bottom: 1.5px solid #93c5fd;
+  }
+  .col-num { width: 4%; text-align: center; }
+  .col-area { width: 16%; font-weight: 700; color: #111827; }
+  .col-step { width: 42%; }
+  .col-status { width: 12%; text-align: center; }
+  .col-notes { width: 16%; }
+  .box {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 1.2px solid #4b5563;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-left: 3px;
+  }
+  .status-opts {
+    white-space: nowrap;
+    font-size: 8.5pt;
+    color: #374151;
+  }
+  .status-opts span {
+    margin: 0 4px;
+  }
+  code, .ltr {
+    direction: ltr;
+    unicode-bidi: embed;
+    display: inline-block;
+    background: #f3f4f6;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.5pt;
+  }
+  .footer {
+    margin-top: 12px;
+    font-size: 8.5pt;
+    color: #6b7280;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>تطبيق موظفي عنبتاوي — قائمة اختبار الموارد البشرية</h1>
+    <p class="subtitle">اختبار قبول المستخدم (UAT) على بيئة التجربة لـ <span class="ltr">/employee-portal</span> (Odoo 19)</p>
+  </div>
+  <div class="meta">
+    <span><strong>التاريخ:</strong> ____ / ____ / 2026</span>
+    <span><strong>البيئة:</strong> التجربة (Staging)</span>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th class="col-num">#</th>
+      <th class="col-area">المجال</th>
+      <th class="col-step">حالة الاختبار والنتيجة المتوقعة</th>
+      <th class="col-status">النتيجة</th>
+      <th class="col-notes">ملاحظات</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="section-row"><td colspan="5">1. تسجيل الدخول وقفل الجهاز</td></tr>
+    <tr>
+      <td class="col-num">1</td>
+      <td class="col-area">تسجيل الدخول</td>
+      <td class="col-step">افتح <code>/employee-portal</code> وسجّل الدخول بحساب موظف صحيح. تُحمَّل الشاشة الرئيسية.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">2</td>
+      <td class="col-area">تسجيل دخول خاطئ</td>
+      <td class="col-step">أدخل كلمة مرور خاطئة وتأكد من ظهور رسالة خطأ واضحة.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">3</td>
+      <td class="col-area">قفل الجهاز الواحد</td>
+      <td class="col-step">حاول تسجيل الدخول بنفس الحساب من جهاز ثانٍ، وتأكد أن الدخول مرفوض.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">4</td>
+      <td class="col-area">إعادة تعيين الجهاز (HR)</td>
+      <td class="col-step">كمسؤول موارد بشرية في Odoo، اضغط <strong>Reset Device</strong> في نموذج الموظف، وتأكد أن الدخول يعمل على الجهاز الجديد.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">5</td>
+      <td class="col-area">تغيير كلمة المرور</td>
+      <td class="col-step">غيّر كلمة المرور داخل التطبيق، ثم سجّل الخروج وادخل بكلمة المرور الجديدة.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">2. الشاشة الرئيسية والحضور ورصيد الإجازات</td></tr>
+    <tr>
+      <td class="col-num">6</td>
+      <td class="col-area">تسجيل الحضور / الانصراف</td>
+      <td class="col-step">سجّل الحضور والانصراف داخل النطاق الجغرافي المسموح (يعمل بدون حظر دقة GPS). تتحدث الحالة مباشرة.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">7</td>
+      <td class="col-area">سجل الحضور</td>
+      <td class="col-step">تأكد من ظهور الحضور/الانصراف الجديد في سجل الحضور ومطابقته لـ Odoo Attendance.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">8</td>
+      <td class="col-area">منع خارج النطاق</td>
+      <td class="col-step">حاول تسجيل الحضور خارج النطاق الجغرافي المسموح، وتأكد أنه مرفوض.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">9</td>
+      <td class="col-area">رصيد الإجازات</td>
+      <td class="col-step">تأكد من عرض أرصدة الإجازات بشكل واضح في الشاشة الرئيسية (بدون أشرطة التقدم).</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">3. طلبات الإجازة والمرفقات</td></tr>
+    <tr>
+      <td class="col-num">10</td>
+      <td class="col-area">أنواع الإجازات المسموحة</td>
+      <td class="col-step">تأكد أن قائمة طلب جديد تعرض فقط أنواع الإجازات المفعّلة للتطبيق.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">11</td>
+      <td class="col-area">مدد الإجازة</td>
+      <td class="col-step">أرسل طلبات بنوع يوم كامل، ونصف يوم، وساعات، وتأكد من ظهورها جميعاً في Odoo Time Off.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">12</td>
+      <td class="col-area">مرفق الإجازة</td>
+      <td class="col-step">اختر نوع إجازة يتطلب مستنداً داعماً (مثل الإجازة المرضية)، أرفق ملف PDF أو صورة، أرسل الطلب، وتأكد من ظهور المرفق في Odoo.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">4. السلفة (Loan)</td></tr>
+    <tr>
+      <td class="col-num">13</td>
+      <td class="col-area">تسميات السلفة</td>
+      <td class="col-step">افتح تبويب <strong>Loan</strong> وتأكد أن جميع التسميات تقول <strong>Loan</strong> (وليس <em>Company Loan</em>).</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">14</td>
+      <td class="col-area">سلفة لمرة واحدة</td>
+      <td class="col-step">أرسل طلب سلفة لمرة واحدة، وتأكد من اختفاء أزرار الإرسال/الإلغاء بعد الإرسال، والعودة إلى قائمة السلف.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">15</td>
+      <td class="col-area">سلفة محدودة</td>
+      <td class="col-step">أرسل سلفة محدودة (المبلغ، المبلغ الشهري، تاريخ البداية)، وتأكد أن الإجمالي يساوي المبلغ المطلوب.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">16</td>
+      <td class="col-area">الموافقة في Odoo والرواتب</td>
+      <td class="col-step">في Odoo Approvals، تأكد أن الطلب يستخدم <code>SALADV</code>، ويتضمن مسؤول الموارد البشرية كمعتمد أخير، وينشئ تسوية راتب (Salary Adjustment) عند الموافقة النهائية.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">5. رسالة الموارد البشرية (محادثة ثنائية في Discuss)</td></tr>
+    <tr>
+      <td class="col-num">17</td>
+      <td class="col-area">إرسال رسالة (بدون تصنيف)</td>
+      <td class="col-step">افتح تبويب <strong>Message HR</strong>، أرسل رسالة، وتأكد أنه <strong>لا يوجد</strong> حقل اختيار تصنيف.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">18</td>
+      <td class="col-area">مرفق الرسالة</td>
+      <td class="col-step">أرسل رسالة مع مرفق اختياري، وتأكد من ظهور الملف في Odoo Discuss.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">19</td>
+      <td class="col-area">رد الموارد البشرية في Discuss</td>
+      <td class="col-step">كمسؤول موارد بشرية، افتح <strong>Discuss ← Employees Messages</strong>، ورد على الموظف، وتأكد أن الرد يظهر في محادثة التطبيق.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">20</td>
+      <td class="col-area">صلاحية رؤية المدير</td>
+      <td class="col-step">كمسؤول (<code>Employees Messages ← Administrator</code> أو Settings)، افتح Discuss وتأكد من رؤية جميع قنوات الموارد البشرية للموظفين.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">6. موافقات المدير (إجازات وسلف)</td></tr>
+    <tr>
+      <td class="col-num">21</td>
+      <td class="col-area">موافقات الإجازات</td>
+      <td class="col-step">سجّل الدخول كمدير، افتح <strong>Approvals</strong>، وتأكد من ظهور طلبات الإجازة المعلقة للموظفين التابعين له (<code>parent_id</code>)، ثم وافق على طلب واحد أو ارفضه.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">6.1 تسلسل الموافقة على الإجازة</td></tr>
+    <tr>
+      <td class="col-num">22</td>
+      <td class="col-area">إعداد الموافقة</td>
+      <td class="col-step">في نوع الإجازة، افتح <strong>Time Off Requests ← Approval</strong> واضبطها على <strong>By Employee's Approver and Time Off Officer</strong>. تأكد أن الموظف التجريبي له مدير.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">23</td>
+      <td class="col-area">الخطوة الأولى: المدير</td>
+      <td class="col-step">يرسل الموظف طلب إجازة. يظهر الطلب للمدير ويبقى <strong>To Approve</strong>. لا يصبح معتمداً بالكامل بعد.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">24</td>
+      <td class="col-area">الموافقة الثانية</td>
+      <td class="col-step">يوافق المدير من التطبيق دون صلاحية Time Off Officer. تصبح حالة الإجازة في Odoo <strong>Second Approval</strong>.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">25</td>
+      <td class="col-area">موافقة مسؤول الإجازات</td>
+      <td class="col-step">يعتمد Time Off Officer نفس الطلب. تصبح حالة الإجازة <strong>Approved</strong>.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">26</td>
+      <td class="col-area">رفض المدير</td>
+      <td class="col-step">يرسل الموظف طلباً آخر، ويرفضه المدير. الحالة تصبح <strong>Refused</strong>، ولا تعمل خطوة Time Off Officer.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">27</td>
+      <td class="col-area">الإجازة اليومية بعد الموافقة النهائية</td>
+      <td class="col-step">اعتمد إجازة يومية عبر الخطوتين. عداد <strong>Daily Leave Hours Counter</strong> لا يتغير بعد خطوة المدير، ويزيد فقط بعد موافقة Time Off Officer.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">28</td>
+      <td class="col-area">تجاوز المعتمد الكامل</td>
+      <td class="col-step">كمستخدم في مجموعة <strong>Time Off Full Approver</strong>، تأكد أنه يستطيع الموافقة دون انتظار بوابة المدير.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">29</td>
+      <td class="col-area">موافقات السلف</td>
+      <td class="col-step">وافق على سلفة معلقة أو ارفضها من تبويب Approvals، وتأكد من اختفاء البطاقة بعد اتخاذ القرار.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">7. موافقة ساعات الإضافي</td></tr>
+    <tr>
+      <td class="col-num">30</td>
+      <td class="col-area">رفض تلقائي أقل من 45 دقيقة</td>
+      <td class="col-step">تأكد أن ساعات الإضافي الأقل من 45 دقيقة تُرفض تلقائياً ولا تظهر لموافقة المدير.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">31</td>
+      <td class="col-area">قائمة ساعات الإضافي والبحث</td>
+      <td class="col-step">تأكد أن ساعات الإضافي 45 دقيقة فأكثر تظهر في Extra Hours Approval، وأن البحث باسم الموظف يعمل، وأن موافقة المدير تفك قفل الحضور.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+
+    <tr class="section-row"><td colspan="5">8. كشوف الرواتب والملف الشخصي واللغة ورمز OTP</td></tr>
+    <tr>
+      <td class="col-num">32</td>
+      <td class="col-area">كشوف الرواتب</td>
+      <td class="col-step">افتح تبويب <strong>Payslips</strong>، وتأكد من تحميل السجل، وافتح/حمّل كشف راتب بصيغة PDF.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">33</td>
+      <td class="col-area">الملف الشخصي ورمز OTP</td>
+      <td class="col-step">افتح <strong>Profile</strong>، وتأكد من صحة بيانات الموظف، وأن رمز OTP للموظف يظهر بشكل صحيح.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+    <tr>
+      <td class="col-num">34</td>
+      <td class="col-area">الإنجليزية / العربية (RTL)</td>
+      <td class="col-step">بدّل اللغة بين الإنجليزية والعربية (من اليمين لليسار)، وتأكد من صحة التخطيط والمحاذاة والتسميات.</td>
+      <td class="col-status"><div class="status-opts"><span><i class="box"></i>ناجح</span><span><i class="box"></i>فاشل</span></div></td>
+      <td class="col-notes"></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="footer">
+  <span>مجموعة عنبتاوي — قائمة اختبار الموارد البشرية</span>
+  <span>التوقيع: ___________________________ &nbsp;&nbsp; التاريخ: ____ / ____ / 2026</span>
+</div>
+
+</body>
+</html>

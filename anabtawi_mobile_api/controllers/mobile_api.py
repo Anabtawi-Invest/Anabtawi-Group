@@ -583,6 +583,14 @@ class AnabtawiMobileAPI(http.Controller):
             return _error("server_error", _("Attendance could not be saved."), 500)
 
         employee.invalidate_recordset(["attendance_state"])
+        greeting_fixed_schedule = False
+        greeting_undertime_exempt = False
+        if hasattr(employee, "_pfr_is_fixed_schedule"):
+            greeting_fixed_schedule = bool(employee._pfr_is_fixed_schedule())
+        if hasattr(employee, "is_manager_exempt"):
+            greeting_undertime_exempt = bool(employee.is_manager_exempt())
+        elif "pfr_attendance_exempt" in employee._fields:
+            greeting_undertime_exempt = bool(employee.pfr_attendance_exempt)
         return _json({
             "status": "ok",
             "action": "check_in" if employee.attendance_state == "checked_in" else "check_out",
@@ -593,6 +601,9 @@ class AnabtawiMobileAPI(http.Controller):
             "check_in_utc": self._datetime_to_utc_string(attendance.check_in),
             "check_out_utc": self._datetime_to_utc_string(attendance.check_out),
             "worked_hours": round(attendance.worked_hours or 0.0, 2),
+            "employee_id": employee.id,
+            "greeting_fixed_schedule": greeting_fixed_schedule,
+            "greeting_undertime_exempt": greeting_undertime_exempt,
         })
 
     @http.route(
@@ -736,6 +747,12 @@ class AnabtawiMobileAPI(http.Controller):
             "request_date_to": date_to,
             "name": reason,
         }
+        if leave_type.request_unit == "hour" and not bool(data.get("request_unit_hours")):
+            return _error(
+                "hours_required",
+                _("This time off type must be requested in hours."),
+                422,
+            )
         if bool(data.get("request_unit_hours")):
             hour_from = _as_float(data.get("request_hour_from"))
             hour_to = _as_float(data.get("request_hour_to"))
