@@ -226,6 +226,18 @@ class LeaveBalanceReconRunMonth(models.Model):
             ph_ot = float(getattr(slip, 'overtime_holiday_hours', 0.0) or 0.0)
             rest_ot = float(getattr(slip, 'overtime_rest_hours', 0.0) or 0.0)
             pto_earned = float(getattr(slip, 'overtime_pto_hours', 0.0) or (ph_ot + rest_ot))
+            # A paid slip that was never reconciled keeps these fields at 0.
+            # The audit calculation must still use attendance and absence.
+            if 'is_reconciled' in slip._fields and not slip.is_reconciled:
+                ledger = self.env['pfr.day.ledger'].sudo().build(
+                    employee, slip.date_from, slip.date_to)
+                sett = self.env['pfr.settlement'].sudo()
+                computed = sett.compute(slip, ledger, sett.preload(slip))
+                gross_ut = float(computed.get('attendance_gross_undertime') or 0.0)
+                reg_ot = float(computed.get('overtime_regular_hours') or 0.0)
+                ph_ot = float(computed.get('overtime_holiday_hours') or 0.0)
+                rest_ot = float(computed.get('overtime_rest_hours') or 0.0)
+                pto_earned = float(computed.get('overtime_pto_hours') or (ph_ot + rest_ot))
 
             total_extra = round(extra_real * OT_RATE + reg_ot, 2)
             covered_extra = round(min(gross_ut, total_extra), 2)
