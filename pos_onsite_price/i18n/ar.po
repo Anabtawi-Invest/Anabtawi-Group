@@ -211,3 +211,123 @@ msgstr "صحيح عندما يختار الكاشير بالموقع أو الت
 #. module: pos_onsite_price
 msgid "Cashier choice from the on-site pricing popup."
 msgstr "اختيار الكاشير من نافذة تسعير الموقع."
+
+#. module: pos_onsite_price
+msgid "Override price per kilo"
+msgstr "تعديل السعر للكيلو"
+
+#. module: pos_onsite_price
+msgid "Manager OTP"
+msgstr "رمز المدير"
+
+#. module: pos_onsite_price
+msgid "Verify"
+msgstr "تحقق"
+
+#. module: pos_onsite_price
+msgid "Price per kilo"
+msgstr "السعر للكيلو"
+
+#. module: pos_onsite_price
+msgid "Configured price per kilo"
+msgstr "السعر المعتمد للكيلو"
+
+#. module: pos_onsite_price
+msgid "Manager price already authorized for this order."
+msgstr "تم اعتماد سعر المدير لهذا الطلب."
+
+#. module: pos_onsite_price
+msgid "OTP is required."
+msgstr "رمز التحقق مطلوب."
+
+#. module: pos_onsite_price
+msgid "Authorization failed."
+msgstr "فشل التفويض."
+
+#. module: pos_onsite_price
+msgid "Cannot validate the manager OTP right now."
+msgstr "تعذر التحقق من رمز المدير الآن."
+
+#. module: pos_onsite_price
+msgid "Manager authorization is required to override the price per kilo."
+msgstr "يلزم تفويض المدير لتعديل السعر للكيلو."
+
+#. module: pos_onsite_price
+msgid "OTP value does not match the stored manager password."
+msgstr "رمز التحقق لا يطابق كلمة مرور المدير المحفوظة."
+
+#. module: pos_onsite_price
+msgid "OTP has expired."
+msgstr "انتهت صلاحية رمز التحقق."
+
+#. module: pos_onsite_price
+msgid "OTP has expired (older than 5 minutes)."
+msgstr "انتهت صلاحية رمز التحقق (أقدم من 5 دقائق)."
+
+#. module: pos_onsite_price
+msgid "Manager has no OTP stored. Generate a new OTP and try again."
+msgstr "لا يوجد رمز تحقق محفوظ للمدير. أنشئ رمزاً جديداً ثم حاول مرة أخرى."
+
+#. module: pos_onsite_price
+msgid "Manager OTP has no generation timestamp."
+msgstr "رمز المدير لا يحتوي على وقت إنشاء."
+
+#. module: pos_onsite_price
+msgid "OTP must be numeric."
+msgstr "رمز التحقق يجب أن يكون رقمياً."
+
+#. module: pos_onsite_price
+msgid "Manager employee record was not found."
+msgstr "لم يتم العثور على سجل موظف المدير."
+
+#. module: pos_onsite_price
+msgid "Point of Sale configuration was not found."
+msgstr "لم يتم العثور على إعداد نقطة البيع."
+
+#. module: pos_onsite_price
+msgid "Please configure an Advance Orders Manager with an employee record on this POS."
+msgstr "يرجى تعيين مدير طلبات العربون مع سجل موظف على نقطة البيع هذه."
+
+#. module: pos_onsite_price
+msgid "Employee OTP validation is not available."
+msgstr "التحقق من رمز الموظف غير متاح."
+
+#. module: pos_onsite_price
+msgid "OTP validation failed (%s)."
+msgstr "فشل التحقق من رمز التحقق (%s)."
+
+#. module: pos_onsite_price
+msgid "Authorization failed. %s"
+msgstr "فشل التفويض. %s"
+
+#. module: pos_onsite_price
+msgid "Manager Price Override"
+msgstr "تعديل سعر المدير"
+
+#. module: pos_onsite_price
+msgid "Configured Price Per Kilo"
+msgstr "السعر المعتمد للكيلو"
+
+#. module: pos_onsite_price
+msgid "Override Price Per Kilo"
+msgstr "سعر التعديل للكيلو"
+
+#. module: pos_onsite_price
+msgid "Override Manager"
+msgstr "المدير المعتمد"
+
+#. module: pos_onsite_price
+msgid "True when the branch manager authorized a custom price per kilo."
+msgstr "صحيح عندما يعتمد مدير الفرع سعراً مخصصاً للكيلو."
+
+#. module: pos_onsite_price
+msgid "Range price per kilo before any manager override."
+msgstr "سعر النطاق للكيلو قبل أي تعديل من المدير."
+
+#. module: pos_onsite_price
+msgid "Manager price per kilo applied to listed On-Site / Cutting products."
+msgstr "سعر المدير للكيلو المطبق على منتجات الموقع / التقطيع المدرجة."
+
+#. module: pos_onsite_price
+msgid "Branch manager who authorized the kilo-price override."
+msgstr "مدير الفرع الذي اعتمد تعديل سعر الكيلو."

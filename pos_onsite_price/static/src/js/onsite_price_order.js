@@ -15,6 +15,25 @@ patch(PosOrder.prototype, {
         if (this.model?.fields?.onsite_service_type) {
             data.onsite_service_type = serviceType;
         }
+        const state = this.uiState?.onsitePricing || {};
+        const overridden = Boolean(
+            state.priceOverridden &&
+                (serviceType === SERVICE_TYPE.ON_SITE || serviceType === SERVICE_TYPE.CUTTING)
+        );
+        if (this.model?.fields?.onsite_price_overridden) {
+            data.onsite_price_overridden = overridden;
+        }
+        if (this.model?.fields?.onsite_configured_price_per_kilo) {
+            data.onsite_configured_price_per_kilo = Number(state.configuredPricePerKilo || 0);
+        }
+        if (this.model?.fields?.onsite_override_price_per_kilo) {
+            data.onsite_override_price_per_kilo = overridden
+                ? Number(state.overridePricePerKilo || 0)
+                : 0;
+        }
+        if (this.model?.fields?.onsite_override_manager_id) {
+            data.onsite_override_manager_id = overridden ? state.managerEmployeeId || false : false;
+        }
         return data;
     },
 });

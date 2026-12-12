@@ -67,6 +67,10 @@ export class AdvanceOrderFormPopup extends Component {
             hideSiteServiceCheckbox: false,
             onsite_service_type: "none",
             onsite_service_unit_price: 0,
+            onsite_price_overridden: false,
+            onsite_configured_price_per_kilo: 0,
+            onsite_override_price_per_kilo: 0,
+            onsite_override_manager_id: false,
         });
 
         onMounted(async () => {
@@ -291,6 +295,10 @@ export class AdvanceOrderFormPopup extends Component {
             site_service_config: this.state.site_service_config,
             onsite_service_type: this.state.onsite_service_type || "none",
             onsite_service_unit_price: this.state.onsite_service_unit_price || 0,
+            onsite_price_overridden: Boolean(this.state.onsite_price_overridden),
+            onsite_configured_price_per_kilo: this.state.onsite_configured_price_per_kilo || 0,
+            onsite_override_price_per_kilo: this.state.onsite_override_price_per_kilo || 0,
+            onsite_override_manager_id: this.state.onsite_override_manager_id || false,
         });
         this.props.close();
     }

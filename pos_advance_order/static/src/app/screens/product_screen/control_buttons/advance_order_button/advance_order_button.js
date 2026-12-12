@@ -293,6 +293,11 @@ patch(ControlButtons.prototype, {
             employee_id: popupPayload.employee_id || false,
             discount_id: popupPayload.discount_id || false,
             site_service: popupPayload.site_service || false,
+            onsite_service_type: popupPayload.onsite_service_type || "none",
+            onsite_price_overridden: Boolean(popupPayload.onsite_price_overridden),
+            onsite_configured_price_per_kilo: popupPayload.onsite_configured_price_per_kilo || 0,
+            onsite_override_price_per_kilo: popupPayload.onsite_override_price_per_kilo || 0,
+            onsite_override_manager_id: popupPayload.onsite_override_manager_id || false,
             lines: lines,
         };
 

@@ -2,7 +2,7 @@
 {
     "name": "POS On-Site Prices",
     "author": "Anabtawi",
-    "version": "19.0.1.0.26",
+    "version": "19.0.1.0.27",
     "category": "Point of Sale",
     "summary": "Quantity-range kilo pricing for on-site, cutting, and pledge POS orders",
     "license": "LGPL-3",
@@ -10,10 +10,12 @@
         "point_of_sale",
         "pos_advance_order",
         "pos_pledge_order",
+        "employee_request",
     ],
     "data": [
         "security/ir.model.access.csv",
         "views/pos_onsite_price_views.xml",
+        "views/pos_advance_order_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

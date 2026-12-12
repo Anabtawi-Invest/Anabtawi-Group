@@ -61,6 +61,16 @@ patch(AdvanceOrderFormPopup.prototype, {
             serviceType === SERVICE_TYPE.CUTTING
                 ? Number(state?.cuttingServicePrice || 0)
                 : Number(state?.servicePrice || 0);
+        const overridden = Boolean(
+            state?.priceOverridden &&
+                (serviceType === SERVICE_TYPE.ON_SITE || serviceType === SERVICE_TYPE.CUTTING)
+        );
+        this.state.onsite_price_overridden = overridden;
+        this.state.onsite_configured_price_per_kilo = Number(state?.configuredPricePerKilo || 0);
+        this.state.onsite_override_price_per_kilo = overridden
+            ? Number(state?.overridePricePerKilo || 0)
+            : 0;
+        this.state.onsite_override_manager_id = overridden ? state?.managerEmployeeId || false : false;
         return super.confirm(...arguments);
     },
 });

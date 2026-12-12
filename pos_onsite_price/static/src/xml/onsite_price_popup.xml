@@ -27,12 +27,65 @@
                         <t t-esc="pledgeLabel"/>
                     </button>
                 </div>
+
+                <div t-if="canOverride" class="mt-3 border rounded p-3">
+                    <div class="form-check mb-2">
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="onsite_manager_price_override"
+                            t-att-checked="state.overrideEnabled"
+                            t-on-change="toggleOverride"
+                        />
+                        <label class="form-check-label fw-bold" for="onsite_manager_price_override">
+                            <t t-esc="overrideLabel"/>
+                        </label>
+                    </div>
+                    <div class="text-muted small mb-2">
+                        <t t-esc="configuredPriceLabel"/>:
+                        <t t-esc="configuredPricePerKilo"/>
+                    </div>
+
+                    <div t-if="state.overrideEnabled and !state.otpVerified" class="d-flex gap-2 align-items-end">
+                        <div class="flex-grow-1">
+                            <label class="form-label mb-1" t-esc="otpLabel"/>
+                            <input
+                                type="password"
+                                class="form-control"
+                                autocomplete="off"
+                                t-att-value="state.otp"
+                                t-on-input="onOtpInput"
+                                t-on-keydown="(ev) => ev.key === 'Enter' and this.verifyOtp()"
+                            />
+                        </div>
+                        <button
+                            class="btn btn-primary"
+                            t-att-disabled="state.otpChecking"
+                            t-on-click.stop="verifyOtp"
+                            t-esc="verifyLabel"/>
+                    </div>
+
+                    <div t-if="state.otpError" class="text-danger small mt-2" t-esc="state.otpError"/>
+
+                    <div t-if="state.overrideEnabled and state.otpVerified" class="mt-2">
+                        <div t-if="props.previousAnswer and props.previousAnswer.priceOverridden" class="text-success small mb-2" t-esc="authorizedLabel"/>
+                        <label class="form-label mb-1" t-esc="priceLabel"/>
+                        <input
+                            type="number"
+                            class="form-control"
+                            min="0"
+                            step="any"
+                            t-att-value="state.overridePrice"
+                            t-on-input="onPriceInput"
+                        />
+                    </div>
+                </div>
             </div>
             <t t-set-slot="footer">
                 <button class="btn btn-light" t-on-click.stop="cancel" t-esc="cancelLabel"/>
                 <button
                     class="btn btn-primary"
-                    t-att-disabled="!state.selected"
+                    t-att-disabled="!canConfirm"
                     t-on-click.stop="confirm"
                     t-esc="confirmLabel"/>
             </t>

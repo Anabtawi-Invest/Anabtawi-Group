@@ -2,7 +2,7 @@
 import logging
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
 
 _logger = logging.getLogger(__name__)
@@ -81,6 +81,68 @@ class PosOnsitePriceMenu(models.Model):
     @api.model
     def _load_pos_data_fields(self, config):
         return ["id", "name", "pos_config_id"]
+
+    @api.model
+    def _onsite_manager_otp_messages(self):
+        return {
+            "mismatch": _("OTP value does not match the stored manager password."),
+            "expired": _("OTP has expired."),
+            "expired_fallback_5min": _("OTP has expired (older than 5 minutes)."),
+            "no_stored_password": _(
+                "Manager has no OTP stored. Generate a new OTP and try again."
+            ),
+            "missing_generated_at": _("Manager OTP has no generation timestamp."),
+            "not_numeric": _("OTP must be numeric."),
+            "missing_employee_or_password": _("OTP is required."),
+            "employee_not_found": _("Manager employee record was not found."),
+        }
+
+    @api.model
+    def pos_validate_manager_price_override(self, config_id, password):
+        """Validate the branch manager OTP before allowing a kilo-price override."""
+        config = self.env["pos.config"].sudo().browse(int(config_id or 0)).exists()
+        if not config:
+            raise UserError(_("Point of Sale configuration was not found."))
+
+        password = str(password or "").strip()
+        if not password:
+            raise UserError(_("OTP is required."))
+
+        manager_user = getattr(config, "advance_order_manager_id", False)
+        manager_employee = manager_user.employee_id if manager_user else False
+        if not manager_employee:
+            raise UserError(
+                _("Please configure an Advance Orders Manager with an employee record on this POS.")
+            )
+
+        Employee = self.env["hr.employee"].sudo()
+        if not hasattr(Employee, "pos_employee_request_password_diag"):
+            raise UserError(_("Employee OTP validation is not available."))
+
+        diag = Employee.pos_employee_request_password_diag(manager_employee.id, password)
+        if not diag.get("ok"):
+            reason = diag.get("reason") or "unknown"
+            _logger.warning(
+                "[ONSITE] manager kilo override OTP FAILED config_id=%s manager_employee_id=%s reason=%s",
+                config.id,
+                manager_employee.id,
+                reason,
+            )
+            detail = self._onsite_manager_otp_messages().get(
+                reason, _("OTP validation failed (%s).") % reason
+            )
+            raise UserError(_("Authorization failed. %s") % detail)
+
+        _logger.info(
+            "[ONSITE] manager kilo override OTP OK config_id=%s manager_employee_id=%s",
+            config.id,
+            manager_employee.id,
+        )
+        return {
+            "authorized": True,
+            "manager_employee_id": manager_employee.id,
+            "manager_name": manager_employee.name,
+        }
 
 
 class PosOnsitePriceRange(models.Model):

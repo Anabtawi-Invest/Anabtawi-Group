@@ -76,6 +76,11 @@ class PosAdvanceOrderController(http.Controller):
         employee_id = payload.get("employee_id")
         discount_id = payload.get("discount_id")
         site_service = bool(payload.get("site_service"))
+        onsite_service_type = payload.get("onsite_service_type") or ("on_site" if site_service else "none")
+        onsite_price_overridden = bool(payload.get("onsite_price_overridden"))
+        onsite_configured_price_per_kilo = float(payload.get("onsite_configured_price_per_kilo") or 0.0)
+        onsite_override_price_per_kilo = float(payload.get("onsite_override_price_per_kilo") or 0.0)
+        onsite_override_manager_id = payload.get("onsite_override_manager_id") or False
         _logger.warning(
             "[PLEDGE_CLOSING] create_advance_order request site_service=%s raw=%s partner_id=%s",
             site_service,
@@ -202,6 +207,19 @@ class PosAdvanceOrderController(http.Controller):
         }
         if site_service:
             create_vals["site_service"] = True
+        if "onsite_service_type" in request.env["pos.advance.order"]._fields:
+            create_vals["onsite_service_type"] = onsite_service_type
+        if onsite_price_overridden and "onsite_price_overridden" in request.env["pos.advance.order"]._fields:
+            create_vals.update(
+                {
+                    "onsite_price_overridden": True,
+                    "onsite_configured_price_per_kilo": onsite_configured_price_per_kilo,
+                    "onsite_override_price_per_kilo": onsite_override_price_per_kilo,
+                    "onsite_override_manager_id": int(onsite_override_manager_id)
+                    if onsite_override_manager_id
+                    else False,
+                }
+            )
         if employee_id:
             create_vals["employee_id"] = int(employee_id)
         if discount_id:

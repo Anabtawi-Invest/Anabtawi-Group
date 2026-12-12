@@ -226,7 +226,18 @@ export function findOnsiteRange(ranges, serviceType, effectiveQty) {
     });
 }
 
-export function applyOnsitePricesToOrder(order, serviceType, config) {
+export function getConfiguredPricePerKilo(order, config, serviceType) {
+    const type = normalizeServiceType(serviceType);
+    if (type === SERVICE_TYPE.NONE || !config) {
+        return 0;
+    }
+    const productById = getOnsiteProductMultipleMap(config);
+    const orderTotalEffectiveQty = computeOrderTotalEffectiveQty(order, productById);
+    const range = findOnsiteRange(config.ranges, type, orderTotalEffectiveQty);
+    return toNumber(range?.price_per_kilo);
+}
+
+export function applyOnsitePricesToOrder(order, serviceType, config, overridePricePerKilo = 0) {
     const type = normalizeServiceType(serviceType);
     const productById = getOnsiteProductMultipleMap(config);
     const orderTotalEffectiveQty = computeOrderTotalEffectiveQty(order, productById);
@@ -243,7 +254,9 @@ export function applyOnsitePricesToOrder(order, serviceType, config) {
             serviceType: type,
         };
     }
-    const pricePerKilo = toNumber(range.price_per_kilo);
+    const configuredPricePerKilo = toNumber(range.price_per_kilo);
+    const overridePrice = toNumber(overridePricePerKilo);
+    const pricePerKilo = overridePrice > 0 ? overridePrice : configuredPricePerKilo;
     const changes = [];
     for (const line of getOnsiteProductLines(order)) {
         const productId = getOnsiteLineProductId(line);
@@ -277,6 +290,8 @@ export function applyOnsitePricesToOrder(order, serviceType, config) {
         changes,
         orderTotalEffectiveQty,
         pricePerKilo,
+        configuredPricePerKilo,
+        priceOverridden: overridePrice > 0,
         range,
         serviceType: type,
         servicePrice: toNumber(range.service_price),
@@ -303,6 +318,11 @@ export function getOnsiteUiState(order) {
             servicePrice: 0,
             cuttingServicePrice: 0,
             signature: "",
+            priceOverridden: false,
+            configuredPricePerKilo: 0,
+            overridePricePerKilo: 0,
+            managerEmployeeId: false,
+            managerName: "",
         };
     }
     return order.uiState.onsitePricing;
@@ -350,19 +370,39 @@ export function shouldPromptOnsitePricing(order, config) {
 function storeOnsiteAnswer(order, serviceType, config, priceInfo = {}) {
     const type = normalizeServiceType(serviceType);
     const state = getOnsiteUiState(order);
+    const canOverride = type === SERVICE_TYPE.ON_SITE || type === SERVICE_TYPE.CUTTING;
+    const overridePrice = canOverride ? toNumber(priceInfo.overridePricePerKilo) : 0;
+    const priceOverridden = Boolean(canOverride && priceInfo.priceOverridden && overridePrice > 0);
     if (state) {
         state.applied = true;
         state.serviceType = type;
-        state.isOnSite = type === SERVICE_TYPE.ON_SITE || type === SERVICE_TYPE.CUTTING;
+        state.isOnSite = canOverride;
         state.servicePrice = toNumber(priceInfo.servicePrice);
         state.cuttingServicePrice = toNumber(priceInfo.cuttingServicePrice);
         state.signature = getOnsiteOrderSignature(order, config);
+        state.priceOverridden = priceOverridden;
+        state.configuredPricePerKilo = toNumber(priceInfo.configuredPricePerKilo);
+        state.overridePricePerKilo = priceOverridden ? overridePrice : 0;
+        state.managerEmployeeId = priceOverridden ? priceInfo.managerEmployeeId || false : false;
+        state.managerName = priceOverridden ? priceInfo.managerName || "" : "";
     }
     if (order?.model?.fields?.is_onsite_order) {
         order.is_onsite_order = type === SERVICE_TYPE.ON_SITE || type === SERVICE_TYPE.CUTTING;
     }
     if (order?.model?.fields?.onsite_service_type) {
         order.onsite_service_type = type;
+    }
+    if (order?.model?.fields?.onsite_price_overridden) {
+        order.onsite_price_overridden = priceOverridden;
+    }
+    if (order?.model?.fields?.onsite_configured_price_per_kilo) {
+        order.onsite_configured_price_per_kilo = toNumber(priceInfo.configuredPricePerKilo);
+    }
+    if (order?.model?.fields?.onsite_override_price_per_kilo) {
+        order.onsite_override_price_per_kilo = priceOverridden ? overridePrice : 0;
+    }
+    if (order?.model?.fields?.onsite_override_manager_id) {
+        order.onsite_override_manager_id = priceOverridden ? priceInfo.managerEmployeeId || false : false;
     }
 }
 
@@ -478,22 +518,80 @@ export async function promptAndApplyOnsitePricing({
     if (skipReason) {
         return { skipped: true, reason: skipReason };
     }
-    logOnsite(`${source}: opening service-type popup`);
-    const payload = await makeAwaitable(dialog, OnSitePricePopup, { pos });
+    const previousState = getOnsiteUiState(order);
+    if (
+        previousState?.applied &&
+        previousState.priceOverridden &&
+        previousState.overridePricePerKilo > 0 &&
+        (previousState.serviceType === SERVICE_TYPE.ON_SITE ||
+            previousState.serviceType === SERVICE_TYPE.CUTTING) &&
+        config &&
+        orderHasOnsiteProducts(order, config)
+    ) {
+        applyOnsitePricesToOrder(
+            order,
+            previousState.serviceType,
+            config,
+            previousState.overridePricePerKilo
+        );
+    }
+    const previousAnswer =
+        previousState?.applied && previousState.serviceType
+            ? {
+                  serviceType: previousState.serviceType,
+                  priceOverridden: Boolean(previousState.priceOverridden),
+                  overridePricePerKilo: toNumber(previousState.overridePricePerKilo),
+                  configuredPricePerKilo: toNumber(previousState.configuredPricePerKilo),
+                  managerEmployeeId: previousState.managerEmployeeId || false,
+                  managerName: previousState.managerName || "",
+              }
+            : null;
+    logOnsite(`${source}: opening service-type popup`, { previousAnswer });
+    const payload = await makeAwaitable(dialog, OnSitePricePopup, {
+        pos,
+        previousAnswer,
+        configuredPrices: {
+            on_site: getConfiguredPricePerKilo(order, config, SERVICE_TYPE.ON_SITE),
+            cutting: getConfiguredPricePerKilo(order, config, SERVICE_TYPE.CUTTING),
+        },
+    });
     logOnsite(`${source}: popup result`, payload);
     if (!payload?.serviceType) {
         return { cancelled: true };
     }
     const serviceType = normalizeServiceType(payload.serviceType);
+    const priceOverride =
+        (serviceType === SERVICE_TYPE.ON_SITE || serviceType === SERVICE_TYPE.CUTTING) &&
+        Boolean(payload.priceOverride) &&
+        toNumber(payload.overridePricePerKilo) > 0;
+    if (priceOverride && !payload.managerEmployeeId) {
+        notification.add(_t("Manager authorization is required to override the price per kilo."), {
+            type: "danger",
+        });
+        return { error: true };
+    }
     let changes = [];
-    let priceInfo = { servicePrice: 0, cuttingServicePrice: 0 };
+    let priceInfo = {
+        servicePrice: 0,
+        cuttingServicePrice: 0,
+        priceOverridden: priceOverride,
+        configuredPricePerKilo: toNumber(payload.configuredPricePerKilo),
+        overridePricePerKilo: priceOverride ? toNumber(payload.overridePricePerKilo) : 0,
+        managerEmployeeId: priceOverride ? payload.managerEmployeeId : false,
+        managerName: priceOverride ? payload.managerName || "" : "",
+    };
     // None: keep normal product prices, do not match ranges — only pledges (below).
     if (
         serviceType !== SERVICE_TYPE.NONE &&
         config &&
         orderHasOnsiteProducts(order, config)
     ) {
-        const result = applyOnsitePricesToOrder(order, serviceType, config);
+        const result = applyOnsitePricesToOrder(
+            order,
+            serviceType,
+            config,
+            priceOverride ? payload.overridePricePerKilo : 0
+        );
         if (!result.ok) {
             logOnsite(`${source}: price error`, result);
             notification.add(result.error, { type: "danger" });
@@ -501,8 +599,10 @@ export async function promptAndApplyOnsitePricing({
         }
         changes = result.changes || [];
         priceInfo = {
+            ...priceInfo,
             servicePrice: result.servicePrice,
             cuttingServicePrice: result.cuttingServicePrice,
+            configuredPricePerKilo: result.configuredPricePerKilo,
         };
     }
     storeOnsiteAnswer(order, serviceType, config, priceInfo);
