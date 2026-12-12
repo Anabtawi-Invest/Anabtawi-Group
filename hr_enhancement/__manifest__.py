@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "HR Enhancement",
-    "version": "19.0.1.4.0",
+    "version": "19.0.1.4.4",
     "category": "Human Resources",
     "summary": "Time off, attendance card PDF, regulated employee documents",
     "depends": ["hr", "hr_holidays", "hr_attendance", "mail", "hr_health_insurance"],
@@ -9,6 +9,7 @@
         "security/ir.model.access.csv",
         "data/hr_health_document_type_data.xml",
         "views/hr_employee_personal_views.xml",
+        "views/res_config_settings_views.xml",
         "data/employee_document_migrate.xml",
         "data/employee_document_cron.xml",
         "reports/attendance_card_report.xml",
