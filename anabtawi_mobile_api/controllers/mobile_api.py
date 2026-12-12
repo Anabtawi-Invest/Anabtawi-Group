@@ -425,22 +425,15 @@ class AnabtawiMobileAPI(http.Controller):
         employee, user, _token, error = self._require_employee()
         if error:
             return error
-        # Self-service OTP generation is disabled. Codes are assigned daily at 03:00.
-        # Return the current daily OTP so older apps that still call generate do not break.
-        if "employee_password" not in employee._fields:
+        if "employee_password" not in employee._fields or not hasattr(employee, "action_generate_employee_portal_otp"):
             return _error("otp_not_available", _("Employee OTP is not installed."), 501)
-        now = fields.Datetime.now()
-        expires_at = employee.employee_password_expires_at
-        otp = ""
-        if employee.employee_password and (not expires_at or expires_at > now):
-            otp = str(employee.employee_password)
+        try:
+            result = employee.action_generate_employee_portal_otp()
+        except UserError as exc:
+            return _error("otp_not_available", str(exc), 422)
+        otp = str(result.get("otp_number") or result.get("employee_otp") or "")
         if not otp:
-            return _error(
-                "otp_not_ready",
-                _("No daily OTP is available yet. Codes are generated automatically every day at 03:00."),
-                404,
-            )
-        expires_in = max(0, int((expires_at - now).total_seconds())) if expires_at else 0
+            return _error("otp_not_ready", _("Could not generate a code. Please try again."), 500)
         return _json({
             "status": "ok",
             "success": True,
@@ -448,10 +441,10 @@ class AnabtawiMobileAPI(http.Controller):
             "employee_id": employee.id,
             "employee_otp": otp,
             "otp_number": otp,
-            "otp_expires_at": fields.Datetime.to_string(expires_at) if expires_at else None,
-            "expires_in_seconds": expires_in,
-            "generation_disabled": True,
-            "message": _("OTP generation is disabled. Showing today's daily code."),
+            "otp_expires_at": result.get("otp_expires_at"),
+            "expires_in_seconds": int(result.get("expires_in_seconds") or 300),
+            "generation_disabled": False,
+            "message": _("A new code was generated."),
         })
 
     def _employee_tzinfo(self, employee):

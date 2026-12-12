@@ -6,6 +6,8 @@ const iso = (offset = 0) => {
 };
 
 let checkedIn = false;
+let mockOtp = '';
+let mockOtpExpiresAt = 0;
 const leaves: any[] = [
   { id: 1, name: 'Family trip', type: 'Annual Leave', date_from: iso(12), date_to: iso(16), hour_from: null, hour_to: null, days: 5, state: 'confirm' },
   { id: 2, name: 'Doctor appointment', type: 'Sick Leave', date_from: iso(-6), date_to: iso(-6), hour_from: 10, hour_to: 12, days: 0.25, state: 'validate' },
@@ -43,12 +45,16 @@ export function mockResponse(
           uid: 7, employee_id: 7, login: 'maya@anabtawi.com', name: 'Maya Al-Zoubi', job_title: 'Branch Supervisor (1042)',
           employee_number: '1042', department_name: 'Retail Operations', work_location: 'Amman — Abdoun Branch',
           mobile_phone: '+962 79 555 0142', company_name: 'Anabtawi Group', geo_required: false, allow_remote: false,
-          otp_number: '', otp_expires_in_seconds: 0,
+          otp_number: mockOtpExpiresAt > Date.now() ? mockOtp : '',
+          otp_expires_in_seconds: mockOtpExpiresAt > Date.now() ? Math.max(0, Math.ceil((mockOtpExpiresAt - Date.now()) / 1000)) : 0,
           device: { device_uid: 'x', device_name: 'Maya’s iPhone', platform: 'ios', manufacturer: 'Apple', model_name: 'iPhone 16', app_version: '2.0.0', registered_ip: '', last_ip: '', registered_at: null, last_login: '2026-10-26 06:41:00' },
         }),
       };
-    case 'employee/otp/generate':
-      return { status: 200, data: ok({ otp_number: '482915', expires_in_seconds: 300 }) };
+    case 'employee/otp/generate': {
+      mockOtp = String(10000 + Math.floor(Math.random() * 90000));
+      mockOtpExpiresAt = Date.now() + 300_000;
+      return { status: 200, data: ok({ otp_number: mockOtp, expires_in_seconds: 300 }) };
+    }
     case 'attendance/status':
       return { status: 200, data: ok({ attendance_state: checkedIn ? 'checked_in' : 'checked_out', today_worked_hours: checkedIn ? 0.4 : 5.5, geo_required: false, allow_remote: false, open_attendance_id: checkedIn ? 99 : null }) };
     case 'attendance/action':
