@@ -16,7 +16,7 @@ tracking allocations and leave deductions chronologically:
 * Description (e.g. Monthly Auto Credit, Subtractive Hours, Reconciled from system, Notes)
 * Total Days / Sum
 * Dual Export: Excel (.xlsx) and PDF (QWeb).
-* Menu location: Time Off > Reporting > TIME OFF BALANCES REPORT.
+* The reporting menu is removed. Balance Sheet Audit is the balance review used instead.
     """,
     "author": "Anabtawi Group / Nabil",
     "license": "LGPL-3",
