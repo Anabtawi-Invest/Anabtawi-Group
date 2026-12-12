@@ -48,12 +48,4 @@
         <field name="view_id" ref="view_time_off_balances_wizard_form"/>
     </record>
 
-    <!-- Menu Item under Time Off > Reporting -->
-    <menuitem
-        id="menu_time_off_balances_report"
-        name="TIME OFF BALANCES REPORT"
-        parent="hr_holidays.menu_hr_holidays_report"
-        action="action_time_off_balances_wizard"
-        sequence="15"/>
-
 </odoo>
