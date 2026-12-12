@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/i18n';
@@ -15,6 +15,8 @@ type Props = {
   back?: boolean;
   /** Override back navigation (e.g. replace to a tab when history is empty). */
   onBack?: () => void;
+  /** Used when the back button is pressed and there is no screen to return to. */
+  backHref?: Href;
   refreshing?: boolean;
   onRefresh?: () => void;
   /** Extra bottom space so content clears a fixed bar */
@@ -31,6 +33,7 @@ export function Screen({
   right,
   back,
   onBack,
+  backHref = '/',
   refreshing,
   onRefresh,
   bottomInset = 24,
@@ -48,7 +51,11 @@ export function Screen({
       onBack();
       return;
     }
-    if (router.canGoBack()) router.back();
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace(backHref);
   };
 
   const header =

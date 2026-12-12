@@ -65,6 +65,33 @@ const checkout = buildAttendanceGreeting({
   undertimeExempt: false,
   employeeId: 42,
   checkInUtc: '2026-12-12 04:45:00',
+  checkOutUtc: '2026-12-12 14:10:00',
+  lang: 'en',
+});
+const checkoutAgain = buildAttendanceGreeting({
+  action: 'check_out',
+  fixedSchedule: true,
+  undertimeExempt: false,
+  employeeId: 42,
+  checkInUtc: '2026-12-12 04:45:00',
+  checkOutUtc: '2026-12-12 14:10:00',
+  lang: 'en',
+});
+const checkoutArabic = buildAttendanceGreeting({
+  action: 'check_out',
+  fixedSchedule: true,
+  undertimeExempt: false,
+  employeeId: 42,
+  checkInUtc: '2026-12-12 04:45:00',
+  checkOutUtc: '2026-12-12 14:10:00',
+  lang: 'ar',
+});
+const checkoutFactory = buildAttendanceGreeting({
+  action: 'check_out',
+  fixedSchedule: false,
+  undertimeExempt: false,
+  employeeId: 42,
+  checkOutUtc: '2026-12-12 14:10:00',
   lang: 'en',
 });
 const lateExempt = buildAttendanceGreeting({
@@ -85,7 +112,10 @@ check('07:45 UTC conversion is early', early?.category === 'early', early?.messa
 check('same employee and date keeps the same message', early?.message === earlyAgain?.message, early?.message);
 check('Arabic greeting is used for Arabic', /[\u0600-\u06FF]/.test(arabic?.message ?? ''), arabic?.message);
 check('factory or flexible employee gets no greeting', factory === null);
-check('check-out gets no greeting', checkout === null);
+check('fixed-schedule check-out gets a kind sentence', checkout?.category === 'checkout' && Boolean(checkout.message), checkout?.message);
+check('same check-out keeps the same sentence', checkout?.message === checkoutAgain?.message, checkout?.message);
+check('Arabic check-out uses a farewell', /رافقتك السلامة|بالسلامة/.test(checkoutArabic?.message ?? ''), checkoutArabic?.message);
+check('factory check-out gets no sentence', checkoutFactory === null);
 check('exempt late check-in uses a positive message', lateExempt?.category === 'ontime', lateExempt?.message);
 check('another employee can receive a message', Boolean(otherEmployee?.message), otherEmployee?.message);
 

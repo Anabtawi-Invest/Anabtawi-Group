@@ -91,6 +91,14 @@ export default function NewLeave() {
     }
   };
 
+  const leaveScreen = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/requests');
+  };
+
   const submit = async () => {
     const next: Record<string, string> = {};
     if (!selected) next.type = t('chooseType');
@@ -134,7 +142,7 @@ export default function NewLeave() {
       queryClient.invalidateQueries({ queryKey: keys.leaves });
       queryClient.invalidateQueries({ queryKey: keys.balances });
       queryClient.invalidateQueries({ queryKey: keys.managerSummary });
-      router.back();
+      leaveScreen();
     } catch (error) {
       toast.show(errorMessage(error, t), 'error');
     } finally {
@@ -143,7 +151,7 @@ export default function NewLeave() {
   };
 
   return (
-    <Screen title={t('newLeaveTitle')} back bottomInset={40}>
+    <Screen title={t('newLeaveTitle')} back onBack={leaveScreen} bottomInset={40}>
       {balances.isLoading ? (
         <View style={{ gap: space.md }}>
           <Skeleton height={64} round={14} />

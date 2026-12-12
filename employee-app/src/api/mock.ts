@@ -63,6 +63,7 @@ export function mockResponse(
           attendance_state: checkedIn ? 'checked_in' : 'checked_out',
           employee_id: 7,
           check_in_utc: checkedIn ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null,
+          check_out_utc: checkedIn ? null : new Date().toISOString().slice(0, 19).replace('T', ' '),
           greeting_fixed_schedule: typeof localStorage === 'undefined' || localStorage.getItem('mock_greeting_station') !== 'factory',
           greeting_undertime_exempt: typeof localStorage !== 'undefined' && localStorage.getItem('mock_greeting_exempt') === '1',
         }),

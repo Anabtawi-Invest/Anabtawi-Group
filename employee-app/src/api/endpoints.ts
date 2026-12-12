@@ -57,6 +57,7 @@ export const Api = {
       attendance_state: string;
       employee_id?: number;
       check_in_utc?: string | null;
+      check_out_utc?: string | null;
       greeting_fixed_schedule?: boolean;
       greeting_undertime_exempt?: boolean;
     }>('attendance/action', { method: 'POST', body }),

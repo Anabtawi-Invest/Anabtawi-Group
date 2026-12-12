@@ -1,4 +1,5 @@
-export type GreetingCategory = 'early' | 'ontime' | 'late';
+export type CheckInGreetingCategory = 'early' | 'ontime' | 'late';
+export type GreetingCategory = CheckInGreetingCategory | 'checkout';
 export type GreetingLang = 'en' | 'ar';
 
 export type AttendanceGreeting = {
@@ -7,7 +8,7 @@ export type AttendanceGreeting = {
   date: string;
 };
 
-const MESSAGES: Record<GreetingLang, Record<GreetingCategory, string[]>> = {
+const MESSAGES: Record<GreetingLang, Record<CheckInGreetingCategory, string[]>> = {
   ar: {
     early: [
       'ما شاء الله! سبّاق اليوم، صباح النشاط! 🌟',
@@ -94,6 +95,25 @@ const MESSAGES: Record<GreetingLang, Record<GreetingCategory, string[]>> = {
   },
 };
 
+const CHECKOUT_MESSAGES: Record<GreetingLang, string[]> = {
+  ar: [
+    'شكراً على يومك، رافقتك السلامة.',
+    'شكراً على جهودك اليوم، رافقتك السلامة.',
+    'يعطيك العافية، وتوصل بالسلامة.',
+    'شكراً على حضورك اليوم، رافقتك السلامة.',
+    'يومك كان طيباً، رافقتك السلامة في طريقك.',
+    'شكراً على يومك، ارتاح ورافقتك السلامة.',
+  ],
+  en: [
+    'Thank you for today. Safe travels.',
+    'Thank you for your effort today. Have a safe trip home.',
+    'Well done today. Go safely.',
+    'Thank you for being here today. Take care on the way.',
+    'A good day of work. Safe travels home.',
+    'Thank you for today. Rest well, and travel safely.',
+  ],
+};
+
 type AmmanClock = {
   date: string;
   hour: number;
@@ -128,7 +148,7 @@ export function ammanClock(utcValue: string | null | undefined): AmmanClock | nu
   };
 }
 
-export function greetingCategory(hour: number, minute: number, second: number, undertimeExempt: boolean): GreetingCategory {
+export function greetingCategory(hour: number, minute: number, second: number, undertimeExempt: boolean): CheckInGreetingCategory {
   const totalSeconds = hour * 3600 + minute * 60 + second;
   if (totalSeconds < 8 * 3600) return 'early';
   // 08:15 is inclusive, so the on-time window lasts through 08:15:59.
@@ -151,9 +171,20 @@ export function buildAttendanceGreeting(input: {
   undertimeExempt: boolean;
   employeeId: number;
   checkInUtc: string | null | undefined;
+  checkOutUtc?: string | null;
   lang: GreetingLang;
 }): AttendanceGreeting | null {
-  if (input.action !== 'check_in' || !input.fixedSchedule || !input.employeeId) return null;
+  if (!input.fixedSchedule || !input.employeeId) return null;
+
+  if (input.action === 'check_out') {
+    const clock = ammanClock(input.checkOutUtc);
+    if (!clock) return null;
+    const messages = CHECKOUT_MESSAGES[input.lang];
+    const index = stableIndex(`${input.employeeId}|${clock.date}|checkout|${input.lang}`, messages.length);
+    return { category: 'checkout', message: messages[index], date: clock.date };
+  }
+
+  if (input.action !== 'check_in') return null;
   const clock = ammanClock(input.checkInUtc);
   if (!clock) return null;
   const category = greetingCategory(clock.hour, clock.minute, clock.second, input.undertimeExempt);

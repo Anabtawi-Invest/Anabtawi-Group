@@ -4,7 +4,6 @@ import { Check, ChevronDown } from 'lucide-react-native';
 import { useLang } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { minTouch, radius, space } from '@/theme/tokens';
-import { Sheet } from './Sheet';
 import { Text } from './Text';
 
 export function SectionHeader({ title, actionLabel, onAction }: { title: string; actionLabel?: string; onAction?: () => void }) {
@@ -113,7 +112,7 @@ type SelectProps<T extends string | number> = ChoiceProps<T> & {
   error?: string | null;
 };
 
-/** Closed field that opens a sheet list. Used for a single time off type choice. */
+/** Closed field that opens a dropdown list directly under it. */
 export function SelectField<T extends string | number>({ label, placeholder, options, value, onChange, error }: SelectProps<T>) {
   const { colors } = useTheme();
   const { row } = useLang();
@@ -127,15 +126,16 @@ export function SelectField<T extends string | number>({ label, placeholder, opt
       </Text>
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
         accessibilityLabel={`${label}: ${selected ? selected.label : placeholder}`}
-        onPress={() => setOpen(true)}
+        onPress={() => setOpen((current) => !current)}
         style={[
           row,
           styles.field,
           {
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
-            borderWidth: error ? 2 : 1,
+            borderColor: error ? colors.danger : open ? colors.primary : colors.border,
+            borderWidth: error || open ? 2 : 1,
           },
         ]}
       >
@@ -149,22 +149,22 @@ export function SelectField<T extends string | number>({ label, placeholder, opt
             </Text>
           ) : null}
         </View>
-        <ChevronDown size={20} color={colors.textSecondary} />
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <ChevronDown size={20} color={colors.textSecondary} />
+        </View>
       </Pressable>
-      {error ? (
-        <Text variant="caption" color="danger" role="alert">
-          {error}
-        </Text>
-      ) : null}
-      <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
-        <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
-          {options.map((option) => {
+      {open ? (
+        <View
+          accessibilityRole="list"
+          style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          {options.map((option, index) => {
             const isSelected = option.value === value;
             return (
               <Pressable
                 key={String(option.value)}
                 disabled={option.disabled}
-                accessibilityRole="radio"
+                accessibilityRole="button"
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                 accessibilityLabel={option.hint ? `${option.label}, ${option.hint}` : option.label}
                 onPress={() => {
@@ -173,11 +173,11 @@ export function SelectField<T extends string | number>({ label, placeholder, opt
                 }}
                 style={[
                   row,
-                  styles.choice,
+                  styles.option,
                   {
-                    backgroundColor: isSelected ? colors.primarySoft : colors.surfaceAlt,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                    borderWidth: isSelected ? 2 : 1,
+                    backgroundColor: isSelected ? colors.primarySoft : colors.surface,
+                    borderTopColor: colors.border,
+                    borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
                     opacity: option.disabled ? 0.5 : 1,
                   },
                 ]}
@@ -195,7 +195,12 @@ export function SelectField<T extends string | number>({ label, placeholder, opt
             );
           })}
         </View>
-      </Sheet>
+      ) : null}
+      {error ? (
+        <Text variant="caption" color="danger" role="alert">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -208,6 +213,8 @@ export function Row({ children, gap = space.md, style }: { children: React.React
 const styles = StyleSheet.create({
   section: { alignItems: 'center', gap: space.md, marginTop: space.sm },
   field: { minHeight: minTouch, borderRadius: radius.md, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', gap: space.md },
+  menu: { borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
+  option: { minHeight: minTouch, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', gap: space.md },
   choice: { minHeight: minTouch + 8, borderRadius: radius.md, padding: space.md, alignItems: 'center', gap: space.md },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

@@ -63,6 +63,7 @@ export function useAttendanceAction(geoRequired: boolean, checkedIn: boolean) {
           undertimeExempt: Boolean(result.greeting_undertime_exempt),
           employeeId: result.employee_id ?? 0,
           checkInUtc: result.check_in_utc,
+          checkOutUtc: result.check_out_utc,
           lang,
         }),
       );
