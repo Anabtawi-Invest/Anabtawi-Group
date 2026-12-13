@@ -25,6 +25,16 @@ class HrAttendance(models.Model):
             employee_domain &= Domain('attendance_manager_id', '=', self.env.user.id)
         return employee_domain
 
+    def _pfr_row_domain(self, domain):
+        """Use the search-bar domain for employee rows.
+
+        Attendance Gantt adds its own date window, including check_out = False
+        for open punches. That window must not hide employees with no check-in.
+        """
+        if self.env.context.get('gantt_start_date') and 'user_domain' in self.env.context:
+            return self.env.context.get('user_domain') or []
+        return domain
+
     def _pfr_employee_filter(self, domain):
         """Translate the attendance search domain into an hr.employee domain.
 
@@ -33,7 +43,7 @@ class HrAttendance(models.Model):
         that actually have matching attendances.
         """
         try:
-            domain = Domain(domain or [])
+            domain = Domain(self._pfr_row_domain(domain) or [])
         except (TypeError, ValueError):
             return Domain.TRUE
         result = Domain.TRUE
