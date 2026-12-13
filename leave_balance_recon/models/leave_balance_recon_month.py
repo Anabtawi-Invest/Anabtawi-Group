@@ -5,6 +5,7 @@ Annual Leave employee Diff formula stays in leave_balance_recon.py (unchanged).
 This file only adds monthly settlement replay and Extra/PTO/cash fix actions.
 """
 import math
+from collections import defaultdict
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
@@ -101,6 +102,57 @@ class LeaveBalanceReconRunMonth(models.Model):
             nxt = cur + relativedelta(months=1)
             yield cur, nxt - relativedelta(days=1)
             cur = nxt
+
+    def _false_leave_absence(self, employee, slip):
+        """Absent hours counted on days that already have an approved paid leave.
+
+        The day ledger buckets a day as ABSENT from the Absent work entry and does
+        not let the approved leave override that bucket. Those hours must not be
+        settled again. Returns (hours, dates).
+        """
+        self.ensure_one()
+        if not employee or not slip or not slip.date_from or not slip.date_to:
+            return 0.0, []
+        if 'pfr.day.ledger' not in self.env or 'hr.work.entry' not in self.env:
+            return 0.0, []
+        ledger = self.env['pfr.day.ledger'].sudo().build(employee, slip.date_from, slip.date_to)
+        dates = [
+            d for d, bucket in (ledger.days or {}).items()
+            if bucket == 'ABSENT' and d in ledger.paid_leave_dates
+        ]
+        if not dates:
+            return 0.0, []
+        date_set = set(dates)
+        hours_by_date = defaultdict(float)
+        WorkEntry = self.env['hr.work.entry'].sudo()
+        entries = WorkEntry.search([
+            ('employee_id', '=', employee.id),
+            ('state', '!=', 'cancelled'),
+        ] + U.we_date_domain(WorkEntry, slip.date_from, slip.date_to))
+        for entry in entries:
+            day = U.we_date(entry)
+            wet = entry.work_entry_type_id
+            if day in date_set and wet and ledger.classify_type(wet) == 'ABSENT':
+                hours_by_date[day] += entry.duration or 0.0
+        total = 0.0
+        for day in dates:
+            total += hours_by_date.get(day) or DAILY_HOURS
+        return round(total, 2), sorted(dates)
+
+    def _annual_settlement_hours(self, employee, month_start, month_end):
+        """Annual Leave hours already consumed by Lateness Settlement leaves in the month."""
+        self.ensure_one()
+        if not employee or not self.leave_type_id:
+            return 0.0
+        leaves = self.env['hr.leave'].sudo().search([
+            ('employee_id', '=', employee.id),
+            ('holiday_status_id', '=', self.leave_type_id.id),
+            ('state', '=', 'validate'),
+            ('request_date_from', '>=', month_start),
+            ('request_date_from', '<=', month_end),
+            ('name', 'ilike', 'Lateness Settlement'),
+        ])
+        return round(sum(float(leave.number_of_days or 0.0) for leave in leaves) * DAILY_HOURS, 2)
 
     def _slip_wage(self, slip, employee):
         wage = 0.0
@@ -239,6 +291,13 @@ class LeaveBalanceReconRunMonth(models.Model):
                 rest_ot = float(computed.get('overtime_rest_hours') or 0.0)
                 pto_earned = float(computed.get('overtime_pto_hours') or (ph_ot + rest_ot))
 
+            # Approved leave days that still carry an Absent work entry were added
+            # to the payslip lateness. Replay the month without those hours.
+            false_absence_h, false_dates = self._false_leave_absence(employee, slip)
+            gross_before_leave = gross_ut
+            if false_absence_h > 0.01:
+                gross_ut = round(max(0.0, gross_ut - false_absence_h), 2)
+
             total_extra = round(extra_real * OT_RATE + reg_ot, 2)
             covered_extra = round(min(gross_ut, total_extra), 2)
             remaining = round(gross_ut - covered_extra, 2)
@@ -259,6 +318,10 @@ class LeaveBalanceReconRunMonth(models.Model):
 
             should_cash = remaining if remaining >= 0.01 else 0.0
             actual_cash = float(slip.undertime_cash_deduction_hours or 0.0)
+            # Settlement leaves already reduced the Annual Leave balance. Refund
+            # only the hours those leaves took above the corrected coverage.
+            actual_annual_h = self._annual_settlement_hours(employee, month_start, effective_end)
+            annual_refund_h = round(max(0.0, actual_annual_h - covered_annual), 2)
             cash_diff_h = round(actual_cash - should_cash, 2)
             wage = self._slip_wage(slip, employee)
             cash_diff_amt = round(cash_diff_h * wage / HOURLY_DIVISOR, 3) if wage else 0.0
@@ -267,6 +330,9 @@ class LeaveBalanceReconRunMonth(models.Model):
                 'month_date': month_start,
                 'payslip_id': slip.id,
                 'gross_undertime': gross_ut,
+                'false_absence_hours': false_absence_h,
+                'gross_undertime_before_leave': gross_before_leave,
+                'annual_refund_hours': annual_refund_h,
                 'actual_covered_extra': float(slip.lateness_covered_by_extra_hours or 0.0),
                 'should_covered_extra': covered_extra,
                 'actual_covered_pto': float(slip.lateness_covered_by_pto or 0.0),
@@ -280,7 +346,15 @@ class LeaveBalanceReconRunMonth(models.Model):
                 'wage': wage,
                 'note': _(
                     'Actual cash %(a).2fh - Should cash %(s).2fh = Diff %(d).2fh (%(amt).3f)'
-                ) % {'a': actual_cash, 's': should_cash, 'd': cash_diff_h, 'amt': cash_diff_amt},
+                    '%(leave)s'
+                ) % {
+                    'a': actual_cash, 's': should_cash, 'd': cash_diff_h, 'amt': cash_diff_amt,
+                    'leave': (
+                        _(' | Approved leave counted as absence: %.2fh removed from lateness; Annual settlement refund %.2fh')
+                        % (false_absence_h, annual_refund_h)
+                        if false_absence_h > 0.01 or annual_refund_h > 0.01 else ''
+                    ),
+                },
             })
 
         return month_vals, extra_real, pto_real
@@ -458,6 +532,18 @@ class LeaveBalanceReconMonth(models.Model):
     month_date = fields.Date(string='Month', required=True)
     payslip_id = fields.Many2one('hr.payslip', string='Payslip')
     gross_undertime = fields.Float(digits=(16, 2))
+    gross_undertime_before_leave = fields.Float(
+        string='Lateness Before Leave Correction', digits=(16, 2),
+        help='Payslip lateness before removing Absent hours on approved leave days.',
+    )
+    false_absence_hours = fields.Float(
+        string='Leave Days Counted As Absence', digits=(16, 2),
+        help='Absent hours on days already covered by an approved paid leave.',
+    )
+    annual_refund_hours = fields.Float(
+        string='Annual Settlement Refund', digits=(16, 2),
+        help='Annual Lateness Settlement hours above the corrected Annual coverage.',
+    )
     actual_covered_extra = fields.Float(digits=(16, 2))
     should_covered_extra = fields.Float(digits=(16, 2))
     actual_covered_pto = fields.Float(digits=(16, 2))

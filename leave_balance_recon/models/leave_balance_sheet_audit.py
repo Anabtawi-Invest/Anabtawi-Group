@@ -73,6 +73,18 @@ class LeaveBalanceReconRunAudit(models.Model):
             allocs = by_emp.get(line.employee_id.id)
             if not allocs:
                 continue
+            # An earlier fix used the old lateness replay. Keep the employee open
+            # when the corrected replay still needs Annual, Extra, or PTO.
+            if (
+                abs(line.planned_annual_days or 0.0) >= ZERO_EPS
+                or abs(line.planned_extra_days or 0.0) >= ZERO_EPS
+                or abs(line.planned_pto_days or 0.0) >= ZERO_EPS
+            ):
+                line._audit_log(_(
+                    'Earlier fix allocation(s) found, and the corrected leave replay still needs a balance fix. '
+                    'Apply Fix will add only the remaining difference.'
+                ))
+                continue
             alloc_lines = []
             for a in allocs:
                 alloc_lines.append(
@@ -178,11 +190,15 @@ class LeaveBalanceReconLineAudit(models.Model):
             number = getattr(emp, 'employee_number', False) or emp.barcode or ''
             line.emp_number = str(number)
 
-    @api.depends('diff_days', 'cash_diff_hours_total', 'diff_extra_hours', 'diff_pto_hours')
+    @api.depends(
+        'diff_days', 'cash_diff_hours_total', 'diff_extra_hours', 'diff_pto_hours',
+        'month_line_ids.annual_refund_hours',
+    )
     def _compute_audit_plan(self):
         for line in self:
             cash_days = max(line.cash_diff_hours_total or 0.0, 0.0) / DAILY_HOURS
-            line.planned_annual_days = round((line.diff_days or 0.0) + cash_days, 4)
+            leave_days = sum(line.month_line_ids.mapped('annual_refund_hours')) / DAILY_HOURS
+            line.planned_annual_days = round((line.diff_days or 0.0) + cash_days + leave_days, 4)
             line.planned_extra_days = round((line.diff_extra_hours or 0.0) / DAILY_HOURS, 4)
             line.planned_pto_days = round((line.diff_pto_hours or 0.0) / DAILY_HOURS, 4)
 
@@ -289,11 +305,13 @@ class LeaveBalanceReconLineAudit(models.Model):
             if key == 'annual':
                 parts.append(_(
                     'Annual Leave +%(days).4f d = balance difference %(diff).4f d + '
-                    'over-deducted cash %(hours).2f h (= %(cash).4f d). Allocation #%(id)s created.'
+                    'over-deducted cash %(hours).2f h (= %(cash).4f d) + '
+                    'approved-leave absence refund %(leave).4f d. Allocation #%(id)s created.'
                 ) % {
                     'days': days, 'diff': self.diff_days or 0.0,
                     'hours': max(self.cash_diff_hours_total or 0.0, 0.0),
                     'cash': max(self.cash_diff_hours_total or 0.0, 0.0) / DAILY_HOURS,
+                    'leave': sum(self.month_line_ids.mapped('annual_refund_hours')) / DAILY_HOURS,
                     'id': alloc.id,
                 })
             elif key == 'holiday_pto' and hol_info:
@@ -494,9 +512,16 @@ class LeaveBalanceReconLineAudit(models.Model):
             if lateness <= 0.005 and covered <= 0.005 and not unreconciled:
                 continue
             mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+            if (m.false_absence_hours or 0.0) > 0.005:
+                out.append(
+                    '   %s: lateness %.2f h - approved leave counted as absence %.2f h = %.2f h' % (
+                        mlabel, m.gross_undertime_before_leave or 0.0,
+                        m.false_absence_hours or 0.0, lateness,
+                    )
+                )
             if unreconciled:
                 out.append('   %s: payslip not reconciled, lateness from attendance and absence = %.2f h' % (
-                    mlabel, lateness))
+                    mlabel, m.gross_undertime_before_leave or lateness))
             if is_draft:
                 out.append('   %s (Draft Slip #%s): Lateness = %.2f h -> deducted on slip compute' % (
                     mlabel, slip.id, lateness))
@@ -565,7 +590,9 @@ class LeaveBalanceReconLineAudit(models.Model):
         pos_cash_amt = sum(max(float(m.cash_diff_amount or 0.0), 0.0) for m in months)
         cash_over_h = pos_cash_h if pos_cash_h >= 0.01 else max(float(self.cash_diff_hours_total or 0.0), 0.0)
         cash_over_d = cash_over_h / DAILY_HOURS
-        total_an_add = an_diff + cash_over_d
+        leave_refund_h = sum(float(m.annual_refund_hours or 0.0) for m in months)
+        leave_refund_d = leave_refund_h / DAILY_HOURS
+        total_an_add = an_diff + cash_over_d + leave_refund_d
         out.append('')
         out.append('3. ANNUAL LEAVE (1 day = 8 h)')
         out.append('   Opening (Excel) + Accrued - Taken = Should')
@@ -610,6 +637,23 @@ class LeaveBalanceReconLineAudit(models.Model):
         if cash_over_h >= 0.01:
             out.append('   Cash Over-Deducted Refund: %.2f h / 8 = +%.4f d (%.3f JOD)' % (
                 cash_over_h, cash_over_d, pos_cash_amt or float(self.cash_diff_amount_total or 0.0)))
+        if leave_refund_h >= 0.01:
+            for m in months:
+                refund_h = float(m.annual_refund_hours or 0.0)
+                if refund_h <= 0.005:
+                    continue
+                mlabel = m.month_date.strftime('%b %Y') if m.month_date else ''
+                out.append(
+                    '   %s: Annual settlement refund = %.2f h - should %.2f h = %.2f h (%.4f d)' % (
+                        mlabel,
+                        refund_h + float(m.should_covered_annual or 0.0),
+                        m.should_covered_annual or 0.0,
+                        refund_h,
+                        refund_h / DAILY_HOURS,
+                    )
+                )
+            out.append('   Approved-leave absence refund: %.2f h / 8 = +%.4f d' % (
+                leave_refund_h, leave_refund_d))
         if self.fix_state == 'done':
             out.append('   Odoo Balance Now (after applied fix) = %.4f d (%.2f h)' % (
                 an_curr, an_curr * DAILY_HOURS))
@@ -622,11 +666,11 @@ class LeaveBalanceReconLineAudit(models.Model):
                 an_should, an_curr, an_diff))
             out.append('   NOTE: Annual compares like-for-like: Should (opening + accrued - taken) vs Odoo now. '
                        'The Excel opening alone is not comparable because Odoo already includes accruals.')
-            if cash_over_h >= 0.01:
-                out.append('   Total Annual To Add = %+.4f d + %.4f d = %+.4f d' % (
-                    an_diff, cash_over_d, total_an_add))
-            else:
-                out.append('   Total Annual To Add = %+.4f d' % total_an_add)
+            out.append(
+                '   Total Annual To Add = %+.4f d balance + %.4f d cash + %.4f d leave refund = %+.4f d' % (
+                    an_diff, cash_over_d, leave_refund_d, total_an_add,
+                )
+            )
 
         return '\n'.join(out)
 
