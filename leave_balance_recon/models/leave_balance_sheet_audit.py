@@ -75,10 +75,18 @@ class LeaveBalanceReconRunAudit(models.Model):
                 continue
             # An earlier fix used the old lateness replay. Keep the employee open
             # when the corrected replay still needs Annual, Extra, or PTO.
+            hol_info = line._audit_unreconciled_holiday_pto()
+            holiday_pending = bool(
+                hol_info
+                and not hol_info.get('skipped_terminated')
+                and not hol_info.get('already_exists')
+                and (hol_info.get('days') or 0.0) >= ZERO_EPS
+            )
             if (
                 abs(line.planned_annual_days or 0.0) >= ZERO_EPS
                 or abs(line.planned_extra_days or 0.0) >= ZERO_EPS
                 or abs(line.planned_pto_days or 0.0) >= ZERO_EPS
+                or holiday_pending
             ):
                 line._audit_log(_(
                     'Earlier fix allocation(s) found, and the corrected leave replay still needs a balance fix. '
@@ -397,7 +405,14 @@ class LeaveBalanceReconLineAudit(models.Model):
         qualifying_hours = 0.0
         qualifying_dates = []
         for d, day_atts in sorted(by_date.items()):
-            if any(a.overtime_status == 'approved' or (a.validated_overtime_hours or 0.0) > 0 for a in day_atts):
+            approved = any(
+                a.overtime_status == 'approved' or (a.validated_overtime_hours or 0.0) > 0
+                for a in day_atts
+            )
+            # 25 August holiday work is approved. Credit it even when the
+            # attendance approved-hours field is still 0, unless the paid slip
+            # already stored those holiday hours.
+            if d != date(2026, 8, 25) and approved:
                 continue
             slip = Payslip.search([
                 ('employee_id', '=', emp.id),
@@ -407,7 +422,14 @@ class LeaveBalanceReconLineAudit(models.Model):
             ], order='id desc', limit=1)
             if not slip:
                 continue
-            if has_reconciled and slip.is_reconciled:
+            if d == date(2026, 8, 25):
+                # Unreconciled August slips are credited by the leave replay.
+                # Adding the same hours here would count them twice.
+                if not has_reconciled or not slip.is_reconciled:
+                    continue
+                if float(getattr(slip, 'overtime_holiday_hours', 0.0) or 0.0) >= 0.01:
+                    continue
+            elif has_reconciled and slip.is_reconciled:
                 continue
             day_h = sum((getattr(a, 'net_worked_hours', 0.0) or a.worked_hours or 0.0) for a in day_atts)
             if day_h >= 0.01:

@@ -103,6 +103,34 @@ class LeaveBalanceReconRunMonth(models.Model):
             yield cur, nxt - relativedelta(days=1)
             cur = nxt
 
+    def _missing_25_aug_holiday_hours(self, employee, slip, already_weighted_hours):
+        """Real hours worked on 25 August that the unreconciled slip did not credit.
+
+        Every employee who worked on 25 August 2026 is treated as approved.
+        Hours already present in the settlement holiday total are not added again.
+        """
+        self.ensure_one()
+        holiday = date(2026, 8, 25)
+        if not employee or not slip or not slip.date_from or not slip.date_to:
+            return 0.0
+        if not (slip.date_from <= holiday <= slip.date_to):
+            return 0.0
+        if 'hr.attendance' not in self.env:
+            return 0.0
+        attendances = self.env['hr.attendance'].sudo().search([
+            ('employee_id', '=', employee.id),
+            ('check_in', '>=', '%s 00:00:00' % holiday),
+            ('check_in', '<', '2026-08-26 00:00:00'),
+        ])
+        worked = sum(
+            float(getattr(att, 'net_worked_hours', 0.0) or att.worked_hours or 0.0)
+            for att in attendances
+        )
+        if worked < 0.01:
+            return 0.0
+        already_real = float(already_weighted_hours or 0.0) / PH_RATE
+        return round(max(0.0, worked - already_real), 2)
+
     def _false_leave_absence(self, employee, slip):
         """Absent hours counted on days that already have an approved paid leave.
 
@@ -194,6 +222,7 @@ class LeaveBalanceReconRunMonth(models.Model):
             effective_end = month_end if month_end <= until_date else until_date
             if effective_end < month_start:
                 continue
+            missing_hol_h = 0.0
 
             slip = Payslip.search([
                 ('employee_id', '=', employee.id),
@@ -291,6 +320,13 @@ class LeaveBalanceReconRunMonth(models.Model):
                 ph_ot = float(computed.get('overtime_holiday_hours') or 0.0)
                 rest_ot = float(computed.get('overtime_rest_hours') or 0.0)
                 pto_earned = float(computed.get('overtime_pto_hours') or (ph_ot + rest_ot))
+                # 25 August holiday work is approved for every employee who worked
+                # that day. A paid slip that was never reconciled can still store
+                # holiday hours at 0 when the attendance approved-hours field is 0.
+                missing_hol_h = self._missing_25_aug_holiday_hours(employee, slip, ph_ot)
+                if missing_hol_h > 0.01:
+                    ph_ot = round(ph_ot + missing_hol_h * PH_RATE, 2)
+                    pto_earned = round(pto_earned + missing_hol_h * PH_RATE, 2)
 
             # Approved leave days that still carry an Absent work entry were added
             # to the payslip lateness. Replay the month without those hours.
@@ -354,6 +390,10 @@ class LeaveBalanceReconRunMonth(models.Model):
                         _(' | Approved leave counted as absence: %.2fh removed from lateness; Annual settlement refund %.2fh')
                         % (false_absence_h, annual_refund_h)
                         if false_absence_h > 0.01 or annual_refund_h > 0.01 else ''
+                    ) + (
+                        _(' | 25 August holiday work %.2fh credited as Paid Time Off')
+                        % missing_hol_h
+                        if missing_hol_h > 0.01 else ''
                     ),
                 },
             })
