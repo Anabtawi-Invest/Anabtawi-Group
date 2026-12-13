@@ -368,6 +368,25 @@ class LeaveBalanceReconRun(models.Model):
                 if fname in emp._fields and emp[fname]:
                     term = emp[fname]
                     break
+        # A later contract end must not add accrual after payroll and the accrual
+        # allocation have already stopped. Wafa's contract end is 20 Nov, while
+        # her last payslip and accrual allocation stop on 20 Oct.
+        if status == 'terminated':
+            slip = self.env['hr.payslip'].sudo().search([
+                ('employee_id', '=', emp.id),
+                ('state', '!=', 'cancel'),
+                ('date_to', '!=', False),
+            ], order='date_to desc, id desc', limit=1)
+            if slip and slip.date_to and (not term or slip.date_to < term):
+                term = slip.date_to
+            accrual = self.env['hr.leave.allocation'].sudo().search([
+                ('employee_id', '=', emp.id),
+                ('allocation_type', '=', 'accrual'),
+                ('state', '=', 'validate'),
+                ('date_to', '!=', False),
+            ], order='date_to asc, id asc', limit=1)
+            if accrual and accrual.date_to and (not term or accrual.date_to < term):
+                term = accrual.date_to
         if term and term < default_end:
             return term
         return default_end
