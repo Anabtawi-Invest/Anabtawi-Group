@@ -115,7 +115,8 @@ class LeaveBalanceReconRunMonth(models.Model):
             return 0.0, []
         if 'pfr.day.ledger' not in self.env or 'hr.work.entry' not in self.env:
             return 0.0, []
-        ledger = self.env['pfr.day.ledger'].sudo().build(employee, slip.date_from, slip.date_to)
+        Ledger = self.env['pfr.day.ledger'].sudo()
+        ledger = Ledger.build(employee, slip.date_from, slip.date_to)
         dates = [
             d for d, bucket in (ledger.days or {}).items()
             if bucket == 'ABSENT' and d in ledger.paid_leave_dates
@@ -132,7 +133,7 @@ class LeaveBalanceReconRunMonth(models.Model):
         for entry in entries:
             day = U.we_date(entry)
             wet = entry.work_entry_type_id
-            if day in date_set and wet and ledger.classify_type(wet) == 'ABSENT':
+            if day in date_set and wet and Ledger.classify_type(wet) == 'ABSENT':
                 hours_by_date[day] += entry.duration or 0.0
         total = 0.0
         for day in dates:
