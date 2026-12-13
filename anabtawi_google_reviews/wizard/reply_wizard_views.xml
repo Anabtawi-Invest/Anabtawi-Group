@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_anabtawi_google_reply_wizard_form" model="ir.ui.view">
+        <field name="name">anabtawi.google.reply.wizard.form</field>
+        <field name="model">anabtawi.google.reply.wizard</field>
+        <field name="arch" type="xml">
+            <form string="كتابة رد رسمي على تقييم Google">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <strong>العميل:</strong> <field name="author_name" readonly="1" class="fw-bold"/> |
+                        <strong>الفرع:</strong> <field name="branch_id" readonly="1"/> |
+                        <strong>التقييم:</strong> <field name="rating_display" readonly="1" class="text-warning fw-bold fs-5"/>
+                    </div>
+                    
+                    <div class="mb-3 p-3 bg-light rounded border">
+                        <label for="review_text" string="نص تعليق العميل:" class="fw-bold text-muted d-block mb-1"/>
+                        <field name="review_text" readonly="1" class="fst-italic text-dark"/>
+                    </div>
+
+                    <group>
+                        <field name="template_id" options="{'no_create': True}" placeholder="-- اختر قالب رد جاهز لتعبئة النص تلقائياً --"/>
+                    </group>
+
+                    <div class="mb-3">
+                        <label for="reply_text" string="نص الرد الرسمي المطلوب نشره باسم (حلويات عنبتاوي):" class="fw-bold text-primary d-block mb-1"/>
+                        <field name="reply_text" rows="5" placeholder="أهلاً بك أستاذ {customer_name}، نسعد دائماً بزيارتك لفروعنا ونتمنى لك دوام الصحة والعافية..."/>
+                    </div>
+
+                    <field name="review_id" invisible="1"/>
+                </sheet>
+                <footer>
+                    <button name="action_submit_reply" string="نشر الرد الرسمي" type="object" class="btn-primary"/>
+                    <button string="إلغاء" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

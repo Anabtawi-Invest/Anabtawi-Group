@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_anabtawi_google_reply_template_tree" model="ir.ui.view">
+        <field name="name">anabtawi.google.reply.template.list</field>
+        <field name="model">anabtawi.google.reply.template</field>
+        <field name="arch" type="xml">
+            <list string="قوالب الردود الجاهزة على تقييمات Google">
+                <field name="sequence" widget="handle"/>
+                <field name="name" string="عنوان القالب" class="fw-bold"/>
+                <field name="target_sentiment" string="فئة الاستخدام" widget="badge"/>
+                <field name="template_body" string="نص الرد"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_anabtawi_google_reply_template_form" model="ir.ui.view">
+        <field name="name">anabtawi.google.reply.template.form</field>
+        <field name="model">anabtawi.google.reply.template</field>
+        <field name="arch" type="xml">
+            <form string="قالب رد جاهز على تقييمات Google">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="عنوان القالب"/>
+                        <h1><field name="name" placeholder="مثال: شكر للتقييمات الإيجابية مع دعوة لزيارة الفرع"/></h1>
+                    </div>
+                    <group>
+                        <field name="target_sentiment" widget="radio"/>
+                        <field name="sequence"/>
+                        <field name="active"/>
+                    </group>
+                    <div class="alert alert-info">
+                        <strong>ملاحظة للمتغيرات الذكية:</strong> يمكنك إدراج <code>{customer_name}</code> ليتم استبداله تلقائياً باسم العميل، و <code>{branch_name}</code> ليتم استبداله باسم الفرع.
+                    </div>
+                    <div class="mb-3">
+                        <label for="template_body" string="نص الرد المقترح:" class="fw-bold"/>
+                        <field name="template_body" rows="6" placeholder="أهلاً بك أستاذ {customer_name}..."/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

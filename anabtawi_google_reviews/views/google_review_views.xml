@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Review Search View -->
+    <record id="view_anabtawi_google_review_search" model="ir.ui.view">
+        <field name="name">anabtawi.google.review.search</field>
+        <field name="model">anabtawi.google.review</field>
+        <field name="arch" type="xml">
+            <search string="بحث التقييمات">
+                <field name="author_name" string="اسم العميل أو الكلمات المفتاحية" filter_domain="['|', ('author_name', 'ilike', self), ('review_text', 'ilike', self)]"/>
+                <field name="branch_id"/>
+                <separator/>
+                <filter name="filter_needs_reply" string="بانتظار الرد (جديد)" domain="[('state', '=', 'new')]"/>
+                <filter name="filter_critical" string="شكاوى سلبية (1 - 2 نجوم)" domain="[('rating', '&lt;=', 2)]"/>
+                <filter name="filter_positive" string="تقييمات متميزة (5 نجوم)" domain="[('rating', '=', 5)]"/>
+                <filter name="filter_replied" string="تم الرد عليها" domain="[('state', '=', 'replied')]"/>
+                <filter name="filter_escalated" string="مُصعّدة للإدارة" domain="[('state', '=', 'escalated')]"/>
+                <separator/>
+                <group name="group_by">
+                    <filter name="group_branch" string="الفرع" context="{'group_by': 'branch_id'}"/>
+                    <filter name="group_rating" string="عدد النجوم" context="{'group_by': 'rating'}"/>
+                    <filter name="group_sentiment" string="تحليل المشاعر" context="{'group_by': 'sentiment'}"/>
+                    <filter name="group_state" string="الحالة" context="{'group_by': 'state'}"/>
+                    <filter name="group_date" string="تاريخ التقييم" context="{'group_by': 'review_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Review List View -->
+    <record id="view_anabtawi_google_review_tree" model="ir.ui.view">
+        <field name="name">anabtawi.google.review.list</field>
+        <field name="model">anabtawi.google.review</field>
+        <field name="arch" type="xml">
+            <list string="تقييمات خرائط Google" decoration-success="sentiment == 'positive'" decoration-warning="sentiment == 'neutral'" decoration-danger="sentiment == 'negative'">
+                <field name="review_date" string="التاريخ" widget="date"/>
+                <field name="branch_id" string="الفرع" class="fw-bold"/>
+                <field name="author_name" string="العميل"/>
+                <field name="rating_display" string="التقييم" class="text-warning fw-bold"/>
+                <field name="review_text" string="رأي العميل / التعليق"/>
+                <field name="sentiment" string="المشاعر" widget="badge" decoration-success="sentiment == 'positive'" decoration-warning="sentiment == 'neutral'" decoration-danger="sentiment == 'negative'"/>
+                <field name="state" string="الحالة" widget="badge" decoration-info="state == 'new'" decoration-success="state == 'replied'" decoration-danger="state == 'escalated'"/>
+                <button name="action_open_reply_wizard" string="رد" type="object" icon="fa-reply" class="btn-sm btn-outline-primary" invisible="state == 'replied'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Review Form View -->
+    <record id="view_anabtawi_google_review_form" model="ir.ui.view">
+        <field name="name">anabtawi.google.review.form</field>
+        <field name="model">anabtawi.google.review</field>
+        <field name="arch" type="xml">
+            <form string="تقييم زبون على خرائط Google">
+                <header>
+                    <button name="action_open_reply_wizard" string="كتابة رد رسمي" type="object" class="btn-primary" icon="fa-reply" invisible="state == 'replied'"/>
+                    <button name="action_open_reply_wizard" string="تعديل الرد" type="object" class="btn-secondary" invisible="state != 'replied'"/>
+                    <button name="action_open_google_maps" string="عرض على Google Maps" type="object" class="btn-outline-success" icon="fa-google"/>
+                    <button name="action_escalate_complaint" string="تصعيد كشكوى عاجلة للإدارة" type="object" class="btn-danger" icon="fa-exclamation-triangle" invisible="state in ['escalated', 'closed']"/>
+                    <button name="action_mark_closed" string="إغلاق وأرشفة" type="object" invisible="state == 'closed'"/>
+                    <button name="action_mark_new" string="إعادة فتح" type="object" invisible="state == 'new'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,replied,closed"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="شكوى عاجلة" bg_color="text-bg-danger" invisible="sentiment != 'negative'"/>
+                    <widget name="web_ribbon" title="تقييم إيجابي" bg_color="text-bg-success" invisible="sentiment != 'positive'"/>
+
+                    <div class="oe_title">
+                        <label for="author_name" string="العميل المقيم"/>
+                        <h2><field name="author_name" readonly="1"/></h2>
+                        <div class="fs-4 text-warning fw-bold my-1">
+                            <field name="rating_display" readonly="1"/> (<field name="rating" readonly="1"/> من 5)
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="بيانات الفرع والتقييم">
+                            <field name="branch_id" options="{'no_create': True}"/>
+                            <field name="branch_city"/>
+                            <field name="review_date" readonly="1"/>
+                            <field name="sentiment" widget="badge"/>
+                        </group>
+                        <group string="حالة الرد والمتابعة">
+                            <field name="has_reply" readonly="1"/>
+                            <field name="reply_user_id" readonly="1" invisible="not has_reply"/>
+                            <field name="reply_date" readonly="1" invisible="not has_reply"/>
+                        </group>
+                    </group>
+
+                    <div class="mb-4 p-3 bg-light border-start border-4 border-primary rounded">
+                        <h5 class="fw-bold text-navy mb-2"><i class="fa fa-quote-left me-1"/> نص تعليق العميل على خرائط Google:</h5>
+                        <p class="fs-6 text-dark mb-0 fst-italic"><field name="review_text" readonly="1"/></p>
+                    </div>
+
+                    <div class="mb-3 p-3 bg-white border border-success border-2 rounded shadow-sm" invisible="not has_reply">
+                        <h5 class="fw-bold text-success mb-2"><i class="fa fa-check-circle me-1"/> الرد الرسمي المنشور باسم (حلويات عنبتاوي):</h5>
+                        <p class="fs-6 text-dark mb-1"><field name="reply_text" readonly="1"/></p>
+                        <small class="text-muted">تم الرد بواسطة: <field name="reply_user_id" readonly="1"/> في <field name="reply_date" readonly="1"/></small>
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+</odoo>

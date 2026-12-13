@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Window Actions -->
+    <record id="action_anabtawi_google_branch" model="ir.actions.act_window">
+        <field name="name">Branches Dashboard</field>
+        <field name="res_model">anabtawi.google.branch</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_anabtawi_google_branch_search"/>
+        <field name="context">{'order': 'rating desc, name asc'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Add an Anabtawi Sweets branch to track Google reviews!
+            </p>
+        </field>
+    </record>
+
+    <record id="action_anabtawi_google_review_all" model="ir.actions.act_window">
+        <field name="name">All Reviews</field>
+        <field name="res_model">anabtawi.google.review</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_anabtawi_google_review_search"/>
+        <field name="context">{}</field>
+    </record>
+
+    <record id="action_anabtawi_google_review_pending" model="ir.actions.act_window">
+        <field name="name">Pending Replies</field>
+        <field name="res_model">anabtawi.google.review</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_anabtawi_google_review_search"/>
+        <field name="domain">[('state', '=', 'new')]</field>
+    </record>
+
+    <record id="action_anabtawi_google_review_critical" model="ir.actions.act_window">
+        <field name="name">Critical Complaints (1-2 Stars)</field>
+        <field name="res_model">anabtawi.google.review</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_anabtawi_google_review_search"/>
+        <field name="domain">[('rating', '&lt;=', 2)]</field>
+    </record>
+
+    <record id="action_anabtawi_google_reply_template" model="ir.actions.act_window">
+        <field name="name">Reply Templates</field>
+        <field name="res_model">anabtawi.google.reply.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_anabtawi_google_settings" model="ir.actions.act_window">
+        <field name="name">Settings &amp; Integration</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'anabtawi_google_reviews'}</field>
+    </record>
+
+    <!-- Top Menu -->
+    <menuitem id="menu_anabtawi_google_reviews_root"
+              name="Google Reviews"
+              sequence="65"
+              web_icon="anabtawi_google_reviews,static/description/icon.png"/>
+
+    <!-- Sub Menus -->
+    <menuitem id="menu_anabtawi_google_branch_dashboard"
+              name="Branches Dashboard"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_branch"
+              sequence="10"/>
+
+    <menuitem id="menu_anabtawi_google_review_all"
+              name="All Reviews"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_review_all"
+              sequence="20"/>
+
+    <menuitem id="menu_anabtawi_google_review_pending"
+              name="Pending Replies"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_review_pending"
+              sequence="30"/>
+
+    <menuitem id="menu_anabtawi_google_review_critical"
+              name="Critical Complaints (1-2 Stars)"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_review_critical"
+              sequence="40"/>
+
+    <menuitem id="menu_anabtawi_google_reply_template"
+              name="Reply Templates"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_reply_template"
+              sequence="50"/>
+
+    <menuitem id="menu_anabtawi_google_settings"
+              name="Settings &amp; Integration"
+              parent="menu_anabtawi_google_reviews_root"
+              action="action_anabtawi_google_settings"
+              sequence="90"/>
+
+</odoo>

@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Branch Search View -->
+    <record id="view_anabtawi_google_branch_search" model="ir.ui.view">
+        <field name="name">anabtawi.google.branch.search</field>
+        <field name="model">anabtawi.google.branch</field>
+        <field name="arch" type="xml">
+            <search string="بحث الفروع">
+                <field name="name" string="اسم الفرع أو الرمز" filter_domain="['|', ('name', 'ilike', self), ('branch_code', 'ilike', self)]"/>
+                <field name="city"/>
+                <field name="manager_id"/>
+                <filter name="filter_high_rating" string="تقييم ممتاز (4.8+ ★)" domain="[('rating', '&gt;=', 4.8)]"/>
+                <filter name="filter_pending_replies" string="فروع لديها تقييمات بانتظار الرد" domain="[('pending_reply_count', '&gt;', 0)]"/>
+                <filter name="filter_negative" string="فروع لديها شكاوى سلبية" domain="[('negative_count', '&gt;', 0)]"/>
+                <separator/>
+                <group name="group_by">
+                    <filter name="group_city" string="المدينة" context="{'group_by': 'city'}"/>
+                    <filter name="group_manager" string="مدير الفرع" context="{'group_by': 'manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Branch List View -->
+    <record id="view_anabtawi_google_branch_tree" model="ir.ui.view">
+        <field name="name">anabtawi.google.branch.list</field>
+        <field name="model">anabtawi.google.branch</field>
+        <field name="arch" type="xml">
+            <list string="فروع حلويات عنبتاوي على خرائط Google" default_order="rating desc, name asc" decoration-success="rating &gt; 4.2" decoration-warning="rating &lt;= 4.2 and rating &gt;= 3.5" decoration-danger="rating &lt; 3.5">
+                <field name="branch_code" string="الرمز"/>
+                <field name="name" string="اسم الفرع" class="fw-bold"/>
+                <field name="city" string="المدينة"/>
+                <field name="phone" string="الهاتف"/>
+                <field name="rating" string="التقييم (★)" widget="badge" decoration-success="rating &gt; 4.2" decoration-warning="rating &lt;= 4.2 and rating &gt;= 3.5" decoration-danger="rating &lt; 3.5"/>
+                <field name="review_count" string="إجمالي تقييمات جوجل"/>
+                <field name="pending_reply_count" string="بانتظار الرد" decoration-danger="pending_reply_count &gt; 0"/>
+                <field name="negative_count" string="شكاوى سلبية" decoration-danger="negative_count &gt; 0"/>
+                <field name="last_sync_date" string="آخر مزامنة" widget="date"/>
+                <button name="action_open_google_maps" string="صفحة Google" type="object" icon="fa-google" class="btn-sm btn-outline-success"/>
+                <button name="action_sync_reviews" string="مزامنة" type="object" icon="fa-refresh" class="btn-sm btn-outline-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Branch Kanban View (Dashboard Style) -->
+    <record id="view_anabtawi_google_branch_kanban" model="ir.ui.view">
+        <field name="name">anabtawi.google.branch.kanban</field>
+        <field name="model">anabtawi.google.branch</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_dashboard" sample="1" default_order="rating desc, name asc">
+                <field name="name"/>
+                <field name="branch_code"/>
+                <field name="city"/>
+                <field name="rating"/>
+                <field name="rating_badge_class"/>
+                <field name="rating_border_class"/>
+                <field name="review_count"/>
+                <field name="pending_reply_count"/>
+                <field name="negative_count"/>
+                <field name="google_maps_url"/>
+                <field name="qr_code"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="p-3 border-start border-4 #{record.rating_border_class.raw_value or 'border-warning'} bg-white rounded shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+                                <div>
+                                    <h4 class="fw-bold text-navy mb-0"><field name="name"/></h4>
+                                    <small class="text-muted"><field name="city"/> &#8226; <field name="branch_code"/></small>
+                                </div>
+                                <div class="text-end">
+                                    <span t-attf-class="badge #{record.rating_badge_class.raw_value or 'bg-warning text-dark'} fs-6 px-3 py-1">
+                                        <field name="rating"/> &#9733;
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="row g-2 text-center my-2">
+                                <div class="col-4 border-end">
+                                    <span class="d-block text-muted small">التقييمات</span>
+                                    <strong class="fs-5 text-dark"><field name="review_count"/></strong>
+                                </div>
+                                <div class="col-4 border-end">
+                                    <span class="d-block text-muted small">بانتظار رد</span>
+                                    <strong class="fs-5 text-warning"><field name="pending_reply_count"/></strong>
+                                </div>
+                                <div class="col-4">
+                                    <span class="d-block text-muted small">شكاوى</span>
+                                    <strong class="fs-5 text-danger"><field name="negative_count"/></strong>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                                <button name="action_view_reviews" type="object" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-comments me-1"/> عرض التقييمات
+                                </button>
+                                <a t-att-href="record.google_maps_url.raw_value" target="_blank" class="btn btn-sm btn-outline-success" title="فتح صفحة الفرع على خرائط Google">
+                                    <i class="fa fa-google me-1"/> صفحة Google
+                                </a>
+                                <button name="action_sync_reviews" type="object" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fa fa-refresh me-1"/> مزامنة
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Branch Form View -->
+    <record id="view_anabtawi_google_branch_form" model="ir.ui.view">
+        <field name="name">anabtawi.google.branch.form</field>
+        <field name="model">anabtawi.google.branch</field>
+        <field name="arch" type="xml">
+            <form string="فرع حلويات عنبتاوي على خرائط Google">
+                <header>
+                    <button name="action_sync_reviews" string="مزامنة التقييمات الآن" type="object" class="btn-primary" icon="fa-refresh"/>
+                    <button name="action_open_google_maps" string="فتح في خرائط Google" type="object" class="btn-outline-success" icon="fa-google"/>
+                    <button name="action_generate_qr" string="توليد رمز QR للتقييم" type="object" class="btn-outline-secondary" icon="fa-qrcode"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_reviews" type="object" class="oe_stat_button" icon="fa-comments">
+                            <field name="review_count_total" widget="statinfo" string="إجمالي التقييمات"/>
+                        </button>
+                        <button name="action_view_pending_replies" type="object" class="oe_stat_button text-danger" icon="fa-reply">
+                            <field name="pending_reply_count" widget="statinfo" string="بانتظار الرد"/>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="متميز 4.8+" bg_color="text-bg-warning" invisible="rating &lt; 4.8"/>
+
+                    <div class="oe_title">
+                        <label for="name" string="اسم الفرع"/>
+                        <h1><field name="name" placeholder="مثال: فرع شارع المدينة المنورة - عمان"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="بيانات الفرع والربط">
+                            <field name="branch_code"/>
+                            <field name="city"/>
+                            <field name="address"/>
+                            <field name="phone"/>
+                            <field name="manager_id"/>
+                            <field name="sync_mode"/>
+                            <field name="place_id"/>
+                            <field name="google_maps_url" widget="url"/>
+                            <field name="review_direct_url" widget="url"/>
+                        </group>
+                        <group string="إحصائيات تقييم Google">
+                            <div class="d-flex align-items-center mb-3">
+                                <span class="display-4 fw-bold text-warning me-2"><field name="rating" readonly="1"/></span>
+                                <span class="fs-2 text-warning">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                            </div>
+                            <field name="review_count" readonly="1"/>
+                            <field name="five_star_count" readonly="1" string="5 نجوم (★★★★★)"/>
+                            <field name="four_star_count" readonly="1" string="4 نجوم (★★★★☆)"/>
+                            <field name="three_star_count" readonly="1" string="3 نجوم (★★★☆☆)"/>
+                            <field name="two_star_count" readonly="1" string="نجمتان (★★☆☆☆)"/>
+                            <field name="one_star_count" readonly="1" string="نجمة واحدة (★☆☆☆☆)"/>
+                            <field name="last_sync_date"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="التقييمات الأخيرة للفرع" name="reviews">
+                            <field name="review_ids" readonly="1">
+                                <list decoration-success="rating &gt;= 4" decoration-danger="rating &lt;= 2">
+                                    <field name="author_name" string="العميل"/>
+                                    <field name="rating_display" string="التقييم"/>
+                                    <field name="review_text" string="رأي العميل"/>
+                                    <field name="sentiment" string="المشاعر" widget="badge" decoration-success="sentiment == 'positive'" decoration-danger="sentiment == 'negative'"/>
+                                    <field name="state" string="الحالة" widget="badge" decoration-info="state == 'new'" decoration-success="state == 'replied'"/>
+                                    <field name="review_date" string="التاريخ" widget="date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="رمز الـ QR المباشر للتقييم" name="qr_page">
+                            <div class="row align-items-center p-3">
+                                <div class="col-md-4 text-center">
+                                    <field name="qr_code" widget="image" class="oe_avatar" style="max-width: 250px; max-height: 250px;"/>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="alert alert-light border">
+                                        <h5 class="fw-bold text-primary"><i class="fa fa-info-circle me-1"/> تعليمات طباعة رمز الـ QR لفرع (<field name="name" readonly="1"/>):</h5>
+                                        <p>هذا الرمز مبرمج ليفتح نافذة كتابة التقييم مباشرة على هاتف الزبون بضغطة زر دون الحاجة للبحث عن اسم الفرع في جوجل.</p>
+                                        <ul class="mb-2">
+                                            <li><strong>على فواتير الكاشير:</strong> اطبع هذا الرمز أسفل الفاتورة مع عبارة "شاركنا رأيك في حلويات عنبتاوي".</li>
+                                            <li><strong>على طاولات الضيافة:</strong> يوضع على ستاندات أنيقة على الطاولات وكاونترات التعبئة.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+</odoo>

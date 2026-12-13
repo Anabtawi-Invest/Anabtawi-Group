@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_anabtawi_google_branch_user,anabtawi.google.branch.user,model_anabtawi_google_branch,base.group_user,1,1,1,1
+access_anabtawi_google_review_user,anabtawi.google.review.user,model_anabtawi_google_review,base.group_user,1,1,1,1
+access_anabtawi_google_reply_template_user,anabtawi.google.reply.template.user,model_anabtawi_google_reply_template,base.group_user,1,1,1,1
+access_anabtawi_google_reply_wizard_user,anabtawi.google.reply.wizard.user,model_anabtawi_google_reply_wizard,base.group_user,1,1,1,1

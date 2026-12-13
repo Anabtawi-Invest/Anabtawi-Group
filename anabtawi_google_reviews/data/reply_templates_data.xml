@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="template_reply_positive_praise" model="anabtawi.google.reply.template">
+            <field name="name">شكر وتقدير للتقييمات الممتازة (5 نجوم)</field>
+            <field name="sequence">1</field>
+            <field name="target_sentiment">positive</field>
+            <field name="template_body">أهلاً بك أستاذ {customer_name}،
+نشكرك جزيلاً على تقييمك الرائع لكادر {branch_name} وكلماتك الطيبة التي تسعدنا وتمنحنا حافزاً لمواصلة تقديم أشهى الحلويات وأعلى معايير الضيافة الأصيلة.
+نسعد دائماً بخدمتك ونتطلع لزيارتك القادمة قريباً بإذن الله!
+مع تحيات عائلة حلويات عنبتاوي.</field>
+        </record>
+
+        <record id="template_reply_positive_delicacies" model="anabtawi.google.reply.template">
+            <field name="name">شكر مع إبراز أصالة الكنافة والحلويات الشرقية</field>
+            <field name="sequence">2</field>
+            <field name="target_sentiment">positive</field>
+            <field name="template_body">أهلاً وسهلاً بك أستاذ {customer_name}،
+سعداء جداً بأن نالت حلوياتنا الشرقية في {branch_name} إعجابك وذوقك الرفيع. سر تميزنا هو شغفنا بالجودة واستخدام أجود المكونات الطبيعية على مدى أكثر من 40 عاماً.
+ألف صحة وعافية، وبانتظار تشريفك لنا دائماً!
+حلويات عنبتاوي - أصل الحلو.</field>
+        </record>
+
+        <record id="template_reply_neutral_feedback" model="anabtawi.google.reply.template">
+            <field name="name">استفسار لطيف للتقييمات المحايدة (3 نجوم)</field>
+            <field name="sequence">3</field>
+            <field name="target_sentiment">neutral</field>
+            <field name="template_body">مرحباً بك أستاذ {customer_name}،
+نشكرك على مشاركة تجربتك في {branch_name}. هدفنا الدائم في حلويات عنبتاوي هو تقديم تجربة استثنائية تستحق 5 نجوم بلا تردد.
+يسعدنا معرفة أي ملاحظة أو تفاصيل تساعدنا في جعل زيارتك القادمة أكثر تميزاً ورضا.
+شكراً لوقتك واهتمامك!</field>
+        </record>
+
+        <record id="template_reply_negative_apology" model="anabtawi.google.reply.template">
+            <field name="name">اعتذار فوري ومتابعة عاجلة للشكاوى (1 - 2 نجوم)</field>
+            <field name="sequence">4</field>
+            <field name="target_sentiment">negative</field>
+            <field name="template_body">أهلاً بك أستاذ {customer_name}،
+نعتذر منك بصدق عن أي تجربة لم ترقَ لمستوى تطلعاتك ولسمعة حلويات عنبتاوي في {branch_name}. رضاك واستمتاعك بأصنافنا وضيافتنا هو أولويتنا المطلقة ولا نتهاون به أبداً.
+نرجو منك التكرم بالتواصل معنا مباشرة عبر الرقم: 0797121121 أو عبر إيميل الإدارة: info@anabtawisweets.com حتى نقوم بمتابعة الملاحظة شخصياً مع إدارة الفرع وإرضاء خاطرك بما يليق بك.
+نقدّر ملاحظتك ونعدك بتصويب الأمر فوراً.</field>
+        </record>
+
+    </data>
+</odoo>
