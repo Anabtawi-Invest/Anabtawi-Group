@@ -1060,7 +1060,8 @@ class AnabtawiMobileAPI(http.Controller):
         """Next actor for Time off in the app (Extra Hours-style Manager first).
 
         confirm + manager/both → only employee.parent_id (same as Extra Hours manager_id).
-        confirm + hr, or validate1 + both → Time Off Officers.
+        confirm + hr → Time Off Officers.
+        validate1 + both → the employee's HR Responsible (hr_responsible_id).
         Time Off Full Approver → all pending confirm/validate1 (no Manager gate).
         """
         if self._is_time_off_full_approver(user):
@@ -1071,8 +1072,14 @@ class AnabtawiMobileAPI(http.Controller):
             ("employee_id.parent_id.user_id", "=", user.id),
             ("holiday_status_id.leave_validation_type", "in", ["manager", "both"]),
         ]
+        hr_second_branch = [
+            "&", "&",
+            ("state", "=", "validate1"),
+            ("employee_id.hr_responsible_id", "=", user.id),
+            ("holiday_status_id.leave_validation_type", "=", "both"),
+        ]
         if not self._is_time_off_officer(user):
-            return manager_branch
+            return ["|"] + manager_branch + hr_second_branch
         return [
             "|", "|",
             "&", "&",
@@ -1082,8 +1089,9 @@ class AnabtawiMobileAPI(http.Controller):
             "&",
             ("state", "=", "confirm"),
             ("holiday_status_id.leave_validation_type", "=", "hr"),
-            "&",
+            "&", "&",
             ("state", "=", "validate1"),
+            ("employee_id.hr_responsible_id", "=", user.id),
             ("holiday_status_id.leave_validation_type", "=", "both"),
         ]
 
@@ -1097,6 +1105,10 @@ class AnabtawiMobileAPI(http.Controller):
     def _is_leave_line_manager(self, user, leave):
         parent = leave.employee_id.parent_id
         return bool(parent and parent.user_id and parent.user_id.id == user.id)
+
+    def _is_leave_hr_responsible(self, user, leave):
+        responsible = leave.sudo().employee_id.hr_responsible_id
+        return bool(responsible and responsible.id == user.id)
 
     def _user_can_act_on_leave(self, user, leave):
         if not leave or leave.state not in ("confirm", "validate1"):
@@ -1113,7 +1125,7 @@ class AnabtawiMobileAPI(http.Controller):
                 return is_officer
             return is_parent or is_officer
         if leave.state == "validate1":
-            return vtype == "both" and is_officer
+            return vtype == "both" and self._is_leave_hr_responsible(user, leave)
         return False
 
     def _approver_employee(self, user):
@@ -1142,6 +1154,53 @@ class AnabtawiMobileAPI(http.Controller):
         else:
             leave.write({"state": "validate"})
         return leave
+
+    def _apply_leave_hr_responsible_approve(self, leave, user):
+        """Second approval by the employee's HR Responsible, even without Time Off Officer rights."""
+        actor = self._approver_employee(user)
+        try:
+            working = leave.with_user(user).with_company(leave.company_id)
+            working.action_approve()
+            working.invalidate_recordset(["state"])
+            return working
+        except (UserError, ValidationError, AccessDenied):
+            _logger.info(
+                "HR Responsible leave approve via rights failed leave_id=%s; applying second approval",
+                leave.id,
+            )
+        leave = leave.sudo().with_company(leave.company_id)
+        if leave.state == "validate1":
+            if hasattr(leave, "_action_validate"):
+                leave._action_validate(check_state=False)
+            else:
+                vals = {"state": "validate"}
+                if actor:
+                    vals["second_approver_id"] = actor.id
+                leave.write(vals)
+            if hasattr(leave, "activity_update"):
+                leave.activity_update()
+        return leave
+
+    def _apply_leave_hr_responsible_refuse(self, leave, user, reason):
+        """Refuse a second-approval leave as the employee's HR Responsible."""
+        actor = self._approver_employee(user)
+        try:
+            leave_user = leave.with_user(user).with_company(leave.company_id)
+            if reason and "report_note" in leave_user._fields:
+                leave_user.write({"report_note": reason})
+            leave_user.action_refuse()
+            return
+        except (UserError, ValidationError, AccessDenied):
+            _logger.info(
+                "HR Responsible leave refuse via rights failed leave_id=%s; applying refuse",
+                leave.id,
+            )
+        vals = {"state": "refuse"}
+        if actor:
+            vals["second_approver_id"] = actor.id
+        if reason and "report_note" in leave._fields:
+            vals["report_note"] = reason
+        leave.sudo().write(vals)
 
     def _apply_leave_full_approver_approve(self, leave, user):
         """Full Approver: complete every remaining leave step without Manager gate."""
@@ -1306,6 +1365,12 @@ class AnabtawiMobileAPI(http.Controller):
                 and vtype in ("manager", "both")
                 and self._is_leave_line_manager(user, leave)
             )
+            is_hr_second = (
+                not is_full
+                and leave.state == "validate1"
+                and vtype == "both"
+                and self._is_leave_hr_responsible(user, leave)
+            )
             if action == "approve" and is_full:
                 leave = self._apply_leave_full_approver_approve(leave, user)
             elif action == "refuse" and is_full:
@@ -1334,6 +1399,11 @@ class AnabtawiMobileAPI(http.Controller):
                     if reason and "report_note" in leave._fields:
                         vals["report_note"] = reason
                     leave.sudo().write(vals)
+            elif action == "approve" and is_hr_second:
+                leave = self._apply_leave_hr_responsible_approve(leave, user)
+            elif action == "refuse" and is_hr_second:
+                self._apply_leave_hr_responsible_refuse(leave, user, (data.get("reason") or "").strip())
+                leave.invalidate_recordset(["state"])
             else:
                 leave = leave.with_user(user).with_company(leave.company_id)
                 if action == "approve":
