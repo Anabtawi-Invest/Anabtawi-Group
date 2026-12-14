@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="group_product_vendor_bill_history" model="res.groups">
+        <field name="name">Product Bills History</field>
+        <field name="sequence">40</field>
+        <field name="comment">Can see the Bills smart button on products, including bill prices and receipt landed costs.</field>
+        <field name="privilege_id" ref="purchase.res_groups_privilege_purchase"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
     <record id="product_vendor_bill_history_comp_rule" model="ir.rule">
         <field name="name">Product vendor bill history multi-company</field>
         <field name="model_id" ref="model_product_vendor_bill_history"/>
