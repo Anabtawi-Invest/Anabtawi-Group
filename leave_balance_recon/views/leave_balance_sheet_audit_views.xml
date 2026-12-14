@@ -189,7 +189,7 @@
                             <field name="fix_date"/>
                             <field name="adjustment_pdf_filename" invisible="1"/>
                             <field name="adjustment_pdf" filename="adjustment_pdf_filename"
-                                   widget="pdf_viewer" invisible="not adjustment_pdf"/>
+                                   widget="binary" readonly="1" invisible="not adjustment_pdf"/>
                         </group>
                     </group>
                     <notebook>
