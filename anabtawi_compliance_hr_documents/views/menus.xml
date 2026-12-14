@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- name must be repeated: when a menuitem is updated without name, Odoo stores the XML id as the label -->
     <menuitem id="anabtawi_compliance_documents.menu_compliance_root"
+              name="Compliance"
               groups="hr.group_hr_user"/>
 
     <menuitem id="anabtawi_compliance_documents.menu_compliance_import"
+              name="Import Documents"
               parent="anabtawi_compliance_documents.menu_compliance_root"
               groups="hr.group_hr_user"/>
 
