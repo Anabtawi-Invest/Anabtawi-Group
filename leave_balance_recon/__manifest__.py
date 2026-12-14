@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Leave Balance Recon',
-    'version': '19.0.1.2.5',
+    'version': '19.0.1.2.6',
     'category': 'Human Resources/Time Off',
     'summary': 'Reconcile Annual/Extra/PTO openings, replay Aug–Nov lateness cash, create allocations or next-payslip Other Input.',
     'author': 'Anabtawi Group',
@@ -19,6 +19,7 @@
         'security/ir.model.access.csv',
         'views/leave_balance_recon_views.xml',
         'views/leave_balance_sheet_audit_views.xml',
+        'report/audit_adjustment_report.xml',
         'data/leave_balance_sheet_audit_cron.xml',
     ],
     'installable': True,
