@@ -58,6 +58,16 @@ class ProductVendorBillHistory(models.Model):
         currency_field='company_currency_id',
         readonly=True,
     )
+    landed_cost_qty = fields.Float(
+        string='Landed Cost Quantity',
+        digits='Product Unit',
+        readonly=True,
+    )
+    landed_cost_per_unit = fields.Monetary(
+        string='Landed Cost / Unit',
+        currency_field='company_currency_id',
+        compute='_compute_landed_cost_per_unit',
+    )
     landed_cost_count = fields.Integer(string='Landed Cost Count', readonly=True)
 
     @property
@@ -86,6 +96,7 @@ class ProductVendorBillHistory(models.Model):
                 END AS quantity,
                 aml.product_uom_id AS product_uom_id,
                 COALESCE(lc.landed_cost_amount, 0.0) AS landed_cost_amount,
+                COALESCE(lc.landed_cost_qty, 0.0) AS landed_cost_qty,
                 COALESCE(lc.landed_cost_count, 0) AS landed_cost_count
             FROM account_move_line aml
             JOIN account_move am ON am.id = aml.move_id
@@ -94,7 +105,29 @@ class ProductVendorBillHistory(models.Model):
             LEFT JOIN LATERAL (
                 SELECT
                     SUM(sval.additional_landed_cost) AS landed_cost_amount,
-                    COUNT(DISTINCT sval.cost_id) AS landed_cost_count
+                    COUNT(DISTINCT sval.cost_id) AS landed_cost_count,
+                    (
+                        SELECT COALESCE(SUM(move_qty.qty), 0.0)
+                        FROM (
+                            SELECT sm2.id, MAX(sval2.quantity) AS qty
+                            FROM stock_move sm2
+                            JOIN stock_location src2 ON src2.id = sm2.location_id
+                            JOIN stock_location dest2 ON dest2.id = sm2.location_dest_id
+                            JOIN stock_valuation_adjustment_lines sval2
+                                ON sval2.move_id = sm2.id
+                               AND sval2.product_id = aml.product_id
+                            JOIN stock_landed_cost slc2
+                                ON slc2.id = sval2.cost_id
+                               AND slc2.state = 'done'
+                            WHERE sm2.purchase_line_id = aml.purchase_line_id
+                              AND sm2.state = 'done'
+                              AND (
+                                    (am.move_type = 'in_invoice' AND src2.usage = 'supplier')
+                                 OR (am.move_type = 'in_refund' AND dest2.usage = 'supplier')
+                              )
+                            GROUP BY sm2.id
+                        ) move_qty
+                    ) AS landed_cost_qty
                 FROM stock_move sm
                 JOIN stock_location src ON src.id = sm.location_id
                 JOIN stock_location dest ON dest.id = sm.location_dest_id
@@ -117,6 +150,20 @@ class ProductVendorBillHistory(models.Model):
               AND aml.product_id IS NOT NULL
               AND aml.display_type = 'product'
         """)
+
+    @api.depends('landed_cost_amount', 'landed_cost_qty', 'product_id', 'product_uom_id')
+    def _compute_landed_cost_per_unit(self):
+        for rec in self:
+            qty = rec.landed_cost_qty
+            if not qty:
+                rec.landed_cost_per_unit = 0.0
+                continue
+            per_unit = rec.landed_cost_amount / qty
+            product_uom = rec.product_id.uom_id
+            bill_uom = rec.product_uom_id or product_uom
+            if product_uom and bill_uom and product_uom != bill_uom:
+                per_unit = product_uom._compute_price(per_unit, bill_uom)
+            rec.landed_cost_per_unit = per_unit
 
     def _get_related_stock_moves(self):
         self.ensure_one()

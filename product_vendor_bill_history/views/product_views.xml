@@ -10,7 +10,7 @@
                         name="action_view_vendor_bill_history"
                         type="object"
                         icon="fa-file-text-o"
-                        groups="purchase.group_purchase_user,account.group_account_invoice,account.group_account_readonly"
+                        groups="product_vendor_bill_history.group_product_vendor_bill_history"
                         invisible="not purchase_ok"
                         help="Posted vendor bills and refunds for this product">
                     <field name="vendor_bill_history_count" widget="statinfo" string="Bills"/>
@@ -29,7 +29,7 @@
                         name="action_view_vendor_bill_history"
                         type="object"
                         icon="fa-file-text-o"
-                        groups="purchase.group_purchase_user,account.group_account_invoice,account.group_account_readonly"
+                        groups="product_vendor_bill_history.group_product_vendor_bill_history"
                         invisible="not purchase_ok"
                         help="Posted vendor bills and refunds for this product">
                     <field name="vendor_bill_history_count" widget="statinfo" string="Bills"/>
