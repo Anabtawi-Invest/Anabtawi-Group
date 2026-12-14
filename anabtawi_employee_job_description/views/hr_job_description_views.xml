@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_job_description_list" model="ir.ui.view">
+        <field name="name">hr.job.description.list</field>
+        <field name="model">hr.job.description</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="job_id"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_job_description_form" model="ir.ui.view">
+        <field name="name">hr.job.description.form</field>
+        <field name="model">hr.job.description</field>
+        <field name="arch" type="xml">
+            <form string="Job Description">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Job Description"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <field name="job_id" options="{'no_create': True}"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1" colspan="2"
+                               placeholder="Write the job description for this job position..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hr_job_description_search" model="ir.ui.view">
+        <field name="name">hr.job.description.search</field>
+        <field name="model">hr.job.description</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="job_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hr_job_description" model="ir.actions.act_window">
+        <field name="name">Job Descriptions</field>
+        <field name="res_model">hr.job.description</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hr_job_description_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Link each job position to a job description.
+            </p>
+        </field>
+    </record>
+</odoo>

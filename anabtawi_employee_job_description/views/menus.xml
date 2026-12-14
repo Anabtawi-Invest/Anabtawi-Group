@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_hr_job_description"
+              name="Job Descriptions"
+              parent="hr.menu_config_employee"
+              action="action_hr_job_description"
+              sequence="20"
+              groups="hr.group_hr_manager"/>
+</odoo>

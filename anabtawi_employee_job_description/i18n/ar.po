@@ -1,0 +1,44 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* anabtawi_employee_job_description
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#. module: anabtawi_employee_job_description
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_employee__job_description_id
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_employee_public__job_description_id
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_job__job_description_id
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_job_description__name
+#: model:ir.actions.act_window,name:anabtawi_employee_job_description.action_hr_job_description
+#: model:ir.ui.menu,name:anabtawi_employee_job_description.menu_hr_job_description
+msgid "Job Description"
+msgstr "الوصف الوظيفي"
+
+#. module: anabtawi_employee_job_description
+#: model:ir.actions.act_window,name:anabtawi_employee_job_description.action_hr_job_description
+#: model:ir.ui.menu,name:anabtawi_employee_job_description.menu_hr_job_description
+msgid "Job Descriptions"
+msgstr "الأوصاف الوظيفية"
+
+#. module: anabtawi_employee_job_description
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_job_description__job_id
+msgid "Job Position"
+msgstr "المنصب الوظيفي"
+
+#. module: anabtawi_employee_job_description
+#: model:ir.model.fields,field_description:anabtawi_employee_job_description.field_hr_job_description__description
+msgid "Description"
+msgstr "الوصف"
+
+#. module: anabtawi_employee_job_description
+#: model:ir.model,name:anabtawi_employee_job_description.model_hr_job_description
+msgid "Job Description"
+msgstr "الوصف الوظيفي"
