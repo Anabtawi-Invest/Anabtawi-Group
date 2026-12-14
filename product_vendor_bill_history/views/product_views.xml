@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_vendor_bill_history" model="ir.ui.view">
+        <field name="name">product.template.form.vendor.bill.history</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="purchase.view_product_template_purchase_buttons_from"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_po']" position="after">
+                <button class="oe_stat_button"
+                        name="action_view_vendor_bill_history"
+                        type="object"
+                        icon="fa-file-text-o"
+                        groups="purchase.group_purchase_user,account.group_account_invoice,account.group_account_readonly"
+                        invisible="not purchase_ok"
+                        help="Posted vendor bills and refunds for this product">
+                    <field name="vendor_bill_history_count" widget="statinfo" string="Bills"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_product_form_vendor_bill_history" model="ir.ui.view">
+        <field name="name">product.product.form.vendor.bill.history</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="purchase.product_normal_form_view_inherit_purchase"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_po']" position="after">
+                <button class="oe_stat_button"
+                        name="action_view_vendor_bill_history"
+                        type="object"
+                        icon="fa-file-text-o"
+                        groups="purchase.group_purchase_user,account.group_account_invoice,account.group_account_readonly"
+                        invisible="not purchase_ok"
+                        help="Posted vendor bills and refunds for this product">
+                    <field name="vendor_bill_history_count" widget="statinfo" string="Bills"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
