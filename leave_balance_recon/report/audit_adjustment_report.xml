@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_audit_adjustment" model="ir.actions.report">
+        <field name="name">Balance Adjustment</field>
+        <field name="model">leave.balance.recon.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">leave_balance_recon.report_audit_adjustment</field>
+        <field name="report_file">leave_balance_recon.report_audit_adjustment</field>
+        <field name="binding_model_id" eval="False"/>
+    </record>
+
+    <template id="report_audit_adjustment">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="line">
+                <t t-set="data" t-value="line._audit_adjustment_report_values()"/>
+                <div class="article" style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 12px; color: #222;">
+                    <div style="background:#5c2a4a; color:#fff; padding:10px 14px; margin-bottom:14px;">
+                        <div style="font-size:14px; font-weight:bold;">Anabtawi Group | Time Off Balance Adjustment</div>
+                    </div>
+
+                    <h2 style="margin:0 0 4px 0;"><t t-esc="data['english_name']"/></h2>
+                    <div t-if="data['arabic_name']" style="font-size:14px; margin-bottom:8px;" dir="rtl">
+                        <t t-esc="data['arabic_name']"/>
+                    </div>
+                    <div>Employee number: <t t-esc="data['emp_number']"/></div>
+                    <div>Sheet name: <t t-esc="data['sheet_name']"/></div>
+                    <div>Audit: <t t-esc="data['run_name']"/></div>
+                    <div>Balance date: <t t-esc="data['end']"/></div>
+                    <div>Report date: <t t-esc="data['report_date']"/></div>
+
+                    <p style="margin-top:12px;">
+                        This note records the Time Off balance adjustment for this employee.
+                        The calculation starts from the balance sheet opening, then settles each month
+                        with Extra Hours, Paid Time Off, Annual Leave, and cash.
+                        Manual allocations stay on the employee. The adjustment adds only the remaining difference.
+                    </p>
+
+                    <h3 style="color:#5c2a4a; border-bottom:1px solid #5c2a4a; padding-bottom:3px;">Balances after the adjustment</h3>
+                    <ul>
+                        <li>Annual Leave: <t t-esc="'%.2f' % data['annual_hours']"/> h (<t t-esc="'%.4f' % data['annual_days']"/> day)</li>
+                        <li>Extra Hours: <t t-esc="'%.2f' % data['extra_hours']"/> h</li>
+                        <li>Paid Time Off: <t t-esc="'%.2f' % data['pto_hours']"/> h</li>
+                    </ul>
+
+                    <h3 style="color:#5c2a4a; border-bottom:1px solid #5c2a4a; padding-bottom:3px;">Adjustment</h3>
+                    <t t-if="data['already_fixed']">
+                        <p>This employee was already fixed earlier. Apply Fix does not add the same correction again.</p>
+                    </t>
+                    <ul>
+                        <li>Annual Leave to add: <t t-esc="'%+.4f' % data['planned_annual']"/> day</li>
+                        <li>Extra Hours to add: <t t-esc="'%+.4f' % data['planned_extra']"/> day</li>
+                        <li>Paid Time Off to add: <t t-esc="'%+.4f' % data['planned_pto']"/> day</li>
+                        <li>Cash difference: <t t-esc="'%.2f' % data['cash_hours']"/> h</li>
+                    </ul>
+                    <t t-if="data['prior']">
+                        <p>Correction allocations already on the employee:</p>
+                        <ul>
+                            <t t-foreach="data['prior']" t-as="item">
+                                <li><t t-esc="item"/></li>
+                            </t>
+                        </ul>
+                    </t>
+                    <p>Confirmed payslips were not changed.</p>
+
+                    <h3 style="color:#5c2a4a; border-bottom:1px solid #5c2a4a; padding-bottom:3px;">Calculation</h3>
+                    <pre style="white-space:pre-wrap; font-family:'Segoe UI', Tahoma, Arial, sans-serif; font-size:11px;"><t t-esc="data['equations']"/></pre>
+
+                    <h3 style="color:#5c2a4a; border-bottom:1px solid #5c2a4a; padding-bottom:3px;">Monthly settlement</h3>
+                    <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #999; padding:4px; text-align:left;">Month</th>
+                                <th style="border:1px solid #999; padding:4px;">Lateness h</th>
+                                <th style="border:1px solid #999; padding:4px;">Extra h</th>
+                                <th style="border:1px solid #999; padding:4px;">PTO h</th>
+                                <th style="border:1px solid #999; padding:4px;">Annual h</th>
+                                <th style="border:1px solid #999; padding:4px;">Cash should h</th>
+                                <th style="border:1px solid #999; padding:4px;">Cash actual h</th>
+                                <th style="border:1px solid #999; padding:4px;">Annual refund h</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="data['months']" t-as="month">
+                                <tr>
+                                    <td style="border:1px solid #999; padding:4px;"><t t-esc="month['label']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['lateness']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['extra']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['pto']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['annual']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['cash_should']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['cash_actual']"/></td>
+                                    <td style="border:1px solid #999; padding:4px; text-align:right;"><t t-esc="'%.2f' % month['refund']"/></td>
+                                </tr>
+                                <tr t-if="month['note']">
+                                    <td colspan="8" style="border:1px solid #999; padding:4px; color:#444;"><t t-esc="month['note']"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

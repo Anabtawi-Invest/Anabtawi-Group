@@ -5,6 +5,7 @@ Reuses the Leave Balance Recon run/line pipeline (Excel parse, Annual/Extra/PTO 
 replay). Adds: Not-in-Sheet lines, search fields, per-line Fix Log, and batched fixing (immediate for
 small selections, background cron for large ones).
 """
+import base64
 from datetime import date, datetime, timedelta
 
 from odoo import api, fields, models, _
@@ -33,6 +34,11 @@ class LeaveBalanceReconRunAudit(models.Model):
         for line in self.line_ids.filtered(lambda l: l.audit_status == 'matched' and l.fix_state == 'none'):
             line.fix_log = line._audit_equations_text()
         self._audit_add_not_in_sheet()
+        # Employees already fixed earlier are marked Applied during compare.
+        # Attach their balance report now, without waiting for Apply Fix.
+        self.line_ids.filtered(
+            lambda l: l.audit_status == 'matched' and l.fix_state == 'done' and l.employee_id
+        )._audit_attach_adjustment_pdf()
         return True
 
     def _audit_detect_prior_fixes(self):
@@ -168,6 +174,8 @@ class LeaveBalanceReconLineAudit(models.Model):
     fix_steps = fields.Char(string='Applied Steps', copy=False)
     fix_log = fields.Text(string='Fix Log', copy=False)
     fix_date = fields.Datetime(string='Last Fix', copy=False)
+    adjustment_pdf = fields.Binary(string='Balance Adjustment PDF', attachment=True, copy=False)
+    adjustment_pdf_filename = fields.Char(string='Balance Adjustment PDF Name', copy=False)
     planned_annual_days = fields.Float(
         string='Annual To Add (d)', compute='_compute_audit_plan', digits=(16, 4),
         help='Annual diff (days) + over-deducted cash hours converted to days (÷8).')
@@ -282,6 +290,7 @@ class LeaveBalanceReconLineAudit(models.Model):
                         'Public Holiday PTO (%.2f h on %s): skipped (terminated employee with no draft payslip).'
                     ) % (hol_info['hours'], dates_str)
                 self._audit_log(msg)
+            self._audit_attach_adjustment_pdf()
             return True
 
         try:
@@ -341,6 +350,7 @@ class LeaveBalanceReconLineAudit(models.Model):
             ) % abs(self.cash_diff_hours_total))
         parts.append(self._audit_balances_text())
         self._audit_log('\n'.join(parts) + '\n\n' + self._audit_equations_text())
+        self._audit_attach_adjustment_pdf()
         return True
 
     def _audit_unreconciled_holiday_pto(self):
@@ -693,6 +703,127 @@ class LeaveBalanceReconLineAudit(models.Model):
         return _('Balance now: Annual %(a).2f d, Extra %(e).2f d, PTO %(p).2f d.') % {
             'a': annual, 'e': extra_days, 'p': pto_days,
         }
+
+    def _audit_balance_snapshot(self):
+        """Live Annual, Extra, and PTO balances at the audit end date."""
+        self.ensure_one()
+        run = self.run_id
+        emp = self.employee_id.sudo()
+        settlement = self.env['pfr.settlement'].sudo()
+        end = run._employee_recon_end_date(emp, run.as_of_date) if emp and run else fields.Date.context_today(self)
+        annual = extra = pto = 0.0
+        if emp and run.leave_type_id:
+            annual = settlement.balance_hours(
+                [emp.id], run.leave_type_id.ids, target_date=end
+            ).get((emp.id, run.leave_type_id.id), 0.0) / DAILY_HOURS
+        types = settlement.leave_types(emp.company_id) if emp else {}
+        if emp and types.get('extra'):
+            extra = sum(settlement.balance_hours([emp.id], types['extra'].ids, target_date=end).values())
+        if emp and types.get('pto'):
+            pto = sum(settlement.balance_hours([emp.id], types['pto'].ids, target_date=end).values())
+        return {
+            'end': end,
+            'annual_days': annual,
+            'annual_hours': annual * DAILY_HOURS,
+            'extra_hours': extra,
+            'pto_hours': pto,
+        }
+
+    def _audit_adjustment_report_values(self):
+        """Values printed on the HR balance-adjustment PDF."""
+        self.ensure_one()
+        snap = self._audit_balance_snapshot()
+        prior = []
+        if self.employee_id:
+            allocs = self.env['hr.leave.allocation'].sudo().search([
+                ('employee_id', '=', self.employee_id.id),
+                ('state', '=', 'validate'),
+                '|', '|', '|',
+                ('name', 'ilike', 'correction'),
+                ('name', 'ilike', 'Balance Sheet Audit'),
+                ('name', 'ilike', 'replay to'),
+                ('name', 'ilike', 'Public Holiday PTO'),
+            ], order='id')
+            for alloc in allocs:
+                prior.append('%s | %s | %+.4f d | %s' % (
+                    alloc.holiday_status_id.name or '',
+                    fields.Date.to_string(alloc.date_from) if alloc.date_from else '',
+                    alloc.number_of_days or 0.0,
+                    alloc.name or '',
+                ))
+        months = []
+        for month in self.month_line_ids.sorted(lambda m: (m.month_date or fields.Date.today(), m.id)):
+            months.append({
+                'label': month.month_date.strftime('%b %Y') if month.month_date else '',
+                'slip': month.payslip_id.display_name if month.payslip_id else '',
+                'lateness': month.gross_undertime or 0.0,
+                'extra': month.should_covered_extra or 0.0,
+                'pto': month.should_covered_pto or 0.0,
+                'annual': month.should_covered_annual or 0.0,
+                'cash_should': month.should_cash_hours or 0.0,
+                'cash_actual': month.actual_cash_hours or 0.0,
+                'refund': month.annual_refund_hours or 0.0,
+                'note': month.note or '',
+            })
+        return {
+            'arabic_name': self.arabic_name or '',
+            'english_name': self.english_name or (self.employee_id.name if self.employee_id else self.excel_name or ''),
+            'emp_number': self.emp_number or '',
+            'sheet_name': self.excel_name or '',
+            'run_name': self.run_id.name or '',
+            'end': fields.Date.to_string(snap['end']) if snap.get('end') else '',
+            'annual_days': snap['annual_days'],
+            'annual_hours': snap['annual_hours'],
+            'extra_hours': snap['extra_hours'],
+            'pto_hours': snap['pto_hours'],
+            'planned_annual': self.planned_annual_days or 0.0,
+            'planned_extra': self.planned_extra_days or 0.0,
+            'planned_pto': self.planned_pto_days or 0.0,
+            'cash_hours': self.cash_diff_hours_total or 0.0,
+            'already_fixed': self.fix_steps == 'prior_fix',
+            'equations': self._audit_equations_text(),
+            'prior': prior,
+            'months': months,
+            'report_date': fields.Date.to_string(fields.Date.context_today(self)),
+        }
+
+    def _audit_attach_adjustment_pdf(self):
+        """Render the HR PDF and attach it on the audit line and the employee."""
+        Report = self.env['ir.actions.report'].sudo()
+        Attachment = self.env['ir.attachment'].sudo()
+        for line in self:
+            if not line.employee_id or line.audit_status != 'matched':
+                continue
+            try:
+                pdf, _ctype = Report._render_qweb_pdf(
+                    'leave_balance_recon.action_report_audit_adjustment', line.ids)
+            except Exception:
+                _logger.exception('[balance_sheet_audit] PDF failed for line %s', line.id)
+                continue
+            filename = 'Balance Adjustment - %s.pdf' % (
+                line.english_name or line.employee_id.name or line.excel_name or line.id)
+            line.write({
+                'adjustment_pdf': base64.b64encode(pdf),
+                'adjustment_pdf_filename': filename,
+            })
+            existing = Attachment.search([
+                ('res_model', '=', 'hr.employee'),
+                ('res_id', '=', line.employee_id.id),
+                ('name', '=', filename),
+            ])
+            vals = {
+                'name': filename,
+                'type': 'binary',
+                'datas': base64.b64encode(pdf),
+                'res_model': 'hr.employee',
+                'res_id': line.employee_id.id,
+                'mimetype': 'application/pdf',
+            }
+            if existing:
+                existing.write({'datas': vals['datas'], 'mimetype': 'application/pdf'})
+            else:
+                Attachment.create(vals)
+        return True
 
     def _audit_log(self, text):
         self.ensure_one()

@@ -187,6 +187,9 @@
                             <field name="planned_pto_days"/>
                             <field name="cash_diff_hours_total" string="Cash Over (h)"/>
                             <field name="fix_date"/>
+                            <field name="adjustment_pdf_filename" invisible="1"/>
+                            <field name="adjustment_pdf" filename="adjustment_pdf_filename"
+                                   widget="pdf_viewer" invisible="not adjustment_pdf"/>
                         </group>
                     </group>
                     <notebook>
