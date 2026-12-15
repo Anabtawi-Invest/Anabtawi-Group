@@ -5,33 +5,37 @@
         <field name="model">hr.salary.attachment</field>
         <field name="inherit_id" ref="hr_payroll.hr_salary_attachment_view_form"/>
         <field name="arch" type="xml">
-            <!-- Always load pause flags so header button invisibility works -->
             <xpath expr="//sheet" position="before">
                 <field name="is_paused" invisible="1"/>
                 <field name="resume_from" invisible="1"/>
                 <field name="pause_label" invisible="1"/>
             </xpath>
 
-            <!-- Next to "Mark as Completed" -->
+            <!-- Show Running / Paused / Closed on the status bar -->
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">open,paused,close</attribute>
+            </xpath>
+
             <xpath expr="//header" position="inside">
                 <button name="action_open_pause_wizard" type="object"
                         string="Pause until month"
                         class="btn-secondary"
                         groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
-                        invisible="is_paused"/>
+                        invisible="state != 'open' and state != 'running' and state != '1_open'"/>
                 <button name="action_resume_now" type="object"
                         string="Resume now"
                         class="btn-primary"
                         groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
-                        invisible="not is_paused"/>
+                        invisible="state != 'paused'"/>
             </xpath>
 
             <xpath expr="//sheet" position="inside">
                 <group string="Pause" name="anabtawi_pause_group"
-                       groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause">
+                       groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
+                       invisible="state != 'paused' and not pause_label">
                     <field name="pause_label" readonly="1" invisible="not pause_label"/>
-                    <field name="resume_month" readonly="1"/>
-                    <field name="resume_year" readonly="1"/>
+                    <field name="resume_month" readonly="1" invisible="state != 'paused'"/>
+                    <field name="resume_year" readonly="1" invisible="state != 'paused'"/>
                     <field name="pause_reason" readonly="1" invisible="not pause_reason"/>
                 </group>
             </xpath>

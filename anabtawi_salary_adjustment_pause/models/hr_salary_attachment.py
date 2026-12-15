@@ -25,6 +25,11 @@ MONTH_SELECTION = [
 class HrSalaryAttachment(models.Model):
     _inherit = "hr.salary.attachment"
 
+    state = fields.Selection(
+        selection_add=[("paused", "Paused")],
+        ondelete={"paused": "set default"},
+    )
+
     resume_month = fields.Selection(
         MONTH_SELECTION,
         string="Resume Month",
@@ -63,23 +68,21 @@ class HrSalaryAttachment(models.Model):
             else:
                 attachment.resume_from = False
 
-    @api.depends("resume_from", "resume_month", "resume_year")
+    @api.depends("state", "resume_from", "resume_month", "resume_year")
     def _compute_is_paused(self):
-        today = fields.Date.context_today(self)
-        today_ym = (today.year, today.month)
         for attachment in self:
-            resume = attachment.resume_from
-            # Active pause config while resume month is current or future
-            # (still skips earlier / backdated payslips).
-            paused = bool(resume) and (resume.year, resume.month) >= today_ym
+            paused = attachment.state == "paused"
             attachment.is_paused = paused
-            if resume and paused:
+            resume = attachment.resume_from
+            if paused and resume:
                 attachment.pause_label = _("Resume from %s %s") % (
                     month_name[resume.month],
                     resume.year,
                 )
+            elif paused:
+                attachment.pause_label = _("Paused")
             elif resume:
-                attachment.pause_label = _("Resumed from %s %s") % (
+                attachment.pause_label = _("Was paused until %s %s") % (
                     month_name[resume.month],
                     resume.year,
                 )
@@ -87,23 +90,46 @@ class HrSalaryAttachment(models.Model):
                 attachment.pause_label = False
 
     def _search_is_paused(self, operator, value):
-        today = fields.Date.context_today(self)
-        first_of_month = today.replace(day=1)
         if operator in ("=", "!=") and isinstance(value, bool):
             want_paused = value if operator == "=" else not value
             if want_paused:
-                return [("resume_from", ">=", first_of_month)]
-            return ["|", ("resume_from", "=", False), ("resume_from", "<", first_of_month)]
+                return [("state", "=", "paused")]
+            return [("state", "!=", "paused")]
         raise UserError(_("Unsupported search on Paused."))
 
+    def _anabtawi_running_state_key(self):
+        """Native Running/open selection key (varies by Odoo version)."""
+        selection = self._fields["state"]._description_selection(self.env)
+        preferred = ("open", "running", "1_open")
+        keys = {key for key, _label in selection}
+        for key in preferred:
+            if key in keys:
+                return key
+        for key, label in selection:
+            if key != "paused" and "run" in (label or "").lower():
+                return key
+        return "open"
+
+    def _anabtawi_closed_state_keys(self):
+        selection = self._fields["state"]._description_selection(self.env)
+        keys = []
+        for key, label in selection:
+            low = f"{key} {label}".lower()
+            if key in ("close", "closed", "2_close", "done") or "close" in low or "done" in low:
+                keys.append(key)
+        return keys
+
     def _anabtawi_is_running(self):
-        """True when native status is still Running/open."""
+        """True when native status is Running/open (not paused/closed)."""
         self.ensure_one()
         state = getattr(self, "state", False)
         if not state:
             return True
-        state = str(state).lower()
-        return state in ("open", "running", "1_open")
+        return str(state).lower() in ("open", "running", "1_open")
+
+    def _anabtawi_is_paused_state(self):
+        self.ensure_one()
+        return self.state == "paused"
 
     def _anabtawi_is_paused_for_period(self, date_from, date_to=None):
         """Skip deduction when the payslip month is before the resume month."""
@@ -116,6 +142,50 @@ class HrSalaryAttachment(models.Model):
         resume_ym = (self.resume_from.year, self.resume_from.month)
         return slip_ym < resume_ym
 
+    def _anabtawi_apply_pause(self, resume_month, resume_year, pause_reason=False):
+        self.write(
+            {
+                "state": "paused",
+                "resume_month": resume_month,
+                "resume_year": resume_year,
+                "pause_reason": pause_reason or False,
+            }
+        )
+
+    def _anabtawi_do_resume(self, auto=False):
+        running = self._anabtawi_running_state_key()
+        for attachment in self:
+            vals = {
+                "state": running,
+                "resume_month": False,
+                "resume_year": False,
+                "pause_reason": False,
+            }
+            attachment.write(vals)
+            if hasattr(attachment, "message_post"):
+                if auto:
+                    body = _("Salary adjustment automatically resumed (resume month reached).")
+                else:
+                    body = _("Salary adjustment resumed (pause cleared).")
+                attachment.message_post(body=body)
+        return True
+
+    def _anabtawi_auto_resume_for_period(self, date_from):
+        """Re-open paused adjustments when the payslip month reaches resume month."""
+        if not date_from:
+            return self.browse()
+        if isinstance(date_from, str):
+            date_from = fields.Date.to_date(date_from)
+        due = self.filtered(
+            lambda a: a.state == "paused"
+            and a.resume_from
+            and (date_from.year, date_from.month)
+            >= (a.resume_from.year, a.resume_from.month)
+        )
+        if due:
+            due._anabtawi_do_resume(auto=True)
+        return due
+
     def _get_active_amount(self):
         """Native Odoo calls this on a recordset (possibly multiple attachments)."""
         date_from = self.env.context.get("anabtawi_payslip_date_from")
@@ -127,9 +197,12 @@ class HrSalaryAttachment(models.Model):
 
         attachments = self
         if date_from:
+            # Keep period skip even if still Running with resume_from set.
             attachments = self.filtered(
                 lambda a: not a._anabtawi_is_paused_for_period(date_from, date_to)
             )
+            # Native usually ignores non-open states; exclude paused explicitly.
+            attachments = attachments.filtered(lambda a: a.state != "paused")
         if not attachments:
             return 0.0
         try:
@@ -155,6 +228,8 @@ class HrSalaryAttachment(models.Model):
     def action_open_pause_wizard(self):
         self.ensure_one()
         self._anabtawi_check_pause_group()
+        if self.state == "paused":
+            raise UserError(_("This salary adjustment is already paused."))
         if not self._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))
         return {
@@ -170,21 +245,8 @@ class HrSalaryAttachment(models.Model):
 
     def action_resume_now(self):
         self._anabtawi_check_pause_group()
-        for attachment in self:
-            if not attachment.resume_from:
-                continue
-            attachment.write(
-                {
-                    "resume_month": False,
-                    "resume_year": False,
-                    "pause_reason": False,
-                }
-            )
-            if hasattr(attachment, "message_post"):
-                attachment.message_post(
-                    body=_("Salary adjustment resumed (pause cleared).")
-                )
-        return True
+        paused = self.filtered(lambda a: a.state == "paused" or a.resume_from)
+        return paused._anabtawi_do_resume(auto=False)
 
     def action_clear_pause(self):
         return self.action_resume_now()

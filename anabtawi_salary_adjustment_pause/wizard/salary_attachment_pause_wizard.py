@@ -32,7 +32,6 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         today = fields.Date.context_today(self)
-        # Default resume = next month (skips current month and earlier)
         if today.month == 12:
             year, month = today.year + 1, 1
         else:
@@ -53,13 +52,13 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
                 _("Only users in the Salary Adjustment Pause group can pause adjustments.")
             )
         attachment = self.attachment_id
+        if attachment.state == "paused":
+            raise UserError(_("This salary adjustment is already paused."))
         if not attachment._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))
         resume_from = date(int(self.resume_year), int(self.resume_month), 1)
         today = fields.Date.context_today(self)
         current_month_start = today.replace(day=1)
-        # Allow current month as resume so backdated earlier payslips (e.g. Nov
-        # when today is Dec) are skipped when they are created later.
         if resume_from < current_month_start:
             raise UserError(
                 _(
@@ -74,12 +73,10 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
                     "next": today.year + 1,
                 }
             )
-        attachment.write(
-            {
-                "resume_month": self.resume_month,
-                "resume_year": self.resume_year,
-                "pause_reason": self.pause_reason or False,
-            }
+        attachment._anabtawi_apply_pause(
+            self.resume_month,
+            self.resume_year,
+            self.pause_reason,
         )
         label = _("Paused until %s %s (first deduction month)") % (
             month_name[int(self.resume_month)],
