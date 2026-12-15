@@ -72,7 +72,12 @@ class HrPayslip(models.Model):
         return amount_by_type
 
     def _anabtawi_strip_paused_inputs(self):
-        """Persistently fix draft payslip inputs after native compute_sheet."""
+        """Remove paused adjustment inputs from draft payslips after compute_sheet.
+
+        Pause may already zero the line via _get_active_amount(context). In that
+        case we only delete the ghost line — never subtract again (that produced
+        a false -2000 on November slips).
+        """
         for slip in self:
             if not slip._anabtawi_slip_is_editable() or "input_line_ids" not in slip._fields:
                 continue
@@ -87,15 +92,29 @@ class HrPayslip(models.Model):
                 deduct = abs(amount_by_type.pop(input_type, 0.0) or 0.0)
                 if not deduct:
                     continue
+                if not line.id:
+                    continue
                 current = line.amount or 0.0
-                if current < 0:
-                    new_amount = current + deduct
-                else:
-                    new_amount = current - deduct
-                if abs(new_amount) < 0.0005:
+                # Already cleared by pause context → drop the empty/ghost line.
+                if abs(current) < 0.0005:
                     commands.append(Command.delete(line.id))
+                    continue
+                # Line still carries the paused amount (or the buggy leftover -amount).
+                if abs(abs(current) - deduct) < 0.0005:
+                    commands.append(Command.delete(line.id))
+                    continue
+                if abs(current) > deduct:
+                    if current < 0:
+                        new_amount = current + deduct
+                    else:
+                        new_amount = current - deduct
+                    if abs(new_amount) < 0.0005:
+                        commands.append(Command.delete(line.id))
+                    else:
+                        commands.append(Command.update(line.id, {"amount": new_amount}))
                 else:
-                    commands.append(Command.update(line.id, {"amount": new_amount}))
+                    # Smaller leftover / wrong sign from older bug → remove.
+                    commands.append(Command.delete(line.id))
             if commands:
                 slip.with_context(anabtawi_skip_pause_hook=True).write(
                     {"input_line_ids": commands}
