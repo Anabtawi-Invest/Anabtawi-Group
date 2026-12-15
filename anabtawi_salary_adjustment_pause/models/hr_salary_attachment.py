@@ -69,15 +69,17 @@ class HrSalaryAttachment(models.Model):
         today_ym = (today.year, today.month)
         for attachment in self:
             resume = attachment.resume_from
-            paused = bool(resume) and (resume.year, resume.month) > today_ym
+            # Active pause config while resume month is current or future
+            # (still skips earlier / backdated payslips).
+            paused = bool(resume) and (resume.year, resume.month) >= today_ym
             attachment.is_paused = paused
             if resume and paused:
-                attachment.pause_label = _("Paused until %s %s") % (
+                attachment.pause_label = _("Resume from %s %s") % (
                     month_name[resume.month],
                     resume.year,
                 )
             elif resume:
-                attachment.pause_label = _("Resumes %s %s") % (
+                attachment.pause_label = _("Resumed from %s %s") % (
                     month_name[resume.month],
                     resume.year,
                 )
@@ -87,12 +89,11 @@ class HrSalaryAttachment(models.Model):
     def _search_is_paused(self, operator, value):
         today = fields.Date.context_today(self)
         first_of_month = today.replace(day=1)
-        # is_paused True <=> resume_from is set and after current month start
         if operator in ("=", "!=") and isinstance(value, bool):
             want_paused = value if operator == "=" else not value
             if want_paused:
-                return [("resume_from", ">", first_of_month)]
-            return ["|", ("resume_from", "=", False), ("resume_from", "<=", first_of_month)]
+                return [("resume_from", ">=", first_of_month)]
+            return ["|", ("resume_from", "=", False), ("resume_from", "<", first_of_month)]
         raise UserError(_("Unsupported search on Paused."))
 
     def _anabtawi_is_running(self):

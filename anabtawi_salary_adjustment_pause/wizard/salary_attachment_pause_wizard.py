@@ -22,7 +22,8 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
         MONTH_SELECTION,
         string="Resume Month",
         required=True,
-        help="First month that should deduct this adjustment again.",
+        help="First month that will deduct again. Earlier months (including "
+             "backdated payslips not created yet) are skipped.",
     )
     resume_year = fields.Integer(string="Resume Year", required=True)
     pause_reason = fields.Char(string="Reason")
@@ -31,7 +32,7 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         today = fields.Date.context_today(self)
-        # Default resume = next month
+        # Default resume = next month (skips current month and earlier)
         if today.month == 12:
             year, month = today.year + 1, 1
         else:
@@ -57,10 +58,21 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
         resume_from = date(int(self.resume_year), int(self.resume_month), 1)
         today = fields.Date.context_today(self)
         current_month_start = today.replace(day=1)
-        if resume_from <= current_month_start:
+        # Allow current month as resume so backdated earlier payslips (e.g. Nov
+        # when today is Dec) are skipped when they are created later.
+        if resume_from < current_month_start:
             raise UserError(
-                _("Resume month must be after the current month (%s %s).")
-                % (month_name[today.month], today.year)
+                _(
+                    "Resume month cannot be before %(month)s %(year)s.\n\n"
+                    "Resume month = first month that deducts again.\n"
+                    "Example: to skip November, set Resume = December %(year)s "
+                    "(or January %(next)s to also skip December)."
+                )
+                % {
+                    "month": month_name[today.month],
+                    "year": today.year,
+                    "next": today.year + 1,
+                }
             )
         attachment.write(
             {
@@ -69,7 +81,7 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
                 "pause_reason": self.pause_reason or False,
             }
         )
-        label = _("Paused until %s %s") % (
+        label = _("Paused until %s %s (first deduction month)") % (
             month_name[int(self.resume_month)],
             self.resume_year,
         )
