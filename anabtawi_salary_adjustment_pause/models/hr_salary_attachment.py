@@ -3,7 +3,7 @@ from calendar import month_name
 from datetime import date
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 MONTH_SELECTION = [
@@ -133,8 +133,17 @@ class HrSalaryAttachment(models.Model):
             return 0.0
         return amount
 
+    def _anabtawi_check_pause_group(self):
+        if not self.env.user.has_group(
+            "anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
+        ):
+            raise AccessError(
+                _("Only users in the Salary Adjustment Pause group can pause or resume adjustments.")
+            )
+
     def action_open_pause_wizard(self):
         self.ensure_one()
+        self._anabtawi_check_pause_group()
         if not self._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))
         return {
@@ -149,6 +158,7 @@ class HrSalaryAttachment(models.Model):
         }
 
     def action_resume_now(self):
+        self._anabtawi_check_pause_group()
         for attachment in self:
             if not attachment.resume_from:
                 continue

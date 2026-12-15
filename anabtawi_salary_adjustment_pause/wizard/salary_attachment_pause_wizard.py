@@ -3,7 +3,7 @@ from calendar import month_name
 from datetime import date
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from ..models.hr_salary_attachment import MONTH_SELECTION
 
@@ -45,6 +45,12 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
 
     def action_confirm_pause(self):
         self.ensure_one()
+        if not self.env.user.has_group(
+            "anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
+        ):
+            raise AccessError(
+                _("Only users in the Salary Adjustment Pause group can pause adjustments.")
+            )
         attachment = self.attachment_id
         if not attachment._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))

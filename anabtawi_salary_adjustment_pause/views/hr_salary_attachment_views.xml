@@ -6,7 +6,8 @@
         <field name="inherit_id" ref="hr_payroll.hr_salary_attachment_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="inside">
-                <group string="Pause" name="anabtawi_pause_group">
+                <group string="Pause" name="anabtawi_pause_group"
+                       groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause">
                     <group>
                         <field name="is_paused" invisible="1"/>
                         <field name="pause_label" readonly="1" invisible="not pause_label"/>
@@ -19,12 +20,10 @@
                         <button name="action_open_pause_wizard" type="object"
                                 string="Pause until month"
                                 class="btn-secondary"
-                                groups="hr_payroll.group_hr_payroll_user"
                                 invisible="not id or is_paused"/>
                         <button name="action_resume_now" type="object"
                                 string="Resume now"
                                 class="btn-primary"
-                                groups="hr_payroll.group_hr_payroll_user"
                                 invisible="not is_paused"/>
                     </group>
                 </group>
@@ -38,7 +37,8 @@
         <field name="inherit_id" ref="hr_payroll.hr_salary_attachment_view_tree"/>
         <field name="arch" type="xml">
             <list position="inside">
-                <field name="pause_label" optional="show" string="Pause"/>
+                <field name="pause_label" optional="show" string="Pause"
+                         groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"/>
                 <field name="is_paused" column_invisible="1"/>
             </list>
         </field>

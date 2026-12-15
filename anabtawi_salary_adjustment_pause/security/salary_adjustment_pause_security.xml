@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_salary_adjustment_pause" model="res.groups">
+        <field name="name">Salary Adjustment Pause</field>
+        <field name="implied_ids" eval="[(4, ref('hr_payroll.group_hr_payroll_user'))]"/>
+        <field name="comment">Users in this group can pause and resume salary adjustments until a chosen month.</field>
+    </record>
+</odoo>
