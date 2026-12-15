@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_salary_attachment_view_form_pause" model="ir.ui.view">
+        <field name="name">hr.salary.attachment.form.pause</field>
+        <field name="model">hr.salary.attachment</field>
+        <field name="inherit_id" ref="hr_payroll.hr_salary_attachment_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Pause" name="anabtawi_pause_group">
+                    <group>
+                        <field name="is_paused" invisible="1"/>
+                        <field name="pause_label" readonly="1" invisible="not pause_label"/>
+                        <field name="resume_month" readonly="1"/>
+                        <field name="resume_year" readonly="1"/>
+                        <field name="resume_from" invisible="1"/>
+                        <field name="pause_reason" readonly="1" invisible="not pause_reason"/>
+                    </group>
+                    <group>
+                        <button name="action_open_pause_wizard" type="object"
+                                string="Pause until month"
+                                class="btn-secondary"
+                                groups="hr_payroll.group_hr_payroll_user"
+                                invisible="not id or is_paused"/>
+                        <button name="action_resume_now" type="object"
+                                string="Resume now"
+                                class="btn-primary"
+                                groups="hr_payroll.group_hr_payroll_user"
+                                invisible="not is_paused"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_salary_attachment_view_tree_pause" model="ir.ui.view">
+        <field name="name">hr.salary.attachment.list.pause</field>
+        <field name="model">hr.salary.attachment</field>
+        <field name="inherit_id" ref="hr_payroll.hr_salary_attachment_view_tree"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <field name="pause_label" optional="show" string="Pause"/>
+                <field name="is_paused" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+from odoo import models
+from odoo.fields import Command
+
+
+class HrPayslip(models.Model):
+    _inherit = "hr.payslip"
+
+    def _anabtawi_payslip_pause_context(self):
+        self.ensure_one()
+        return self.with_context(
+            anabtawi_payslip_date_from=self.date_from,
+            anabtawi_payslip_date_to=self.date_to,
+            payslip=self,
+        )
+
+    def _anabtawi_slip_is_editable(self):
+        self.ensure_one()
+        state = (self.state or "draft").lower()
+        return state in ("draft", "verify", "1_draft", "2_verify", "")
+
+    def _anabtawi_get_paused_attachments(self):
+        """Running attachments skipped for this payslip month."""
+        self.ensure_one()
+        Attachment = self.env["hr.salary.attachment"]
+        if not self.employee_id or not self.date_from:
+            return Attachment
+        fields_dict = Attachment._fields
+        if "employee_ids" in fields_dict:
+            domain = [("employee_ids", "in", self.employee_id.id)]
+        elif "employee_id" in fields_dict:
+            domain = [("employee_id", "=", self.employee_id.id)]
+        else:
+            return Attachment
+        if "resume_from" in fields_dict:
+            domain.append(("resume_from", "!=", False))
+        return Attachment.search(domain).filtered(
+            lambda a: a._anabtawi_is_running()
+            and a._anabtawi_is_paused_for_period(self.date_from, self.date_to)
+        )
+
+    def _anabtawi_raw_active_amount(self, attachment):
+        """Amount Odoo would take, ignoring pause."""
+        raw = attachment.with_context(
+            anabtawi_payslip_date_from=False,
+            anabtawi_payslip_date_to=False,
+            payslip=False,
+        )
+        try:
+            return raw._get_active_amount() or 0.0
+        except Exception:
+            amount = getattr(attachment, "monthly_amount", 0.0) or 0.0
+            remaining = getattr(attachment, "remaining_amount", None)
+            if remaining is not None:
+                return min(amount, remaining) if amount else (remaining or 0.0)
+            return amount
+
+    def _anabtawi_paused_amount_by_input_type(self):
+        self.ensure_one()
+        amount_by_type = {}
+        for attachment in self._anabtawi_get_paused_attachments():
+            input_type = False
+            for fname in ("other_input_type_id", "input_type_id", "payslip_input_type_id"):
+                if fname in attachment._fields and getattr(attachment, fname, False):
+                    input_type = getattr(attachment, fname)
+                    break
+            if not input_type:
+                continue
+            amount_by_type[input_type] = amount_by_type.get(input_type, 0.0) + self._anabtawi_raw_active_amount(
+                attachment
+            )
+        return amount_by_type
+
+    def _anabtawi_strip_paused_inputs(self):
+        """Persistently fix draft payslip inputs after native compute_sheet."""
+        for slip in self:
+            if not slip._anabtawi_slip_is_editable() or "input_line_ids" not in slip._fields:
+                continue
+            amount_by_type = slip._anabtawi_paused_amount_by_input_type()
+            if not amount_by_type:
+                continue
+            commands = []
+            for line in slip.input_line_ids:
+                input_type = getattr(line, "input_type_id", False)
+                if not input_type or input_type not in amount_by_type:
+                    continue
+                deduct = abs(amount_by_type.pop(input_type, 0.0) or 0.0)
+                if not deduct:
+                    continue
+                current = line.amount or 0.0
+                if current < 0:
+                    new_amount = current + deduct
+                else:
+                    new_amount = current - deduct
+                if abs(new_amount) < 0.0005:
+                    commands.append(Command.delete(line.id))
+                else:
+                    commands.append(Command.update(line.id, {"amount": new_amount}))
+            if commands:
+                slip.with_context(anabtawi_skip_pause_hook=True).write(
+                    {"input_line_ids": commands}
+                )
+
+    def _compute_input_line_ids(self):
+        """Feed payslip period into attachment._get_active_amount (returns 0 when paused)."""
+        if self.env.context.get("anabtawi_skip_pause_hook"):
+            return super()._compute_input_line_ids()
+        for slip in self:
+            super(HrPayslip, slip._anabtawi_payslip_pause_context())._compute_input_line_ids()
+
+    def compute_sheet(self):
+        res = super().compute_sheet()
+        self._anabtawi_strip_paused_inputs()
+        return res
