@@ -20,16 +20,24 @@ class HrLeaveAllocation(models.Model):
     def _get_accrual_reference_date(self):
         """
         Date used as reference for accrual plan level milestones (e.g. level start).
-        When the plan is set to 'contract', uses the employee's contract start:
-        - contract active at allocation start date, or
-        - if no contract at allocation start (e.g. allocation backdated), the employee's
-          earliest contract start date (first day of employment).
-        Otherwise uses the allocation start date.
+
+        - allocation: allocation start date
+        - contract: this employee's contract active at allocation start, else earliest
+          contract on this employee
+        - group_first_contract: earliest contract start across all companies for employees
+          with the same name + employee number (ended contracts included)
+
+        This date only chooses the milestone rate. Accrual still credits from the
+        allocation start date (see _get_accrual_credit_start_date).
         """
         self.ensure_one()
         if not self.accrual_plan_id:
             return self.date_from
-        if getattr(self.accrual_plan_id, 'milestone_reference', 'allocation') != 'contract':
+        milestone_reference = getattr(self.accrual_plan_id, 'milestone_reference', 'allocation')
+        if milestone_reference == 'group_first_contract':
+            group_start = self.employee_id.sudo()._get_group_first_contract_date()
+            return group_start or self.date_from
+        if milestone_reference != 'contract':
             return self.date_from
         contract_start, _ = self.employee_id.sudo()._get_contract_dates(self.date_from)
         if contract_start:
@@ -40,6 +48,11 @@ class HrLeaveAllocation(models.Model):
         if all_periods:
             earliest_start = min(p[0] for p in all_periods)
             return earliest_start
+        return self.date_from
+
+    def _get_accrual_credit_start_date(self):
+        """Earliest date from which this allocation may credit leave days."""
+        self.ensure_one()
         return self.date_from
 
     def _add_days_to_allocation(self, current_level, current_level_maximum_leave, leaves_taken, period_start, period_end):
@@ -110,13 +123,20 @@ class HrLeaveAllocation(models.Model):
                 continue
             first_level = level_ids[0]
             ref_date = allocation._get_accrual_reference_date()
-            first_level_start_date = ref_date + get_timedelta(first_level.start_count, first_level.start_type)
+            credit_start = allocation._get_accrual_credit_start_date()
+            # Milestone may be years earlier (group hire); never credit leave before allocation start.
+            first_level_start_date = max(
+                credit_start,
+                ref_date + get_timedelta(first_level.start_count, first_level.start_type),
+            )
 
             # Build calculation log (visible on form and optionally in chatter)
             log_parts = []
             if log:
-                ref_source = 'allocation'
-                if getattr(allocation.accrual_plan_id, 'milestone_reference', 'allocation') == 'contract':
+                milestone_reference = getattr(allocation.accrual_plan_id, 'milestone_reference', 'allocation')
+                if milestone_reference == 'group_first_contract':
+                    ref_source = _('First group contract same name + employee number (%s)') % format_date(allocation.env, ref_date)
+                elif milestone_reference == 'contract':
                     contract_start, _contract_end = allocation.employee_id.sudo()._get_contract_dates(allocation.date_from)
                     ref_source = _('Employee contract start (%s)') % format_date(allocation.env, ref_date) if contract_start else _('Employee earliest contract start (%s)') % format_date(allocation.env, ref_date)
                 else:
@@ -134,11 +154,13 @@ class HrLeaveAllocation(models.Model):
                 log_html = _(
                     '<p><b>Accrual calculation</b></p>'
                     '<p>Reference date: <b>%s</b> (%s)</p>'
+                    '<p>Credit from allocation start: <b>%s</b></p>'
                     '<p>Levels:</p><ul>%s</ul>'
                     '<p>Run until: %s</p>'
                 ) % (
                     format_date(allocation.env, ref_date),
                     ref_source,
+                    format_date(allocation.env, credit_start),
                     ''.join('<li>%s</li>' % line for line in level_lines),
                     format_date(allocation.env, date_to),
                 )
@@ -154,7 +176,7 @@ class HrLeaveAllocation(models.Model):
             if not allocation.nextcall:
                 if date_to < first_level_start_date:
                     continue
-                allocation.lastcall = max(allocation.lastcall, first_level_start_date)
+                allocation.lastcall = max(allocation.lastcall or credit_start, first_level_start_date)
                 allocation.actual_lastcall = allocation.lastcall
                 allocation.nextcall = first_level._get_next_date(allocation.lastcall)
                 carryover_date = allocation._get_carryover_date(allocation.nextcall)
@@ -374,9 +396,11 @@ class HrLeaveAllocation(models.Model):
                     allocation.actual_lastcall = allocation.lastcall
                     continue
                 ref_date = allocation._get_accrual_reference_date()
+                credit_start = allocation._get_accrual_credit_start_date()
                 allocation.lastcall = max(
                     current_level._get_previous_date(today),
-                    ref_date + get_timedelta(current_level.start_count, current_level.start_type)
+                    ref_date + get_timedelta(current_level.start_count, current_level.start_type),
+                    credit_start,
                 )
                 allocation.actual_lastcall = allocation.lastcall
             if current_level and not allocation.nextcall:
