@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'POS Pricelist  id enhancement-anabtawi  ',
-    'version': '1.1',
+    'version': '1.2',
     'category': 'Point of Sale',
     'summary': 'Manage pledge (Rahn) scenarios with employees, delivery, and accounting',
     'description': """
@@ -12,7 +12,7 @@
     'data': [
         "views/product_pricelist.xml",
         "views/pos_order_views.xml",
-
+        "views/pos_payment_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

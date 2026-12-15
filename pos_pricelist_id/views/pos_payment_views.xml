@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_pos_payment_tree_inherit_customer_id_number" model="ir.ui.view">
+        <field name="name">pos.payment.tree.inherit.customer.id.number</field>
+        <field name="model">pos.payment</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_payment_tree"/>
+        <field name="arch" type="xml">
+            <field name="pos_order_id" position="after">
+                <field name="customer_id_number" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>
