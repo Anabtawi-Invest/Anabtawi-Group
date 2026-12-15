@@ -8,5 +8,4 @@ class PosPayment(models.Model):
     customer_id_number = fields.Char(
         string="Customer ID Number",
         related="pos_order_id.customer_id_number",
-        store=True,
     )
