@@ -128,10 +128,10 @@ class ResPartner(models.Model):
         ),
     ]
 
-    @api.depends("phone", "mobile")
+    @api.depends("phone")
     def _compute_loyalty_mobile_normalized(self):
         for partner in self:
-            raw = getattr(partner, "mobile", False) or partner.phone or ""
+            raw = partner.phone or ""
             partner.loyalty_mobile_normalized = normalize_jo_mobile(raw)
 
     @api.depends("loyalty_ledger_ids.points", "loyalty_ledger_ids.transaction_type")
@@ -202,8 +202,6 @@ class ResPartner(models.Model):
                 "name": (name or "").strip() or norm,
                 "phone": norm,
             }
-            if hasattr(self, "mobile"):
-                vals["mobile"] = norm
             if birthday:
                 vals["loyalty_birthday"] = birthday
             if discovery_source:
