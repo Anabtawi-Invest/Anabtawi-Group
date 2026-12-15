@@ -117,22 +117,32 @@ class HrSalaryAttachment(models.Model):
         return slip_ym < resume_ym
 
     def _get_active_amount(self):
-        try:
-            amount = super()._get_active_amount()
-        except AttributeError:
-            amount = getattr(self, "monthly_amount", 0.0) or 0.0
-            remaining = getattr(self, "remaining_amount", None)
-            if remaining is not None and amount:
-                amount = min(amount, remaining)
+        """Native Odoo calls this on a recordset (possibly multiple attachments)."""
         date_from = self.env.context.get("anabtawi_payslip_date_from")
         date_to = self.env.context.get("anabtawi_payslip_date_to")
         payslip = self.env.context.get("payslip")
-        if payslip and getattr(payslip, "date_from", False):
+        if payslip and len(payslip) == 1 and getattr(payslip, "date_from", False):
             date_from = date_from or payslip.date_from
             date_to = date_to or payslip.date_to
-        if date_from and self._anabtawi_is_paused_for_period(date_from, date_to):
+
+        attachments = self
+        if date_from:
+            attachments = self.filtered(
+                lambda a: not a._anabtawi_is_paused_for_period(date_from, date_to)
+            )
+        if not attachments:
             return 0.0
-        return amount
+        try:
+            return super(HrSalaryAttachment, attachments)._get_active_amount()
+        except AttributeError:
+            total = 0.0
+            for attachment in attachments:
+                amount = getattr(attachment, "monthly_amount", 0.0) or 0.0
+                remaining = getattr(attachment, "remaining_amount", None)
+                if remaining is not None and amount:
+                    amount = min(amount, remaining)
+                total += amount
+            return total
 
     def _anabtawi_check_pause_group(self):
         if not self.env.user.has_group(
