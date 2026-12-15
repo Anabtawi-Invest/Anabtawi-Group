@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_retail_loyalty" model="ir.ui.view">
+        <field name="name">res.partner.form.retail.loyalty</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_enroll_loyalty"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-star"
+                        invisible="is_loyalty_member">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Enroll Loyalty</span>
+                    </div>
+                </button>
+                <button class="oe_stat_button"
+                        icon="fa-gift"
+                        invisible="not is_loyalty_member"
+                        type="object"
+                        name="action_enroll_loyalty">
+                    <field name="loyalty_points_balance" widget="statinfo" string="Points"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Retail Loyalty" name="retail_loyalty" invisible="not is_loyalty_member">
+                    <group>
+                        <group string="Membership">
+                            <field name="is_loyalty_member"/>
+                            <field name="loyalty_member_code"/>
+                            <field name="loyalty_qr_token" groups="retail_loyalty_core.group_loyalty_manager"/>
+                            <field name="loyalty_join_date"/>
+                            <field name="loyalty_join_branch_id"/>
+                            <field name="loyalty_birthday"/>
+                            <field name="loyalty_discovery_source"/>
+                        </group>
+                        <group string="Points &amp; Activity">
+                            <field name="loyalty_points_balance"/>
+                            <field name="loyalty_lifetime_points"/>
+                            <field name="loyalty_points_redeemed"/>
+                            <field name="loyalty_visit_count"/>
+                            <field name="loyalty_last_visit_date"/>
+                            <field name="loyalty_private_note"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Points Ledger">
+                            <field name="loyalty_ledger_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Date"/>
+                                    <field name="name"/>
+                                    <field name="transaction_type"/>
+                                    <field name="branch_id"/>
+                                    <field name="channel"/>
+                                    <field name="amount_spent"/>
+                                    <field name="points" sum="Net Points"/>
+                                    <field name="description"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Stamp Cards">
+                            <field name="loyalty_stamp_card_ids" readonly="1">
+                                <list>
+                                    <field name="program_id"/>
+                                    <field name="stamps_collected"/>
+                                    <field name="stamps_required"/>
+                                    <field name="completed_cycles"/>
+                                    <field name="progress_percent" widget="progressbar"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_retail_loyalty_members" model="ir.actions.act_window">
+        <field name="name">Loyalty Members</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_loyalty_member', '=', True)]</field>
+        <field name="context">{'default_is_loyalty_member': True}</field>
+    </record>
+</odoo>

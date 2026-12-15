@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="ir_cron_retail_loyalty_campaigns" model="ir.cron">
+            <field name="name">Retail Loyalty: Daily Birthday &amp; Win-Back Campaigns</field>
+            <field name="model_id" ref="model_retail_loyalty_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_run_automated_campaigns()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="campaign_birthday_default" model="retail.loyalty.campaign">
+            <field name="name">Birthday Gift Points</field>
+            <field name="campaign_type">birthday</field>
+            <field name="bonus_points">100</field>
+            <field name="message_template">Happy Birthday from Our Store! Enjoy 100 bonus loyalty points waiting on your card.</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="campaign_winback_30d_default" model="retail.loyalty.campaign">
+            <field name="name">30-Day Inactivity Win-Back</field>
+            <field name="campaign_type">winback</field>
+            <field name="inactivity_days">30</field>
+            <field name="bonus_points">75</field>
+            <field name="message_template">We miss you at Our Store! Visit any of our 22 branches this week and enjoy 75 welcome-back points.</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

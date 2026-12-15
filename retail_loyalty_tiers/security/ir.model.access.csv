@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_retail_loyalty_tier_user,retail.loyalty.tier.user,model_retail_loyalty_tier,retail_loyalty_core.group_loyalty_user,1,0,0,0
+access_retail_loyalty_tier_manager,retail.loyalty.tier.manager,model_retail_loyalty_tier,retail_loyalty_core.group_loyalty_manager,1,1,1,1
+access_retail_loyalty_tier_history_user,retail.loyalty.tier.history.user,model_retail_loyalty_tier_history,retail_loyalty_core.group_loyalty_user,1,0,1,0
+access_retail_loyalty_tier_history_manager,retail.loyalty.tier.history.manager,model_retail_loyalty_tier_history,retail_loyalty_core.group_loyalty_manager,1,1,1,1

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_retail_loyalty_root"
+              name="Retail Loyalty"
+              sequence="45"
+              web_icon="retail_loyalty_core,static/description/icon.png"
+              groups="retail_loyalty_core.group_loyalty_user"/>
+
+    <menuitem id="menu_retail_loyalty_members"
+              name="Members"
+              parent="menu_retail_loyalty_root"
+              action="action_retail_loyalty_members"
+              sequence="10"/>
+
+    <menuitem id="menu_retail_loyalty_ledger"
+              name="Points Ledger"
+              parent="menu_retail_loyalty_root"
+              action="action_retail_loyalty_ledger"
+              sequence="20"/>
+
+    <menuitem id="menu_retail_loyalty_programs"
+              name="Programs &amp; Rewards"
+              parent="menu_retail_loyalty_root"
+              sequence="30"/>
+
+    <menuitem id="menu_retail_reward_catalog"
+              name="Reward Catalog"
+              parent="menu_retail_loyalty_programs"
+              action="action_retail_reward_catalog"
+              sequence="10"/>
+
+    <menuitem id="menu_retail_stamp_programs"
+              name="Stamp Programs"
+              parent="menu_retail_loyalty_programs"
+              action="action_retail_stamp_programs"
+              sequence="20"/>
+
+    <menuitem id="menu_retail_stamp_cards"
+              name="Member Stamp Cards"
+              parent="menu_retail_loyalty_programs"
+              action="action_retail_stamp_cards"
+              sequence="30"/>
+
+    <menuitem id="menu_retail_quiet_hours"
+              name="Quiet-Hour Promotions"
+              parent="menu_retail_loyalty_programs"
+              action="action_retail_quiet_hours"
+              sequence="40"/>
+</odoo>

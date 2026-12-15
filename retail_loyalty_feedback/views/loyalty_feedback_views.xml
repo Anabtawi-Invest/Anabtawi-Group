@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_retail_loyalty_feedback_list" model="ir.ui.view">
+        <field name="name">retail.loyalty.feedback.list</field>
+        <field name="model">retail.loyalty.feedback</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="needs_attention">
+                <field name="create_date" string="Date"/>
+                <field name="partner_id"/>
+                <field name="branch_id"/>
+                <field name="rating"/>
+                <field name="comment"/>
+                <field name="needs_attention"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_retail_loyalty_feedback_form" model="ir.ui.view">
+        <field name="name">retail.loyalty.feedback.form</field>
+        <field name="model">retail.loyalty.feedback</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_mark_resolved" string="Mark Resolved" type="object" class="btn-primary" invisible="state == 'resolved'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="branch_id"/>
+                            <field name="rating"/>
+                            <field name="discovery_source"/>
+                        </group>
+                        <group>
+                            <field name="needs_attention"/>
+                            <field name="comment"/>
+                            <field name="staff_note"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_retail_loyalty_feedback" model="ir.actions.act_window">
+        <field name="name">Customer Feedback</field>
+        <field name="res_model">retail.loyalty.feedback</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_retail_loyalty_feedback"
+              name="Customer Feedback"
+              parent="retail_loyalty_core.menu_retail_loyalty_root"
+              action="action_retail_loyalty_feedback"
+              sequence="50"/>
+
+    <template id="loyalty_feedback_page" name="Retail Customer Feedback">
+        <t t-call="website.layout">
+            <div class="container py-5" style="max-width: 520px;">
+                <div class="card shadow border-0 rounded-4">
+                    <div class="card-body p-4">
+                        <h3 class="fw-bold mb-1">Share Your Feedback</h3>
+                        <p class="text-muted mb-4">Hello <t t-esc="partner.name"/>, how was your visit?</p>
+                        <t t-if="submitted">
+                            <div class="alert alert-success">Thank you! Your feedback has been recorded.</div>
+                        </t>
+                        <form action="/loyalty/feedback/submit" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="token" t-att-value="partner.loyalty_qr_token"/>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Branch Visited</label>
+                                <select name="branch_id" class="form-select">
+                                    <option value="">Select Branch</option>
+                                    <t t-foreach="branches" t-as="b">
+                                        <option t-att-value="b.id"><t t-esc="b.name"/></option>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Rating (1 = Poor, 5 = Excellent)</label>
+                                <select name="rating" class="form-select">
+                                    <option value="5">5 - Excellent</option>
+                                    <option value="4">4 - Very Good</option>
+                                    <option value="3">3 - Average</option>
+                                    <option value="2">2 - Needs Improvement</option>
+                                    <option value="1">1 - Poor</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Comments</label>
+                                <textarea name="comment" class="form-control" rows="3" placeholder="Tell us about your experience..."/>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Submit Feedback</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

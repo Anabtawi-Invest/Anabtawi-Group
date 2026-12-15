@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_retail_loyalty_campaign_user,retail.loyalty.campaign.user,model_retail_loyalty_campaign,retail_loyalty_core.group_loyalty_user,1,0,0,0
+access_retail_loyalty_campaign_manager,retail.loyalty.campaign.manager,model_retail_loyalty_campaign,retail_loyalty_core.group_loyalty_manager,1,1,1,1
+access_retail_loyalty_campaign_log_user,retail.loyalty.campaign.log.user,model_retail_loyalty_campaign_log,retail_loyalty_core.group_loyalty_user,1,0,1,0
+access_retail_loyalty_campaign_log_manager,retail.loyalty.campaign.log.manager,model_retail_loyalty_campaign_log,retail_loyalty_core.group_loyalty_manager,1,1,1,1

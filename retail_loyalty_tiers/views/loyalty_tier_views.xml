@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_retail_loyalty_tier_list" model="ir.ui.view">
+        <field name="name">retail.loyalty.tier.list</field>
+        <field name="model">retail.loyalty.tier</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="min_lifetime_points"/>
+                <field name="points_multiplier"/>
+                <field name="member_count"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_retail_loyalty_tier_form" model="ir.ui.view">
+        <field name="name">retail.loyalty.tier.form</field>
+        <field name="model">retail.loyalty.tier</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="min_lifetime_points"/>
+                            <field name="points_multiplier"/>
+                        </group>
+                        <group>
+                            <field name="color_hex"/>
+                            <field name="member_count"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="benefits_summary"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_retail_loyalty_tiers" model="ir.actions.act_window">
+        <field name="name">Membership Tiers</field>
+        <field name="res_model">retail.loyalty.tier</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_partner_form_retail_tier" model="ir.ui.view">
+        <field name="name">res.partner.form.retail.tier</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="retail_loyalty_core.view_partner_form_retail_loyalty"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='loyalty_member_code']" position="after">
+                <field name="loyalty_tier_id"/>
+            </xpath>
+            <xpath expr="//page[@name='retail_loyalty']//notebook" position="inside">
+                <page string="Tier History">
+                    <field name="loyalty_tier_history_ids" readonly="1">
+                        <list>
+                            <field name="change_date"/>
+                            <field name="old_tier_id"/>
+                            <field name="new_tier_id"/>
+                            <field name="lifetime_points_at_change"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_retail_loyalty_tiers"
+              name="Membership Tiers"
+              parent="retail_loyalty_core.menu_retail_loyalty_programs"
+              action="action_retail_loyalty_tiers"
+              sequence="15"/>
+</odoo>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_retail_loyalty" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.retail.loyalty</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Retail Loyalty" string="Retail Loyalty" name="retail_loyalty_core">
+                    <block title="Points Earning &amp; Accounting Rules" name="retail_loyalty_rules">
+                        <setting string="Points per 1 JOD" help="Number of loyalty points earned per 1 JOD spent.">
+                            <field name="retail_points_per_jod"/>
+                        </setting>
+                        <setting string="Point Value (JOD)" help="Financial value of 1 point for liability reporting.">
+                            <field name="retail_point_jod_value"/>
+                        </setting>
+                        <setting string="Calculation Basis" help="Calculate points before or after discounts.">
+                            <field name="retail_calc_basis"/>
+                        </setting>
+                        <setting string="Refund Reversal" help="Automatically deduct earned points when a POS refund is processed.">
+                            <field name="retail_reverse_on_refund"/>
+                        </setting>
+                        <setting string="Inactivity Threshold (Days)" help="Days without purchase before a member is flagged inactive.">
+                            <field name="retail_inactivity_days"/>
+                        </setting>
+                    </block>
+                    <block title="Digital Loyalty Card Design" name="retail_loyalty_card_design">
+                        <setting string="Card Brand Title" help="Title displayed at the top of the digital card and wallet pass.">
+                            <field name="retail_card_brand_title"/>
+                        </setting>
+                        <setting string="Card Tagline" help="Short tagline shown on the registration and digital card.">
+                            <field name="retail_card_tagline"/>
+                        </setting>
+                        <setting string="Card Primary Color (Hex)" help="Start color of the card gradient (e.g. #2b1033).">
+                            <field name="retail_card_primary_color" widget="color"/>
+                        </setting>
+                        <setting string="Card Secondary Color (Hex)" help="Middle color of the card gradient (e.g. #6a2875).">
+                            <field name="retail_card_secondary_color" widget="color"/>
+                        </setting>
+                        <setting string="Card Accent Color (Hex)" help="Highlight color of the card gradient (e.g. #b07d3c).">
+                            <field name="retail_card_accent_color" widget="color"/>
+                        </setting>
+                        <setting string="Show Company Logo" help="Display the Odoo company logo on the digital loyalty card.">
+                            <field name="retail_card_show_logo"/>
+                        </setting>
+                        <setting string="Use Tier Color" help="Automatically tint the card with the member's Bronze/Silver/Gold/Platinum color.">
+                            <field name="retail_card_use_tier_color"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

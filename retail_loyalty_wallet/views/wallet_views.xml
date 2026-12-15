@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_retail_wallet_pass_list" model="ir.ui.view">
+        <field name="name">retail.wallet.pass.list</field>
+        <field name="model">retail.wallet.pass</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="partner_id"/>
+                <field name="platform"/>
+                <field name="serial_number"/>
+                <field name="last_synced_at"/>
+                <field name="needs_sync"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_retail_wallet_passes" model="ir.actions.act_window">
+        <field name="name">Digital Wallet Passes</field>
+        <field name="res_model">retail.wallet.pass</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="res_config_settings_view_form_retail_wallet" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.retail.wallet</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="retail_loyalty_core.res_config_settings_view_form_retail_loyalty"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='retail_loyalty_core']" position="inside">
+                <block title="Apple Wallet &amp; Google Wallet Integration" name="retail_wallet_settings">
+                    <setting string="Apple Team ID">
+                        <field name="retail_apple_team_id"/>
+                    </setting>
+                    <setting string="Apple Pass Type ID">
+                        <field name="retail_apple_pass_type_id"/>
+                    </setting>
+                    <setting string="Apple Certificate Path">
+                        <field name="retail_apple_cert_path"/>
+                    </setting>
+                    <setting string="Apple Private Key Path">
+                        <field name="retail_apple_key_path"/>
+                    </setting>
+                    <setting string="Google Wallet Issuer ID">
+                        <field name="retail_google_issuer_id"/>
+                    </setting>
+                    <setting string="Google Wallet Class ID">
+                        <field name="retail_google_class_id"/>
+                    </setting>
+                    <setting string="Google Service Account JSON Path">
+                        <field name="retail_google_sa_json_path"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_retail_wallet_passes"
+              name="Digital Wallet Passes"
+              parent="retail_loyalty_core.menu_retail_loyalty_programs"
+              action="action_retail_wallet_passes"
+              sequence="50"/>
+</odoo>

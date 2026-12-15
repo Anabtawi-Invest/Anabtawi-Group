@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="tier_bronze" model="retail.loyalty.tier">
+            <field name="name">Bronze</field>
+            <field name="sequence">10</field>
+            <field name="min_lifetime_points">0</field>
+            <field name="points_multiplier">1.0</field>
+            <field name="color_hex">#CD7F32</field>
+            <field name="benefits_summary">Standard points earning (1 pt / 1 JOD) across all 22 branches.</field>
+        </record>
+        <record id="tier_silver" model="retail.loyalty.tier">
+            <field name="name">Silver</field>
+            <field name="sequence">20</field>
+            <field name="min_lifetime_points">500</field>
+            <field name="points_multiplier">1.25</field>
+            <field name="color_hex">#A8A9AD</field>
+            <field name="benefits_summary">1.25x bonus points on every purchase + priority seasonal offers.</field>
+        </record>
+        <record id="tier_gold" model="retail.loyalty.tier">
+            <field name="name">Gold</field>
+            <field name="sequence">30</field>
+            <field name="min_lifetime_points">2000</field>
+            <field name="points_multiplier">1.5</field>
+            <field name="color_hex">#D4AF37</field>
+            <field name="benefits_summary">1.5x bonus points + exclusive Gold-tier rewards and birthday treat.</field>
+        </record>
+        <record id="tier_platinum" model="retail.loyalty.tier">
+            <field name="name">Platinum</field>
+            <field name="sequence">40</field>
+            <field name="min_lifetime_points">5000</field>
+            <field name="points_multiplier">2.0</field>
+            <field name="color_hex">#4B4E53</field>
+            <field name="benefits_summary">2x VIP points + VIP gift box invitations and exclusive rewards.</field>
+        </record>
+    </data>
+</odoo>
