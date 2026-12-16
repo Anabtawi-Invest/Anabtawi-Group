@@ -1,0 +1,19 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_htor_run_user,htor.run user,model_htor_run,group_htor_user,1,1,1,0
+access_htor_import_user,htor.import.line user,model_htor_import_line,group_htor_user,1,1,1,1
+access_htor_employee_user,htor.employee user,model_htor_employee,group_htor_user,1,1,1,0
+access_htor_month_user,htor.month user,model_htor_month,group_htor_user,1,1,1,0
+access_htor_exception_user,htor.exception user,model_htor_exception,group_htor_user,1,1,1,0
+access_htor_override_user,htor.override user,model_htor_override,group_htor_user,1,1,1,1
+access_htor_allocation_user,htor.allocation user,model_htor_allocation,group_htor_user,1,1,0,0
+access_htor_exception_review_wizard_user,htor.exception.review.wizard user,model_htor_exception_review_wizard,group_htor_user,1,1,1,1
+access_htor_run_reviewer,htor.run reviewer,model_htor_run,group_htor_reviewer,1,1,1,0
+access_htor_run_approver,htor.run approver,model_htor_run,group_htor_approver,1,1,1,1
+access_htor_allocation_approver,htor.allocation approver,model_htor_allocation,group_htor_approver,1,1,1,1
+access_htor_employee_approver,htor.employee approver,model_htor_employee,group_htor_approver,1,1,1,1
+access_htor_month_approver,htor.month approver,model_htor_month,group_htor_approver,1,1,1,1
+access_htor_exception_approver,htor.exception approver,model_htor_exception,group_htor_approver,1,1,1,1
+access_htor_import_approver,htor.import.line approver,model_htor_import_line,group_htor_approver,1,1,1,1
+access_htor_override_approver,htor.override approver,model_htor_override,group_htor_approver,1,1,1,1
+access_htor_exception_review_wizard_reviewer,htor.exception.review.wizard reviewer,model_htor_exception_review_wizard,group_htor_reviewer,1,1,1,1
+access_htor_exception_review_wizard_approver,htor.exception.review.wizard approver,model_htor_exception_review_wizard,group_htor_approver,1,1,1,1

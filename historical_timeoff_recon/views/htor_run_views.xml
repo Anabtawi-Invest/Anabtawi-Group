@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_htor_run_tree" model="ir.ui.view">
+        <field name="name">htor.run.list</field>
+        <field name="model">htor.run</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="state" widget="badge"/>
+                <field name="employee_count"/>
+                <field name="exception_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_htor_run_form" model="ir.ui.view">
+        <field name="name">htor.run.form</field>
+        <field name="model">htor.run</field>
+        <field name="arch" type="xml">
+            <form string="Historical Time-Off Reconciliation">
+                <header>
+                    <button name="action_import_excel" type="object" string="Import Excel"
+                            invisible="state not in ('draft', 'imported')" class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_user"/>
+                    <button name="action_mark_validated" type="object" string="Validate Import"
+                            invisible="state != 'imported'" class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_user"
+                            confirm="Ambiguous/duplicate rows must be resolved. Unmatched rows stay listed and are skipped."/>
+                    <button name="action_calculate" type="object" string="Calculate"
+                            invisible="state not in ('validated', 'calculated', 'reviewed')"
+                            class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_user"/>
+                    <button name="action_open_review_queue" type="object"
+                            string="Exception Review Queue"
+                            invisible="state not in ('calculated', 'reviewed')"
+                            class="btn-secondary"
+                            groups="historical_timeoff_recon.group_htor_reviewer"/>
+                    <button name="action_mark_reviewed" type="object" string="Mark Reviewed"
+                            invisible="state != 'calculated'" class="btn-secondary"
+                            groups="historical_timeoff_recon.group_htor_reviewer"/>
+                    <button name="action_approve" type="object" string="Approve"
+                            invisible="state not in ('reviewed', 'calculated')" class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_approver"/>
+                    <button name="action_apply_corrections" type="object" string="Apply Corrections"
+                            invisible="state != 'approved'" class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_approver"
+                            confirm="Create Time Off allocations only? Payslips will not be modified."/>
+                    <button name="action_rollback" type="object" string="Rollback"
+                            invisible="state != 'applied'" class="btn-secondary"
+                            groups="historical_timeoff_recon.group_htor_approver"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,imported,validated,calculated,reviewed,approved,applied"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="excel_file" filename="excel_filename"/>
+                            <field name="excel_filename" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="employee_count"/>
+                            <field name="import_matched_count"/>
+                            <field name="import_unmatched_count"/>
+                            <field name="import_ambiguous_count"/>
+                            <field name="import_duplicate_count"/>
+                            <field name="positive_corr_count"/>
+                            <field name="negative_corr_count"/>
+                            <field name="exception_count"/>
+                            <field name="review_pending_count"/>
+                            <field name="calculation_version"/>
+                            <field name="excel_attachment_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Employees" name="employees">
+                            <field name="employee_ids">
+                                <list>
+                                    <field name="employee_id"/>
+                                    <field name="category"/>
+                                    <field name="auto_zero_opening"/>
+                                    <field name="open_extra_h"/>
+                                    <field name="open_pto_h"/>
+                                    <field name="open_annual_regular_d"/>
+                                    <field name="recon_extra_h"/>
+                                    <field name="recon_pto_h"/>
+                                    <field name="recon_annual_d"/>
+                                    <field name="odoo_extra_h"/>
+                                    <field name="odoo_pto_h"/>
+                                    <field name="odoo_annual_d"/>
+                                    <field name="corr_extra_h"/>
+                                    <field name="corr_pto_h"/>
+                                    <field name="corr_annual_d"/>
+                                    <field name="block_apply"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Import Review" name="import">
+                            <group string="Match summary">
+                                <field name="import_matched_count"/>
+                                <field name="import_unmatched_count"/>
+                                <field name="import_ambiguous_count"/>
+                                <field name="import_duplicate_count"/>
+                                <field name="import_manual_count"/>
+                            </group>
+                            <field name="import_line_ids">
+                                <list editable="bottom" decoration-danger="match_status in ('unmatched', 'ambiguous', 'duplicate')" decoration-success="match_status in ('matched', 'manual')">
+                                    <field name="raw_arabic_name"/>
+                                    <field name="normalized_name" optional="hide"/>
+                                    <field name="match_status"/>
+                                    <field name="employee_id"/>
+                                    <field name="employee_company_id"/>
+                                    <field name="candidate_ids" widget="many2many_tags" optional="show"/>
+                                    <field name="open_extra_h"/>
+                                    <field name="open_pto_h"/>
+                                    <field name="open_annual_regular_d"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Unmatched" name="unmatched">
+                            <field name="import_line_ids" domain="[('match_status', '=', 'unmatched')]">
+                                <list create="0" delete="0">
+                                    <field name="raw_arabic_name"/>
+                                    <field name="open_extra_h"/>
+                                    <field name="open_pto_h"/>
+                                    <field name="open_annual_regular_d"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Ambiguous / Duplicate" name="ambiguous">
+                            <field name="import_line_ids" domain="[('match_status', 'in', ('ambiguous', 'duplicate'))]">
+                                <list editable="bottom">
+                                    <field name="raw_arabic_name"/>
+                                    <field name="match_status"/>
+                                    <field name="candidate_ids" widget="many2many_tags"/>
+                                    <field name="employee_id"/>
+                                    <field name="employee_company_id"/>
+                                    <field name="note"/>
+                                    <button name="action_set_manual_match" type="object" string="Confirm Manual" class="btn-primary"/>
+                                    <button name="action_clear_match" type="object" string="Clear"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Exceptions" name="exceptions">
+                            <field name="exception_ids">
+                                <list decoration-danger="requires_review and not resolved"
+                                      decoration-success="resolved">
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="employee_line_id"/>
+                                    <field name="employee_company_id" optional="show"/>
+                                    <field name="departure_date" optional="hide"/>
+                                    <field name="contract_date_end" optional="hide"/>
+                                    <field name="allocation_plan_company_id" optional="hide"/>
+                                    <field name="blocking"/>
+                                    <field name="requires_review"/>
+                                    <field name="resolved"/>
+                                    <button name="action_open_review_wizard" type="object"
+                                            string="Review"
+                                            class="btn-primary"
+                                            invisible="resolved or not requires_review"
+                                            groups="historical_timeoff_recon.group_htor_reviewer"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Allocations" name="allocations">
+                            <field name="allocation_ids">
+                                <list>
+                                    <field name="employee_id"/>
+                                    <field name="kind"/>
+                                    <field name="correction_days"/>
+                                    <field name="allocation_id"/>
+                                    <field name="state"/>
+                                    <field name="calculation_version"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Settings Snapshot" name="settings">
+                            <field name="settings_snapshot" widget="text"/>
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_htor_employee_form" model="ir.ui.view">
+        <field name="name">htor.employee.form</field>
+        <field name="model">htor.employee</field>
+        <field name="arch" type="xml">
+            <form string="HTOR Employee">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="run_id"/>
+                            <field name="employee_id"/>
+                            <field name="category"/>
+                            <field name="hire_date"/>
+                            <field name="employee_company_id"/>
+                            <field name="departure_date_system"/>
+                            <field name="termination_date"/>
+                            <field name="termination_override"/>
+                            <field name="contract_date_end"/>
+                            <field name="term_date_mismatch"/>
+                            <field name="identity_confirmed"/>
+                            <field name="identity_rejected"/>
+                            <field name="allocation_accrual_plan_id"/>
+                            <field name="allocation_accrual_plan_company_id"/>
+                            <field name="accrual_plan_override_id"/>
+                            <field name="block_apply"/>
+                        </group>
+                        <group string="Balances">
+                            <field name="open_extra_h"/>
+                            <field name="open_pto_h"/>
+                            <field name="open_annual_regular_d"/>
+                            <field name="recon_extra_h"/>
+                            <field name="recon_pto_h"/>
+                            <field name="recon_annual_regular_d"/>
+                            <field name="recon_annual_accrual_d"/>
+                            <field name="recon_annual_d"/>
+                            <field name="odoo_extra_h"/>
+                            <field name="odoo_pto_h"/>
+                            <field name="odoo_annual_d"/>
+                            <field name="corr_extra_h"/>
+                            <field name="corr_pto_h"/>
+                            <field name="corr_annual_d"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Monthly Snapshots">
+                            <field name="month_ids">
+                                <list>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="lateness_h"/>
+                                    <field name="covered_extra_h"/>
+                                    <field name="covered_pto_h"/>
+                                    <field name="covered_annual_regular_d"/>
+                                    <field name="covered_annual_accrual_d"/>
+                                    <field name="expected_cash_h"/>
+                                    <field name="actual_cash_h"/>
+                                    <field name="comp_extra_h"/>
+                                    <field name="close_extra_h"/>
+                                    <field name="close_pto_h"/>
+                                    <field name="close_annual_regular_d"/>
+                                    <field name="close_annual_accrual_d"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Overrides">
+                            <field name="override_ids">
+                                <list editable="bottom">
+                                    <field name="field_name"/>
+                                    <field name="original_value"/>
+                                    <field name="new_value"/>
+                                    <field name="reason"/>
+                                    <field name="user_id"/>
+                                    <field name="override_date"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_htor_run" model="ir.actions.act_window">
+        <field name="name">Reconciliation Runs</field>
+        <field name="res_model">htor.run</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_htor_exception" model="ir.actions.act_window">
+        <field name="name">Exceptions</field>
+        <field name="res_model">htor.exception</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

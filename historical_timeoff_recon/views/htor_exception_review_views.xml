@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dedicated Exception Review Queue -->
+    <record id="view_htor_exception_review_list" model="ir.ui.view">
+        <field name="name">htor.exception.review.list</field>
+        <field name="model">htor.exception</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0"
+                  decoration-danger="requires_review and not resolved"
+                  decoration-success="resolved"
+                  decoration-muted="not requires_review">
+                <field name="run_id"/>
+                <field name="employee_id"/>
+                <field name="employee_company_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="departure_date" optional="show"/>
+                <field name="contract_date_end" optional="show"/>
+                <field name="confirmed_termination_date" optional="hide"/>
+                <field name="allocation_plan_id" optional="show"/>
+                <field name="allocation_plan_company_id" optional="show"/>
+                <field name="requires_review"/>
+                <field name="resolved"/>
+                <field name="resolved_by" optional="hide"/>
+                <field name="resolved_at" optional="hide"/>
+                <button name="action_open_review_wizard" type="object"
+                        string="Review"
+                        class="btn-primary"
+                        invisible="resolved or not requires_review"
+                        groups="historical_timeoff_recon.group_htor_reviewer"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_htor_exception_review_form" model="ir.ui.view">
+        <field name="name">htor.exception.review.form</field>
+        <field name="model">htor.exception</field>
+        <field name="arch" type="xml">
+            <form string="HTOR Exception" create="0" delete="0">
+                <header>
+                    <button name="action_open_review_wizard" type="object"
+                            string="Review Decision"
+                            class="btn-primary"
+                            invisible="resolved or not requires_review"
+                            groups="historical_timeoff_recon.group_htor_reviewer"/>
+                    <field name="resolved" widget="boolean"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="run_id"/>
+                            <field name="employee_id"/>
+                            <field name="employee_company_id"/>
+                            <field name="code"/>
+                            <field name="blocking"/>
+                            <field name="requires_review"/>
+                        </group>
+                        <group>
+                            <field name="resolved"/>
+                            <field name="resolved_by"/>
+                            <field name="resolved_at"/>
+                        </group>
+                    </group>
+                    <group string="Message">
+                        <field name="name" nolabel="1"/>
+                    </group>
+                    <group string="Termination context" invisible="code != 'term_date_mismatch'">
+                        <field name="departure_date"/>
+                        <field name="contract_date_end"/>
+                        <field name="confirmed_termination_date"/>
+                        <field name="termination_override"/>
+                    </group>
+                    <group string="Identity context" invisible="code != 'identity_confirmation'">
+                        <field name="employee_id"/>
+                        <field name="identity_confirmed"/>
+                    </group>
+                    <group string="Accrual plan context" invisible="code != 'accrual_plan_company_mismatch'">
+                        <field name="employee_company_id"/>
+                        <field name="allocation_plan_id"/>
+                        <field name="allocation_plan_company_id"/>
+                        <field name="accrual_plan_override_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_htor_exception_review_search" model="ir.ui.view">
+        <field name="name">htor.exception.review.search</field>
+        <field name="model">htor.exception</field>
+        <field name="arch" type="xml">
+            <search string="Exception Review">
+                <field name="employee_id"/>
+                <field name="code"/>
+                <field name="run_id"/>
+                <separator/>
+                <filter name="unresolved" string="Unresolved Review"
+                        domain="[('requires_review', '=', True), ('resolved', '=', False)]"/>
+                <filter name="resolved_review" string="Resolved Review"
+                        domain="[('requires_review', '=', True), ('resolved', '=', True)]"/>
+                <filter name="term" string="Termination Mismatch"
+                        domain="[('code', '=', 'term_date_mismatch')]"/>
+                <filter name="identity" string="Identity"
+                        domain="[('code', '=', 'identity_confirmation')]"/>
+                <filter name="plan" string="Plan Company Mismatch"
+                        domain="[('code', '=', 'accrual_plan_company_mismatch')]"/>
+                <separator/>
+                <filter name="groupby_code" string="Code" context="{'group_by': 'code'}"/>
+                <filter name="groupby_run" string="Run" context="{'group_by': 'run_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_htor_exception_review_queue" model="ir.actions.act_window">
+        <field name="name">Exception Review Queue</field>
+        <field name="res_model">htor.exception</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('requires_review', '=', True)]</field>
+        <field name="context">{'search_default_unresolved': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_htor_exception_review_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_htor_exception_review_form')})]"/>
+        <field name="search_view_id" ref="view_htor_exception_review_search"/>
+    </record>
+
+    <!-- Review decision wizard -->
+    <record id="view_htor_exception_review_wizard_form" model="ir.ui.view">
+        <field name="name">htor.exception.review.wizard.form</field>
+        <field name="model">htor.exception.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Review Exception">
+                <group>
+                    <group>
+                        <field name="exception_id" invisible="1"/>
+                        <field name="run_id" readonly="1"/>
+                        <field name="employee_line_id" invisible="1"/>
+                        <field name="employee_id" readonly="1"/>
+                        <field name="code" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="employee_company_id" readonly="1"/>
+                    </group>
+                </group>
+
+                <group string="Termination dates" invisible="code != 'term_date_mismatch'">
+                    <field name="departure_date" readonly="1"
+                             string="System Departure Date"/>
+                    <field name="contract_date_end" readonly="1"
+                             string="Contract End Date"/>
+                    <field name="confirmed_last_working_day"
+                             required="code == 'term_date_mismatch'"/>
+                </group>
+
+                <group string="Identity confirmation" invisible="code != 'identity_confirmation'">
+                    <field name="identity_decision"
+                             required="code == 'identity_confirmation'"/>
+                </group>
+
+                <group string="Accrual plan company mismatch" invisible="code != 'accrual_plan_company_mismatch'">
+                    <field name="employee_company_id" readonly="1"
+                             string="Employee Company"/>
+                    <field name="allocation_plan_id" readonly="1"
+                             string="Validated Allocation Plan"/>
+                    <field name="allocation_plan_company_id" readonly="1"
+                             string="Allocation Plan Company"/>
+                    <field name="employee_company_plan_id" readonly="1"
+                             string="Employee Company Plan (alternative)"/>
+                    <field name="plan_decision"
+                             required="code == 'accrual_plan_company_mismatch'"/>
+                </group>
+
+                <group string="Audit">
+                    <field name="reason" placeholder="Required: why this decision is authorized"/>
+                </group>
+                <footer>
+                    <button name="action_apply_decision" type="object"
+                            string="Log Decision &amp; Recalculate Employee"
+                            class="btn-primary"
+                            groups="historical_timeoff_recon.group_htor_reviewer"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
