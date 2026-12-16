@@ -18,21 +18,21 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
         required=True,
         ondelete="cascade",
     )
+    # Not DB-required: leftover transient rows break NOT NULL on upgrade.
+    # Validate in action_confirm_pause instead.
     pause_start_month = fields.Selection(
         MONTH_SELECTION,
         string="Pause From Month",
-        required=True,
         help="First month to skip (inclusive). Example: December.",
     )
-    pause_start_year = fields.Integer(string="Pause From Year", required=True)
+    pause_start_year = fields.Integer(string="Pause From Year")
     resume_month = fields.Selection(
         MONTH_SELECTION,
         string="Resume Month",
-        required=True,
         help="First month that deducts again (exclusive of pause). "
              "Example: January after pausing December.",
     )
-    resume_year = fields.Integer(string="Resume Year", required=True)
+    resume_year = fields.Integer(string="Resume Year")
     pause_reason = fields.Char(string="Reason")
 
     @api.model
@@ -66,6 +66,10 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
             raise UserError(_("This salary adjustment is already paused."))
         if not attachment._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))
+        if not self.pause_start_month or not self.pause_start_year:
+            raise UserError(_("Set Pause From month and year."))
+        if not self.resume_month or not self.resume_year:
+            raise UserError(_("Set Resume month and year."))
 
         pause_start = date(int(self.pause_start_year), int(self.pause_start_month), 1)
         resume_from = date(int(self.resume_year), int(self.resume_month), 1)

@@ -10,12 +10,12 @@
                 </group>
                 <group string="Pause period">
                     <group string="Pause from (inclusive)">
-                        <field name="pause_start_month"/>
-                        <field name="pause_start_year"/>
+                        <field name="pause_start_month" required="1"/>
+                        <field name="pause_start_year" required="1"/>
                     </group>
                     <group string="Resume from (first deduction again)">
-                        <field name="resume_month"/>
-                        <field name="resume_year"/>
+                        <field name="resume_month" required="1"/>
+                        <field name="resume_year" required="1"/>
                     </group>
                 </group>
                 <group>
