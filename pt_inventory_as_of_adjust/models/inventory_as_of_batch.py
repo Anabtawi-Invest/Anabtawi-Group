@@ -4,6 +4,7 @@ import binascii
 import csv
 import io
 import logging
+import math
 import traceback
 
 from odoo import _, api, fields, models
@@ -128,9 +129,13 @@ class InventoryAsOfBatch(models.Model):
             batch.skip_count = skipped
             if line_count:
                 pct = (done / float(line_count)) * 100.0
+                # Floor the bar so it never shows 100% until every line is done
+                # (progressbar widget rounds to int; 99.7 would become 100).
+                bar_pct = 100.0 if done >= line_count else float(math.floor(pct))
             else:
                 pct = 0.0
-            batch.progress_percent = pct
+                bar_pct = 0.0
+            batch.progress_percent = bar_pct
             batch.progress_label = _(
                 "%(pct).1f%% complete (%(done)s / %(total)s)"
             ) % {"pct": pct, "done": done, "total": line_count}
@@ -172,6 +177,8 @@ class InventoryAsOfBatch(models.Model):
         self.state = "applying"
         self._trigger_apply_cron()
         done = self.applied_count + self.skip_count + self.error_count
+        total = self.line_count or 0
+        pct = (done / float(total) * 100.0) if total else 0.0
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
@@ -185,9 +192,9 @@ class InventoryAsOfBatch(models.Model):
                 % {
                     "count": len(to_apply),
                     "chunk": self.chunk_size or 50,
-                    "pct": self.progress_percent,
+                    "pct": pct,
                     "done": done,
-                    "total": self.line_count,
+                    "total": total,
                 },
                 "type": "success",
                 "sticky": False,
@@ -231,6 +238,8 @@ class InventoryAsOfBatch(models.Model):
         )
         self._compute_counts()
         done = self.applied_count + self.skip_count + self.error_count
+        total = self.line_count or 0
+        pct = (done / float(total) * 100.0) if total else 0.0
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
@@ -242,9 +251,9 @@ class InventoryAsOfBatch(models.Model):
                     "Remaining %(todo)s)."
                 )
                 % {
-                    "pct": self.progress_percent,
+                    "pct": pct,
                     "done": done,
-                    "total": self.line_count,
+                    "total": total,
                     "applied": self.applied_count,
                     "skip": self.skip_count,
                     "error": self.error_count,
