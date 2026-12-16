@@ -150,6 +150,10 @@
                             groups="pt_inventory_as_of_adjust.group_inventory_as_of_user"
                             invisible="state not in ('ready', 'error') or to_apply_count == 0"
                             confirm="Apply all 'To Apply' lines in background chunks with the as-of date?"/>
+                    <button name="action_refresh_progress" type="object" string="Refresh Progress"
+                            class="btn-secondary"
+                            invisible="line_count == 0"
+                            help="Reload Applied / Skip / Error counts and show completion %"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft"
                             groups="pt_inventory_as_of_adjust.group_inventory_as_of_user"
                             invisible="state in ('applying', 'draft') or applied_count"/>
@@ -174,6 +178,13 @@
                         <label for="name"/>
                         <h1><field name="name" readonly="state != 'draft'"/></h1>
                     </div>
+                    <group invisible="line_count == 0">
+                        <group string="Apply Progress">
+                            <field name="progress_percent" widget="progressbar"
+                                     options="{'editable': false, 'max_value': 100}"/>
+                            <field name="progress_label" readonly="1"/>
+                        </group>
+                    </group>
                     <group>
                         <group>
                             <field name="as_of_datetime" readonly="state == 'applying'"/>

@@ -93,6 +93,17 @@ class InventoryAsOfBatch(models.Model):
     applied_count = fields.Integer(compute="_compute_counts", store=True)
     error_count = fields.Integer(compute="_compute_counts", store=True)
     skip_count = fields.Integer(compute="_compute_counts", store=True)
+    progress_percent = fields.Float(
+        string="Progress %",
+        compute="_compute_counts",
+        store=True,
+        help="(Applied + Skip + Errors) / Lines × 100.",
+    )
+    progress_label = fields.Char(
+        string="Progress",
+        compute="_compute_counts",
+        store=True,
+    )
     company_id = fields.Many2one(
         "res.company",
         default=lambda self: self.env.company,
@@ -104,11 +115,25 @@ class InventoryAsOfBatch(models.Model):
     def _compute_counts(self):
         for batch in self:
             lines = batch.line_ids
-            batch.line_count = len(lines)
-            batch.to_apply_count = len(lines.filtered(lambda l: l.state == "to_apply"))
-            batch.applied_count = len(lines.filtered(lambda l: l.state == "applied"))
-            batch.error_count = len(lines.filtered(lambda l: l.state == "error"))
-            batch.skip_count = len(lines.filtered(lambda l: l.state == "skip"))
+            line_count = len(lines)
+            applied = len(lines.filtered(lambda l: l.state == "applied"))
+            errors = len(lines.filtered(lambda l: l.state == "error"))
+            skipped = len(lines.filtered(lambda l: l.state == "skip"))
+            to_apply = len(lines.filtered(lambda l: l.state == "to_apply"))
+            done = applied + skipped + errors
+            batch.line_count = line_count
+            batch.to_apply_count = to_apply
+            batch.applied_count = applied
+            batch.error_count = errors
+            batch.skip_count = skipped
+            if line_count:
+                pct = (done / float(line_count)) * 100.0
+            else:
+                pct = 0.0
+            batch.progress_percent = pct
+            batch.progress_label = _(
+                "%(pct).1f%% complete (%(done)s / %(total)s)"
+            ) % {"pct": pct, "done": done, "total": line_count}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -172,6 +197,54 @@ class InventoryAsOfBatch(models.Model):
             )
         self.state = "draft"
         return True
+
+    def action_refresh_progress(self):
+        """Reload counts from lines and show apply completion percentage."""
+        self.ensure_one()
+        self.invalidate_recordset(
+            [
+                "line_count",
+                "to_apply_count",
+                "applied_count",
+                "error_count",
+                "skip_count",
+                "progress_percent",
+                "progress_label",
+            ]
+        )
+        self._compute_counts()
+        done = self.applied_count + self.skip_count + self.error_count
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Apply Progress"),
+                "message": _(
+                    "%(pct).1f%% complete — %(done)s / %(total)s lines "
+                    "(Applied %(applied)s, Skip %(skip)s, Errors %(error)s, "
+                    "Remaining %(todo)s)."
+                )
+                % {
+                    "pct": self.progress_percent,
+                    "done": done,
+                    "total": self.line_count,
+                    "applied": self.applied_count,
+                    "skip": self.skip_count,
+                    "error": self.error_count,
+                    "todo": self.to_apply_count,
+                },
+                "type": "success" if self.to_apply_count == 0 else "info",
+                "sticky": False,
+                "next": {
+                    "type": "ir.actions.act_window",
+                    "res_model": self._name,
+                    "res_id": self.id,
+                    "view_mode": "form",
+                    "views": [(False, "form")],
+                    "target": "current",
+                },
+            },
+        }
 
     def action_open_lines(self):
         self.ensure_one()
