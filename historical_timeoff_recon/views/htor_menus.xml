@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_htor_root"
+              name="Historical Time-Off Recon"
+              parent="hr_holidays.menu_hr_holidays_root"
+              sequence="90"
+              groups="historical_timeoff_recon.group_htor_user"/>
+    <menuitem id="menu_htor_runs"
+              name="Reconciliation Runs"
+              parent="menu_htor_root"
+              action="action_htor_run"
+              sequence="10"/>
+    <menuitem id="menu_htor_exceptions"
+              name="Exceptions"
+              parent="menu_htor_root"
+              action="action_htor_exception"
+              sequence="20"/>
+    <menuitem id="menu_htor_exception_review"
+              name="Exception Review Queue"
+              parent="menu_htor_root"
+              action="action_htor_exception_review_queue"
+              sequence="15"
+              groups="historical_timeoff_recon.group_htor_reviewer"/>
+</odoo>
