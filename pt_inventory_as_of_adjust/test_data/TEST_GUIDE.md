@@ -1,31 +1,33 @@
 # As-of Inventory Adjustment — Test Template
 
-## Excel format (.xlsx)
-
-Build an Excel (.xlsx) sheet with:
+## CSV format (UTF-8, not Excel .xlsx)
 
 ### Minimal (recommended)
-| internal_reference | quantity |
-|--------------------|----------|
-| 810129329667 | 5 |
-| 810129329674 | 0 |
+```csv
+sku,quantity
+810129329667,5
+810129329674,0
+```
 
-- `internal_reference` = **exact** product Internal Reference (`default_code`) — no barcode, no product id, no case-insensitive match
+- `sku` = barcode **or** Internal Reference (`default_code`)
 - `quantity` = **true counted qty as of the As-of Date** (not today's target)
 
 ### Optional location column
-| internal_reference | quantity | location |
-|--------------------|----------|----------|
-| 810129329667 | 5 | NAKHL/Stock |
+```csv
+sku,quantity,location
+810129329667,5,NAKHL/Stock
+```
 
 If `location` is empty, the batch **Default Location** is used.
 
-Accepted headers:
-- Product: `internal_reference` (also accepts `sku` / `default_code`)
-- Qty: `quantity` | `qty` | `counted` | `physical` (also accepts typos `phisical` / `phyiscal`)
+Accepted headers (any one):
+- Product: `sku` | `barcode` | `default_code`
+- Qty: `quantity` | `qty` | `counted`
 - Location: `location` | `complete_name`
 
-Upload **.xlsx** only (not CSV, not legacy `.xls`).
+Sample files in this folder:
+- `as_of_inventory_template.csv`
+- `as_of_inventory_template_with_location.csv`
 
 Replace SKUs with real products from your DB before upload.
 
@@ -35,7 +37,7 @@ Replace SKUs with real products from your DB before upload.
 
 Pick **1 product** with:
 - type storable
-- known Internal Reference (`default_code`)
+- known Internal Reference / barcode
 - stock in one location (e.g. NAKHL/Stock)
 - preferably **standard cost**
 
@@ -61,7 +63,7 @@ Expected after Load:
    - Default Location: `NAKHL/Stock`
    - Accounting Date: same day `31/08` (optional but recommended)
    - Chunk size: `50` (or `1` for first test)
-4. Upload Excel → **Load / Recompute Lines**
+4. Upload CSV → **Load / Recompute Lines**
 5. Review lines → **Confirm Apply**
 6. Wait for cron (or run cron **As-of Inventory: Apply Chunks** manually)
 7. Check:
@@ -75,8 +77,8 @@ Expected after Load:
 |------|------------------------|---------------------|
 | Same | equal | Skip |
 | Different | ≠ | To Apply |
-| Unknown Internal Reference | — | Error |
+| Unknown SKU | — | Error |
 
 ### Do **not** use for first test
 - Lot/serial tracked products (v1 has no lot column)
-- CSV or `.xls` (use `.xlsx`)
+- `.xlsx` (save as CSV UTF-8)
