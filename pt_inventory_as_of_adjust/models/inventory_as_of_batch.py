@@ -130,9 +130,7 @@ class InventoryAsOfBatch(models.Model):
 
         rows = self._parse_csv_rows()
         self.line_ids.unlink()
-        line_vals = []
-        for idx, row in enumerate(rows, start=1):
-            line_vals.append(self._prepare_line_vals(idx, row))
+        line_vals = self._prepare_line_vals_batched(rows)
         if line_vals:
             self.env["inventory.as.of.line"].create(line_vals)
         self.state = "ready"
@@ -296,14 +294,219 @@ class InventoryAsOfBatch(models.Model):
             raise UserError(_("CSV has no data rows."))
         return rows
 
-    def _prepare_line_vals(self, row_number, row):
+    def _prepare_line_vals_batched(self, rows):
+        """Build line vals with batched product/location/qty lookups."""
         self.ensure_one()
-        raw_sku = (row.get("product_key") or "").strip()
-        location_name = (row.get("location") or "").strip()
-        location = self._resolve_location(location_name)
-        product = self._resolve_product(
-            raw_sku, match_by_id=bool(row.get("match_by_id"))
-        )
+        product_by_key = self._prefetch_products_for_rows(rows)
+        location_by_name = self._prefetch_locations_for_rows(rows)
+
+        # Resolve each row's product/location first so we can batch qty reads.
+        resolved = []  # (row_number, row, raw_sku, product, location_name, location)
+        for idx, row in enumerate(rows, start=1):
+            raw_sku = (row.get("product_key") or "").strip()
+            location_name = (row.get("location") or "").strip()
+            match_by_id = bool(row.get("match_by_id"))
+            product = product_by_key.get((raw_sku, match_by_id))
+            if product is None:
+                product = self.env["product.product"]
+            if location_name:
+                location = location_by_name.get(location_name)
+                if location is None:
+                    location = self.env["stock.location"]
+            else:
+                location = self.location_id
+            resolved.append((idx, row, raw_sku, product, location_name, location))
+
+        qty_today_map, qty_as_of_map = self._batch_qty_maps(resolved)
+
+        line_vals = []
+        for idx, row, raw_sku, product, location_name, location in resolved:
+            line_vals.append(
+                self._line_vals_from_resolved(
+                    row_number=idx,
+                    row=row,
+                    raw_sku=raw_sku,
+                    product=product,
+                    location_name=location_name,
+                    location=location,
+                    qty_today_map=qty_today_map,
+                    qty_as_of_map=qty_as_of_map,
+                )
+            )
+        return line_vals
+
+    def _prefetch_products_for_rows(self, rows):
+        """Map (raw_key, match_by_id) -> product recordset (possibly empty)."""
+        self.ensure_one()
+        Product = self.env["product.product"]
+        empty = Product
+        result = {}
+
+        keys_match_id = set()
+        keys_sku = set()
+        for row in rows:
+            raw_key = (row.get("product_key") or "").strip()
+            if not raw_key:
+                continue
+            match_by_id = bool(row.get("match_by_id"))
+            if match_by_id:
+                keys_match_id.add(raw_key)
+            else:
+                keys_sku.add(raw_key)
+
+        # product_id column (or numeric id when match_by_id)
+        id_candidates = []
+        for key in keys_match_id:
+            try:
+                id_candidates.append(int(key))
+            except (TypeError, ValueError):
+                result[(key, True)] = empty
+        if id_candidates:
+            found = {p.id: p for p in Product.browse(id_candidates).exists()}
+            for key in keys_match_id:
+                if (key, True) in result:
+                    continue
+                try:
+                    result[(key, True)] = found.get(int(key), empty)
+                except (TypeError, ValueError):
+                    result[(key, True)] = empty
+
+        # SKU / barcode / default_code path (also tries numeric id first)
+        unresolved = set()
+        digit_ids = []
+        for key in keys_sku:
+            if key.isdigit():
+                try:
+                    digit_ids.append(int(key))
+                except (TypeError, ValueError):
+                    unresolved.add(key)
+            else:
+                unresolved.add(key)
+        if digit_ids:
+            found_ids = {p.id: p for p in Product.browse(digit_ids).exists()}
+            for key in list(keys_sku):
+                if not key.isdigit():
+                    continue
+                try:
+                    product = found_ids.get(int(key))
+                except (TypeError, ValueError):
+                    product = None
+                if product:
+                    result[(key, False)] = product
+                else:
+                    unresolved.add(key)
+
+        if unresolved:
+            # Exact barcode then exact default_code in two searches.
+            by_barcode = {
+                p.barcode: p
+                for p in Product.search([("barcode", "in", list(unresolved))])
+                if p.barcode
+            }
+            still = set()
+            for key in unresolved:
+                product = by_barcode.get(key)
+                if product:
+                    result[(key, False)] = product
+                else:
+                    still.add(key)
+
+            if still:
+                by_code = {
+                    p.default_code: p
+                    for p in Product.search([("default_code", "in", list(still))])
+                    if p.default_code
+                }
+                still2 = set()
+                for key in still:
+                    product = by_code.get(key)
+                    if product:
+                        result[(key, False)] = product
+                    else:
+                        still2.add(key)
+
+                # Case-insensitive default_code for leftovers (batched OR domain).
+                if still2:
+                    by_code_ci = {}
+                    remaining = list(still2)
+                    # Chunk OR domains to keep SQL size reasonable.
+                    chunk = 50
+                    for i in range(0, len(remaining), chunk):
+                        part = remaining[i : i + chunk]
+                        domain = ["|"] * (len(part) - 1) if len(part) > 1 else []
+                        domain.extend([("default_code", "=ilike", key) for key in part])
+                        for product in Product.search(domain):
+                            if product.default_code:
+                                by_code_ci[product.default_code.casefold()] = product
+                    for key in still2:
+                        product = by_code_ci.get(key.casefold(), empty)
+                        result[(key, False)] = product
+
+        # Ensure every requested key has an entry.
+        for row in rows:
+            raw_key = (row.get("product_key") or "").strip()
+            if not raw_key:
+                continue
+            match_by_id = bool(row.get("match_by_id"))
+            result.setdefault((raw_key, match_by_id), empty)
+        return result
+
+    def _prefetch_locations_for_rows(self, rows):
+        """Map location name -> location (empty recordset if not found)."""
+        self.ensure_one()
+        names = {
+            (row.get("location") or "").strip()
+            for row in rows
+            if (row.get("location") or "").strip()
+        }
+        return {name: self._resolve_location(name) for name in names}
+
+    def _batch_qty_maps(self, resolved):
+        """Return ((loc_id, product_id) -> qty_today), ((loc_id, product_id) -> qty_as_of)."""
+        self.ensure_one()
+        Product = self.env["product.product"]
+        by_location = {}
+        for _idx, _row, _raw, product, _loc_name, location in resolved:
+            if not product or not location:
+                continue
+            by_location.setdefault(location.id, set()).add(product.id)
+
+        qty_today_map = {}
+        qty_as_of_map = {}
+        company = self.company_id
+        as_of = self.as_of_datetime
+        for loc_id, product_ids in by_location.items():
+            products = Product.browse(list(product_ids)).with_company(company).with_context(
+                location=loc_id,
+                company_id=company.id,
+            )
+            today_res = products._compute_quantities_dict(
+                None, None, None, from_date=False, to_date=False
+            )
+            asof_res = products._compute_quantities_dict(
+                None, None, None, from_date=False, to_date=as_of
+            )
+            for product_id in product_ids:
+                qty_today_map[(loc_id, product_id)] = today_res.get(
+                    product_id, {}
+                ).get("qty_available", 0.0)
+                qty_as_of_map[(loc_id, product_id)] = asof_res.get(
+                    product_id, {}
+                ).get("qty_available", 0.0)
+        return qty_today_map, qty_as_of_map
+
+    def _line_vals_from_resolved(
+        self,
+        row_number,
+        row,
+        raw_sku,
+        product,
+        location_name,
+        location,
+        qty_today_map,
+        qty_as_of_map,
+    ):
+        self.ensure_one()
         error_message = False
         state = "to_apply"
         counted_as_of = 0.0
@@ -331,15 +534,8 @@ class InventoryAsOfBatch(models.Model):
             state = "error"
             error_message = _("Location not found.")
         elif state != "error":
-            qty_today = product.with_company(self.company_id).with_context(
-                location=location.id,
-                company_id=self.company_id.id,
-            ).qty_available
-            qty_as_of = product.with_company(self.company_id).with_context(
-                location=location.id,
-                company_id=self.company_id.id,
-                to_date=self.as_of_datetime,
-            ).qty_available
+            qty_today = qty_today_map.get((location.id, product.id), 0.0)
+            qty_as_of = qty_as_of_map.get((location.id, product.id), 0.0)
             correction = counted_as_of - qty_as_of
             counted_to_apply = qty_today + correction
             rounding = product.uom_id.rounding
@@ -360,6 +556,13 @@ class InventoryAsOfBatch(models.Model):
             "state": state,
             "error_message": error_message,
         }
+
+    def _prepare_line_vals(self, row_number, row):
+        """Single-row helper (tests / fallback). Prefer batched load path."""
+        self.ensure_one()
+        vals = self._prepare_line_vals_batched([row])[0]
+        vals["row_number"] = row_number
+        return vals
 
     def _resolve_product(self, raw_key, match_by_id=False):
         if not raw_key:
