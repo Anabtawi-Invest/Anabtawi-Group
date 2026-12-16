@@ -304,15 +304,11 @@ class PfrAdvanceWizard(models.TransientModel):
         employees._pfr_create_absent_entries(d_from, d_to)
         self.env.flush_all()
 
-        # Preload leave balances in bulk
+        # Leave types only for "leaves taken in period" audit (balances come from last confirmed slip)
         company = self.company_id or self.env.company
         types = self.env['pfr.settlement'].leave_types(company)
         annual_types = types.get('annual', self.env['hr.leave.type'])
-        extra_types = types.get('extra', self.env['hr.leave.type'])
-        pto_types = types.get('pto', self.env['hr.leave.type'])
-
-        all_type_ids = list((annual_types | extra_types | pto_types).ids)
-        bal_hours = self.env['pfr.settlement'].balance_hours(employees.ids, all_type_ids)
+        last_slips = self._last_confirmed_payslips(employees, before_date=d_from)
 
         self.line_ids.unlink()
         lines = []
@@ -352,39 +348,8 @@ class PfrAdvanceWizard(models.TransientModel):
                     l_to = min(al.request_date_to or U.local_date(al.date_to, emp._pfr_tz()), d_to)
                     annual_days = max(annual_days, float((l_to - l_from).days + 1))
 
-            # Audit Balances
-            ann_hrs = sum(bal_hours.get((emp.id, t.id), 0.0) for t in annual_types)
-            ann_bal = round(ann_hrs / U.DAILY_HOURS, 2)
-            for ltype in annual_types:
-                try:
-                    data, _alloc = emp._get_consumed_leaves(ltype, target_date=d_to)
-                    content = data.get(emp, {}).get(ltype, {})
-                    v = content.get('virtual_remaining_leaves') or content.get('remaining_leaves')
-                    if v is not None:
-                        ann_bal = float(v)
-                        break
-                except Exception:
-                    pass
-
-            extra_bal = 0.0
-            for fname in ('extra_hours_balance', 'total_extra_hours', 'total_overtime', 'overtime_balance'):
-                if fname in emp._fields and getattr(emp, fname, False):
-                    extra_bal = float(getattr(emp, fname) or 0.0)
-                    break
-            if not extra_bal and extra_types:
-                extra_bal = sum(bal_hours.get((emp.id, t.id), 0.0) for t in extra_types)
-            if not extra_bal and 'hr.attendance.overtime.line' in self.env:
-                lines_ot = self.env['hr.attendance.overtime.line'].sudo().search([
-                    ('employee_id', '=', emp.id), ('compensable_as_leave', '=', True), ('status', '=', 'approved'),
-                    ('date', '<=', d_to)
-                ])
-                extra_bal = sum(lines_ot.mapped('duration'))
-
-            if 'remaining_leaves' in emp._fields and emp.remaining_leaves:
-                paid_bal = float(emp.remaining_leaves)
-            else:
-                total_paid_hrs = sum(bal_hours.get((emp.id, t_id), 0.0) for t_id in all_type_ids)
-                paid_bal = max(ann_bal, round(total_paid_hrs / U.DAILY_HOURS, 2))
+            ann_bal, extra_bal, paid_bal = self._balances_from_confirmed_payslip(
+                last_slips.get(emp.id))
 
             lines.append((0, 0, {
                 'employee_id': emp.id,
@@ -468,6 +433,43 @@ class PfrAdvanceWizard(models.TransientModel):
                 return min(starts)
         return False
 
+    def _last_confirmed_payslips(self, employees, before_date=None):
+        """Map employee_id -> latest done/paid payslip (optionally strictly before before_date)."""
+        if not employees:
+            return {}
+        domain = [
+            ('employee_id', 'in', employees.ids),
+            ('state', 'in', ('done', 'paid')),
+        ]
+        if before_date:
+            domain.append(('date_to', '<', before_date))
+        slips = self.env['hr.payslip'].sudo().search(domain, order='date_to desc, id desc')
+        by_emp = {}
+        for slip in slips:
+            eid = slip.employee_id.id
+            if eid not in by_emp:
+                by_emp[eid] = slip
+        return by_emp
+
+    def _balances_from_confirmed_payslip(self, slip):
+        """Annual (days), Extra Hours (hrs), Paid Leave (days) after settlement on a confirmed slip.
+
+        Extra Hours / PTO come from stored recon remainders. Annual uses the slip's
+        post-settlement annual hours field (already reflects booked Step 3 leaves on done/paid).
+        """
+        if not slip:
+            return 0.0, 0.0, 0.0
+        extra = 0.0
+        if 'remaining_extra_hours_balance' in slip._fields:
+            extra = float(slip.remaining_extra_hours_balance or 0.0)
+        paid = 0.0
+        if 'remaining_pto_balance' in slip._fields:
+            paid = round(float(slip.remaining_pto_balance or 0.0) / U.DAILY_HOURS, 2)
+        ann = 0.0
+        if 'pfr_annual_balance_hours' in slip._fields:
+            ann = round(float(slip.pfr_annual_balance_hours or 0.0) / U.DAILY_HOURS, 2)
+        return ann, round(extra, 2), paid
+
     def action_calculate(self):
         self.ensure_one()
         if not self.date_cutoff:
@@ -533,16 +535,11 @@ class PfrAdvanceWizard(models.TransientModel):
                     for emp in att.employee_ids:
                         done[emp.id] = amt
 
-        # Preload leave balances in bulk
+        # Leave types only for "leaves taken in period" audit (balances come from last confirmed slip)
         company = self.company_id or self.env.company
         types = self.env['pfr.settlement'].leave_types(company)
         annual_types = types.get('annual', self.env['hr.leave.type'])
-        extra_types = types.get('extra', self.env['hr.leave.type'])
-        pto_types = types.get('pto', self.env['hr.leave.type'])
-
-        emp_ids = employees.ids
-        all_type_ids = list((annual_types | extra_types | pto_types).ids)
-        bal_hours = self.env['pfr.settlement'].balance_hours(emp_ids, all_type_ids)
+        last_slips = self._last_confirmed_payslips(employees, before_date=d_from)
 
         lines = [(5, 0, 0)]
         for emp in employees:
@@ -583,42 +580,9 @@ class PfrAdvanceWizard(models.TransientModel):
                     l_to = min(al.request_date_to or U.local_date(al.date_to, emp._pfr_tz()), d_to)
                     annual_days = max(annual_days, float((l_to - l_from).days + 1))
 
-            # Audit: Current Balances
-            # 1. Annual Leave balance (days)
-            ann_hrs = sum(bal_hours.get((emp.id, t.id), 0.0) for t in annual_types)
-            ann_bal = round(ann_hrs / U.DAILY_HOURS, 2)
-            for ltype in annual_types:
-                try:
-                    data, _alloc = emp._get_consumed_leaves(ltype, target_date=d_to)
-                    content = data.get(emp, {}).get(ltype, {})
-                    v = content.get('virtual_remaining_leaves') or content.get('remaining_leaves')
-                    if v is not None:
-                        ann_bal = float(v)
-                        break
-                except Exception:
-                    pass
-
-            # 2. Extra Hours balance (hours)
-            extra_bal = 0.0
-            for fname in ('extra_hours_balance', 'total_extra_hours', 'total_overtime', 'overtime_balance'):
-                if fname in emp._fields and getattr(emp, fname, False):
-                    extra_bal = float(getattr(emp, fname) or 0.0)
-                    break
-            if not extra_bal and extra_types:
-                extra_bal = sum(bal_hours.get((emp.id, t.id), 0.0) for t in extra_types)
-            if not extra_bal and 'hr.attendance.overtime.line' in self.env:
-                lines_ot = self.env['hr.attendance.overtime.line'].sudo().search([
-                    ('employee_id', '=', emp.id), ('compensable_as_leave', '=', True), ('status', '=', 'approved'),
-                    ('date', '<=', d_to)
-                ])
-                extra_bal = sum(lines_ot.mapped('duration'))
-
-            # 3. Paid Leave balance (days)
-            if 'remaining_leaves' in emp._fields and emp.remaining_leaves:
-                paid_bal = float(emp.remaining_leaves)
-            else:
-                total_paid_hrs = sum(bal_hours.get((emp.id, t_id), 0.0) for t_id in all_type_ids)
-                paid_bal = max(ann_bal, round(total_paid_hrs / U.DAILY_HOURS, 2))
+            # Balances from last confirmed payslip after settlement (not attendance OT wallet)
+            ann_bal, extra_bal, paid_bal = self._balances_from_confirmed_payslip(
+                last_slips.get(emp.id))
 
             lines.append((0, 0, {
                 'employee_id': emp.id,
@@ -1675,8 +1639,14 @@ class PfrAdvanceWizardLine(models.TransientModel):
     annual_leave_days = fields.Float(string="Annual Leave (Days)", readonly=True, digits=(16, 2))
     other_paid_leave_days = fields.Float(string="Other Paid Leaves (Days)", readonly=True, digits=(16, 2))
 
-    # Balances
-    annual_leave_balance = fields.Float(string="Annual Leave Balance (Days)", readonly=True, digits=(16, 2))
-    extra_hours_balance = fields.Float(string="Extra Hours Balance (Hrs)", readonly=True, digits=(16, 2))
-    paid_leave_balance = fields.Float(string="Paid Leave Balance (Days)", readonly=True, digits=(16, 2))
+    # Balances — from last confirmed (done/paid) payslip after settlement
+    annual_leave_balance = fields.Float(
+        string="Annual Leave Balance (Days)", readonly=True, digits=(16, 2),
+        help="From last confirmed payslip: Remaining Annual Leave after settlement (hours ÷ 8).")
+    extra_hours_balance = fields.Float(
+        string="Extra Hours Balance (Hrs)", readonly=True, digits=(16, 2),
+        help="From last confirmed payslip: Remaining Extra Hours Balance after Step 1 settlement.")
+    paid_leave_balance = fields.Float(
+        string="Paid Leave Balance (Days)", readonly=True, digits=(16, 2),
+        help="From last confirmed payslip: Remaining Paid Time Off after Step 2 settlement (hours ÷ 8).")
 
