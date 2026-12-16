@@ -10,7 +10,7 @@ from ..models.hr_salary_attachment import MONTH_SELECTION
 
 class SalaryAttachmentPauseWizard(models.TransientModel):
     _name = "salary.attachment.pause.wizard"
-    _description = "Pause Salary Adjustment Until Month"
+    _description = "Pause Salary Adjustment For a Period"
 
     attachment_id = fields.Many2one(
         "hr.salary.attachment",
@@ -18,12 +18,19 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
         required=True,
         ondelete="cascade",
     )
+    pause_start_month = fields.Selection(
+        MONTH_SELECTION,
+        string="Pause From Month",
+        required=True,
+        help="First month to skip (inclusive). Example: December.",
+    )
+    pause_start_year = fields.Integer(string="Pause From Year", required=True)
     resume_month = fields.Selection(
         MONTH_SELECTION,
         string="Resume Month",
         required=True,
-        help="First month that will deduct again. Earlier months (including "
-             "backdated payslips not created yet) are skipped.",
+        help="First month that deducts again (exclusive of pause). "
+             "Example: January after pausing December.",
     )
     resume_year = fields.Integer(string="Resume Year", required=True)
     pause_reason = fields.Char(string="Reason")
@@ -32,6 +39,9 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         today = fields.Date.context_today(self)
+        # Default: pause current month, resume next month.
+        res.setdefault("pause_start_year", today.year)
+        res.setdefault("pause_start_month", str(today.month))
         if today.month == 12:
             year, month = today.year + 1, 1
         else:
@@ -56,29 +66,29 @@ class SalaryAttachmentPauseWizard(models.TransientModel):
             raise UserError(_("This salary adjustment is already paused."))
         if not attachment._anabtawi_is_running():
             raise UserError(_("Only running salary adjustments can be paused."))
+
+        pause_start = date(int(self.pause_start_year), int(self.pause_start_month), 1)
         resume_from = date(int(self.resume_year), int(self.resume_month), 1)
-        today = fields.Date.context_today(self)
-        current_month_start = today.replace(day=1)
-        if resume_from < current_month_start:
+        if resume_from <= pause_start:
             raise UserError(
                 _(
-                    "Resume month cannot be before %(month)s %(year)s.\n\n"
-                    "Resume month = first month that deducts again.\n"
-                    "Example: to skip November, set Resume = December %(year)s "
-                    "(or January %(next)s to also skip December)."
+                    "Resume month must be after Pause From.\n\n"
+                    "Example: to pause only December 2026, set:\n"
+                    "• Pause From = December 2026\n"
+                    "• Resume = January 2027"
                 )
-                % {
-                    "month": month_name[today.month],
-                    "year": today.year,
-                    "next": today.year + 1,
-                }
             )
+
         attachment._anabtawi_apply_pause(
+            self.pause_start_month,
+            self.pause_start_year,
             self.resume_month,
             self.resume_year,
             self.pause_reason,
         )
-        label = _("Paused until %s %s (first deduction month)") % (
+        label = _("Paused %s %s → resume %s %s") % (
+            month_name[int(self.pause_start_month)],
+            self.pause_start_year,
             month_name[int(self.resume_month)],
             self.resume_year,
         )

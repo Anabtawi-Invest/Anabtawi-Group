@@ -7,8 +7,18 @@
             <form string="Pause Salary Adjustment">
                 <group>
                     <field name="attachment_id" readonly="1"/>
-                    <field name="resume_month"/>
-                    <field name="resume_year"/>
+                </group>
+                <group string="Pause period">
+                    <group string="Pause from (inclusive)">
+                        <field name="pause_start_month"/>
+                        <field name="pause_start_year"/>
+                    </group>
+                    <group string="Resume from (first deduction again)">
+                        <field name="resume_month"/>
+                        <field name="resume_year"/>
+                    </group>
+                </group>
+                <group>
                     <field name="pause_reason"/>
                 </group>
                 <footer>

@@ -7,11 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="before">
                 <field name="is_paused" invisible="1"/>
+                <field name="pause_start" invisible="1"/>
                 <field name="resume_from" invisible="1"/>
                 <field name="pause_label" invisible="1"/>
             </xpath>
 
-            <!-- Show Running / Paused / Closed on the status bar -->
             <xpath expr="//header/field[@name='state']" position="attributes">
                 <attribute name="statusbar_visible">open,paused,close</attribute>
             </xpath>
@@ -34,6 +34,8 @@
                        groups="anabtawi_salary_adjustment_pause.group_salary_adjustment_pause"
                        invisible="state != 'paused' and not pause_label">
                     <field name="pause_label" readonly="1" invisible="not pause_label"/>
+                    <field name="pause_start_month" readonly="1" invisible="state != 'paused'"/>
+                    <field name="pause_start_year" readonly="1" invisible="state != 'paused'"/>
                     <field name="resume_month" readonly="1" invisible="state != 'paused'"/>
                     <field name="resume_year" readonly="1" invisible="state != 'paused'"/>
                     <field name="pause_reason" readonly="1" invisible="not pause_reason"/>

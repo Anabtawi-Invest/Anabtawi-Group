@@ -30,6 +30,23 @@ class HrSalaryAttachment(models.Model):
         ondelete={"paused": "set default"},
     )
 
+    pause_start_month = fields.Selection(
+        MONTH_SELECTION,
+        string="Pause From Month",
+        copy=False,
+        help="First month to skip (inclusive).",
+    )
+    pause_start_year = fields.Integer(
+        string="Pause From Year",
+        copy=False,
+    )
+    pause_start = fields.Date(
+        string="Pause Start",
+        compute="_compute_pause_window",
+        store=True,
+        copy=False,
+        help="Technical first day of the pause-from month.",
+    )
     resume_month = fields.Selection(
         MONTH_SELECTION,
         string="Resume Month",
@@ -43,7 +60,7 @@ class HrSalaryAttachment(models.Model):
     )
     resume_from = fields.Date(
         string="Resume From",
-        compute="_compute_resume_from",
+        compute="_compute_pause_window",
         store=True,
         copy=False,
         help="Technical first day of the resume month.",
@@ -56,9 +73,22 @@ class HrSalaryAttachment(models.Model):
     )
     pause_label = fields.Char(string="Pause Status", compute="_compute_is_paused")
 
-    @api.depends("resume_month", "resume_year")
-    def _compute_resume_from(self):
+    @api.depends(
+        "pause_start_month",
+        "pause_start_year",
+        "resume_month",
+        "resume_year",
+    )
+    def _compute_pause_window(self):
         for attachment in self:
+            if attachment.pause_start_month and attachment.pause_start_year:
+                attachment.pause_start = date(
+                    int(attachment.pause_start_year),
+                    int(attachment.pause_start_month),
+                    1,
+                )
+            else:
+                attachment.pause_start = False
             if attachment.resume_month and attachment.resume_year:
                 attachment.resume_from = date(
                     int(attachment.resume_year),
@@ -68,24 +98,35 @@ class HrSalaryAttachment(models.Model):
             else:
                 attachment.resume_from = False
 
-    @api.depends("state", "resume_from", "resume_month", "resume_year")
+    @api.depends(
+        "state",
+        "pause_start",
+        "resume_from",
+        "pause_start_month",
+        "pause_start_year",
+        "resume_month",
+        "resume_year",
+    )
     def _compute_is_paused(self):
         for attachment in self:
             paused = attachment.state == "paused"
             attachment.is_paused = paused
+            start = attachment.pause_start
             resume = attachment.resume_from
-            if paused and resume:
+            if paused and start and resume:
+                attachment.pause_label = _("Pause %s %s → resume %s %s") % (
+                    month_name[start.month],
+                    start.year,
+                    month_name[resume.month],
+                    resume.year,
+                )
+            elif paused and resume:
                 attachment.pause_label = _("Resume from %s %s") % (
                     month_name[resume.month],
                     resume.year,
                 )
             elif paused:
                 attachment.pause_label = _("Paused")
-            elif resume:
-                attachment.pause_label = _("Was paused until %s %s") % (
-                    month_name[resume.month],
-                    resume.year,
-                )
             else:
                 attachment.pause_label = False
 
@@ -110,15 +151,6 @@ class HrSalaryAttachment(models.Model):
                 return key
         return "open"
 
-    def _anabtawi_closed_state_keys(self):
-        selection = self._fields["state"]._description_selection(self.env)
-        keys = []
-        for key, label in selection:
-            low = f"{key} {label}".lower()
-            if key in ("close", "closed", "2_close", "done") or "close" in low or "done" in low:
-                keys.append(key)
-        return keys
-
     def _anabtawi_is_running(self):
         """True when native status is Running/open (not paused/closed)."""
         self.ensure_one()
@@ -132,7 +164,11 @@ class HrSalaryAttachment(models.Model):
         return self.state == "paused"
 
     def _anabtawi_is_paused_for_period(self, date_from, date_to=None):
-        """Skip deduction when the payslip month is before the resume month."""
+        """Skip deduction only for payslip months inside the pause window.
+
+        Window is: pause_start month .. month before resume (inclusive start, exclusive resume).
+        Example: pause December 2026, resume January 2027 → only December is skipped.
+        """
         self.ensure_one()
         if not self.resume_from or not date_from:
             return False
@@ -140,12 +176,25 @@ class HrSalaryAttachment(models.Model):
             date_from = fields.Date.to_date(date_from)
         slip_ym = (date_from.year, date_from.month)
         resume_ym = (self.resume_from.year, self.resume_from.month)
+        if self.pause_start:
+            start_ym = (self.pause_start.year, self.pause_start.month)
+            return start_ym <= slip_ym < resume_ym
+        # Legacy records with only resume_from: skip every month before resume.
         return slip_ym < resume_ym
 
-    def _anabtawi_apply_pause(self, resume_month, resume_year, pause_reason=False):
+    def _anabtawi_apply_pause(
+        self,
+        pause_start_month,
+        pause_start_year,
+        resume_month,
+        resume_year,
+        pause_reason=False,
+    ):
         self.write(
             {
                 "state": "paused",
+                "pause_start_month": pause_start_month,
+                "pause_start_year": pause_start_year,
                 "resume_month": resume_month,
                 "resume_year": resume_year,
                 "pause_reason": pause_reason or False,
@@ -155,13 +204,16 @@ class HrSalaryAttachment(models.Model):
     def _anabtawi_do_resume(self, auto=False):
         running = self._anabtawi_running_state_key()
         for attachment in self:
-            vals = {
-                "state": running,
-                "resume_month": False,
-                "resume_year": False,
-                "pause_reason": False,
-            }
-            attachment.write(vals)
+            attachment.write(
+                {
+                    "state": running,
+                    "pause_start_month": False,
+                    "pause_start_year": False,
+                    "resume_month": False,
+                    "resume_year": False,
+                    "pause_reason": False,
+                }
+            )
             if hasattr(attachment, "message_post"):
                 if auto:
                     body = _("Salary adjustment automatically resumed (resume month reached).")
@@ -197,12 +249,9 @@ class HrSalaryAttachment(models.Model):
 
         attachments = self
         if date_from:
-            # Keep period skip even if still Running with resume_from set.
             attachments = self.filtered(
                 lambda a: not a._anabtawi_is_paused_for_period(date_from, date_to)
             )
-            # Native usually ignores non-open states; exclude paused explicitly.
-            attachments = attachments.filtered(lambda a: a.state != "paused")
         if not attachments:
             return 0.0
         try:
@@ -245,7 +294,9 @@ class HrSalaryAttachment(models.Model):
 
     def action_resume_now(self):
         self._anabtawi_check_pause_group()
-        paused = self.filtered(lambda a: a.state == "paused" or a.resume_from)
+        paused = self.filtered(
+            lambda a: a.state == "paused" or a.resume_from or a.pause_start
+        )
         return paused._anabtawi_do_resume(auto=False)
 
     def action_clear_pause(self):

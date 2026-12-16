@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Anabtawi Salary Adjustment Pause",
-    "summary": "Pause a salary adjustment until a chosen resume month, then continue with the same remaining balance",
-    "version": "19.0.1.6.0",
+    "summary": "Pause a salary adjustment for a chosen month range, then continue with the same remaining balance",
+    "version": "19.0.1.7.0",
     "category": "Human Resources/Payroll",
     "author": "Anabtawi",
     "license": "LGPL-3",
