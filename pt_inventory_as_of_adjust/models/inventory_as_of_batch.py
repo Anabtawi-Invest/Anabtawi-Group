@@ -171,17 +171,34 @@ class InventoryAsOfBatch(models.Model):
         # Re-queue previous errors that user left as to_apply only.
         self.state = "applying"
         self._trigger_apply_cron()
+        done = self.applied_count + self.skip_count + self.error_count
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
                 "title": _("Applying"),
                 "message": _(
-                    "%(count)s line(s) queued. Cron will apply them in chunks of %(chunk)s."
+                    "%(count)s line(s) queued in chunks of %(chunk)s. "
+                    "Progress now %(pct).1f%% (%(done)s / %(total)s). "
+                    "Use Refresh Progress to update."
                 )
-                % {"count": len(to_apply), "chunk": self.chunk_size or 50},
+                % {
+                    "count": len(to_apply),
+                    "chunk": self.chunk_size or 50,
+                    "pct": self.progress_percent,
+                    "done": done,
+                    "total": self.line_count,
+                },
                 "type": "success",
                 "sticky": False,
+                "next": {
+                    "type": "ir.actions.act_window",
+                    "res_model": self._name,
+                    "res_id": self.id,
+                    "view_mode": "form",
+                    "views": [(False, "form")],
+                    "target": "current",
+                },
             },
         }
 
