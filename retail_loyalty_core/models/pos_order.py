@@ -36,6 +36,7 @@ class PosOrder(models.Model):
         QuietHour = self.env["retail.loyalty.quiet.hour"].sudo()
         StampProgram = self.env["retail.loyalty.stamp.program"].sudo()
         StampCard = self.env["retail.loyalty.stamp.card"].sudo()
+        UnifiedProgram = self.env["retail.loyalty.program"].sudo()
 
         for order in self:
             if order.retail_loyalty_processed or not order.partner_id:
@@ -75,12 +76,44 @@ class PosOrder(models.Model):
                 order.retail_loyalty_processed = True
                 continue
 
-            # Normal Purchase Earn
+            # Normal Purchase Earn (checks unified Programs Hub first, falls back to Settings)
             eligible_amt = order._get_loyalty_eligible_amount()
+            effective_rate = points_per_jod
+            spend_progs = UnifiedProgram.search(
+                [("active", "=", True), ("program_type", "=", "points_spend")]
+            ).filtered(lambda p: not p.branch_ids or (branch_id and branch_id in p.branch_ids.ids))
+            if spend_progs:
+                sp = spend_progs[0]
+                if order.amount_total < sp.min_order_amount:
+                    effective_rate = 0.0
+                else:
+                    effective_rate = sp.points_per_jod
+                    if sp.calc_basis == "before_discount":
+                        eligible_amt = sum(
+                            l.price_unit * l.qty for l in order.lines if l.price_unit > 0
+                        )
+
             quiet_mult = QuietHour.get_active_multiplier(branch_id=branch_id, dt=order.date_order)
+            unified_qh = UnifiedProgram.search(
+                [("active", "=", True), ("program_type", "=", "quiet_hour")]
+            )
+            for qh in unified_qh:
+                if qh.is_quiet_hour_active_now(branch_id=branch_id, dt=order.date_order):
+                    quiet_mult = max(quiet_mult, qh.multiplier)
+
             tier_mult = order._get_loyalty_tier_multiplier(partner)
             total_mult = max(1.0, quiet_mult) * max(1.0, tier_mult)
-            points_earned = round(eligible_amt * points_per_jod * total_mult, 2)
+            points_earned = round(eligible_amt * effective_rate * total_mult, 2)
+
+            # Cashback Programs (if active)
+            cashback_progs = UnifiedProgram.search(
+                [("active", "=", True), ("program_type", "=", "cashback")]
+            ).filtered(lambda p: not p.branch_ids or (branch_id and branch_id in p.branch_ids.ids))
+            point_jod_val = float(icp.get_param("retail_loyalty.point_jod_value", "0.01")) or 0.01
+            for cb in cashback_progs:
+                if order.amount_total >= cb.min_order_amount and cb.cashback_percent > 0:
+                    cb_jod = order.amount_total * (cb.cashback_percent / 100.0)
+                    points_earned += round(cb_jod / point_jod_val, 2)
 
             if points_earned > 0:
                 partner.award_loyalty_points(
