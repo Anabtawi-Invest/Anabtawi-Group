@@ -14,11 +14,16 @@
                 <field name="employee_company_id"/>
                 <field name="code"/>
                 <field name="name"/>
-                <field name="departure_date" optional="show"/>
-                <field name="contract_date_end" optional="show"/>
+                <field name="affected_period" optional="show"/>
+                <field name="previous_value" optional="show"/>
+                <field name="current_value" optional="show"/>
+                <field name="difference_value" optional="show"/>
+                <field name="review_status" optional="show"/>
+                <field name="departure_date" optional="hide"/>
+                <field name="contract_date_end" optional="hide"/>
                 <field name="confirmed_termination_date" optional="hide"/>
-                <field name="allocation_plan_id" optional="show"/>
-                <field name="allocation_plan_company_id" optional="show"/>
+                <field name="allocation_plan_id" optional="hide"/>
+                <field name="allocation_plan_company_id" optional="hide"/>
                 <field name="requires_review"/>
                 <field name="resolved"/>
                 <field name="resolved_by" optional="hide"/>
@@ -80,6 +85,19 @@
                         <field name="allocation_plan_company_id"/>
                         <field name="accrual_plan_override_id"/>
                     </group>
+                    <group string="Balance / source evidence"
+                           invisible="code not in ('pto_rest_ot_discrepancy', 'odoo_annual_balance_drift')">
+                        <field name="affected_period"/>
+                        <field name="previous_value"/>
+                        <field name="current_value"/>
+                        <field name="difference_value"/>
+                        <field name="review_status"/>
+                        <field name="review_decision"/>
+                        <field name="review_decision_by"/>
+                        <field name="review_decision_at"/>
+                        <field name="review_decision_reason"/>
+                        <field name="evidence_json" widget="text"/>
+                    </group>
                 </sheet>
             </form>
         </field>
@@ -104,6 +122,10 @@
                         domain="[('code', '=', 'identity_confirmation')]"/>
                 <filter name="plan" string="Plan Company Mismatch"
                         domain="[('code', '=', 'accrual_plan_company_mismatch')]"/>
+                <filter name="pto_rest" string="PTO Rest-OT"
+                        domain="[('code', '=', 'pto_rest_ot_discrepancy')]"/>
+                <filter name="annual_drift" string="Annual Balance Drift"
+                        domain="[('code', '=', 'odoo_annual_balance_drift')]"/>
                 <separator/>
                 <filter name="groupby_code" string="Code" context="{'group_by': 'code'}"/>
                 <filter name="groupby_run" string="Run" context="{'group_by': 'run_id'}"/>
@@ -169,12 +191,23 @@
                              required="code == 'accrual_plan_company_mismatch'"/>
                 </group>
 
+                <group string="PTO / Annual source review"
+                       invisible="code not in ('pto_rest_ot_discrepancy', 'odoo_annual_balance_drift')">
+                    <field name="affected_period" readonly="1"/>
+                    <field name="previous_value" readonly="1"/>
+                    <field name="current_value" readonly="1"/>
+                    <field name="difference_value" readonly="1"/>
+                    <field name="evidence_json" readonly="1" widget="text"/>
+                    <field name="balance_decision"
+                             required="code in ('pto_rest_ot_discrepancy', 'odoo_annual_balance_drift')"/>
+                </group>
+
                 <group string="Audit">
                     <field name="reason" placeholder="Required: why this decision is authorized"/>
                 </group>
                 <footer>
                     <button name="action_apply_decision" type="object"
-                            string="Log Decision &amp; Recalculate Employee"
+                            string="Log Decision"
                             class="btn-primary"
                             groups="historical_timeoff_recon.group_htor_reviewer"/>
                     <button string="Cancel" special="cancel"/>

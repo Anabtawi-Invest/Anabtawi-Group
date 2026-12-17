@@ -39,19 +39,24 @@ class TestHtorImportMatch(TransactionCase):
         if not openpyxl:
             return
         Employee = cls.env['hr.employee'].with_context(active_test=False)
+        # Unique Arabic names (suffix) so live-DB TransactionCase runs cannot collide
+        # with real employees (e.g. production وفاء عواد محمد صبيحات).
+        cls._ar_wafa = 'وفاء عواد اختبار مطابقة هتور'
+        cls._ar_dup = 'احمد محمد اختبار غموض هتور'
+        cls._ar_unmatched = 'موظف غير موجود اختبار هتور'
         # Unique matched employee
         cls.emp_wafa = Employee.create({
-            'name': 'WAFA AWWAD',
-            **({'name_arabic': 'وفاء عواد محمد صبيحات'} if 'name_arabic' in Employee._fields else {}),
+            'name': 'WAFA AWWAD HTORTEST',
+            **({'name_arabic': cls._ar_wafa} if 'name_arabic' in Employee._fields else {}),
         })
         # Ambiguous pair — same Arabic
         cls.emp_dup_a = Employee.create({
-            'name': 'AHMAD ONE',
-            **({'name_arabic': 'احمد محمد'} if 'name_arabic' in Employee._fields else {}),
+            'name': 'AHMAD ONE HTORTEST',
+            **({'name_arabic': cls._ar_dup} if 'name_arabic' in Employee._fields else {}),
         })
         cls.emp_dup_b = Employee.create({
-            'name': 'AHMAD TWO',
-            **({'name_arabic': 'أحمد محمد'} if 'name_arabic' in Employee._fields else {}),
+            'name': 'AHMAD TWO HTORTEST',
+            **({'name_arabic': cls._ar_dup} if 'name_arabic' in Employee._fields else {}),
         })
         cls.htor_run = cls.env['htor.run'].create({
             'date_from': '2026-08-01',
@@ -77,9 +82,9 @@ class TestHtorImportMatch(TransactionCase):
 
         # Excel Extra/PTO are days (×8 → hours), Annual is days
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد محمد صبيحات', 3.5, 3.565, 2.07],   # matched
-            ['أَحمد محمد', 1.0, 1.0, 0.0],                   # ambiguous
-            ['موظف غير موجود', 0.5, 0.125, 0.25],           # unmatched
+            [self._ar_wafa, 3.5, 3.565, 2.07],   # matched
+            [self._ar_dup, 1.0, 1.0, 0.0],       # ambiguous
+            [self._ar_unmatched, 0.5, 0.125, 0.25],  # unmatched
         ])
         self.htor_run.excel_filename = 'openings.xlsx'
         self.htor_run.action_import_excel()
@@ -105,7 +110,7 @@ class TestHtorImportMatch(TransactionCase):
                         or len(ambiguous.candidate_ids) >= 2)
 
         self.assertEqual(len(unmatched), 1)
-        self.assertEqual(unmatched.raw_arabic_name, 'موظف غير موجود')
+        self.assertEqual(unmatched.raw_arabic_name, self._ar_unmatched)
         self.assertFalse(unmatched.employee_id)
 
         # Audit attachment preserved
@@ -120,7 +125,7 @@ class TestHtorImportMatch(TransactionCase):
             self.skipTest('name_arabic field not installed')
         # Extra 10 weighted days, PTO 15 weighted days, Annual 5 days
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد محمد صبيحات', 5.0, 10.0, 15.0],
+            [self._ar_wafa, 5.0, 10.0, 15.0],
         ])
         self.htor_run.excel_filename = 'weighted_openings.xlsx'
         self.htor_run.action_import_excel()
@@ -148,8 +153,8 @@ class TestHtorImportMatch(TransactionCase):
         if not openpyxl or 'name_arabic' not in self.env['hr.employee']._fields:
             self.skipTest('prereq missing')
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد محمد صبيحات', 1, 1, 1],
-            ['أحمد محمد', 1, 1, 1],
+            [self._ar_wafa, 1, 1, 1],
+            [self._ar_dup, 1, 1, 1],
         ])
         self.htor_run.excel_filename = 'v.xlsx'
         self.htor_run.action_import_excel()
@@ -160,8 +165,8 @@ class TestHtorImportMatch(TransactionCase):
         if not openpyxl or 'name_arabic' not in self.env['hr.employee']._fields:
             self.skipTest('prereq missing')
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد محمد صبيحات', 3.5, 1.25, 1.0],  # Extra/PTO days
-            ['غير موجود بالكامل', 1, 1, 1],
+            [self._ar_wafa, 3.5, 1.25, 1.0],  # Extra/PTO days
+            [self._ar_unmatched, 1, 1, 1],
         ])
         self.htor_run.excel_filename = 'ok.xlsx'
         self.htor_run.action_import_excel()
@@ -173,7 +178,7 @@ class TestHtorImportMatch(TransactionCase):
                 lambda e: e.employee_id == self.emp_wafa).open_extra_h, 10.0)
         # unmatched never becomes an employee line
         self.assertFalse(any(
-            (e.employee_id.name if e.employee_id else '') == 'غير موجود بالكامل'
+            (e.employee_id.name if e.employee_id else '') == self._ar_unmatched
             for e in self.htor_run.employee_ids
         ))
 
@@ -187,9 +192,13 @@ class TestHtorImportGuarantees(TransactionCase):
         if not openpyxl:
             return
         Employee = cls.env['hr.employee'].with_context(active_test=False)
-        vals = {'name': 'WAFA AWWAD GUARANTEE'}
+        cls._ar_wafa = 'وفاء عواد ضمان اختبار هتور'
+        cls._ar_newhire = 'موظف جديد فترة اختبار هتور'
+        cls._ar_manual = 'مطابقة يدوية فريدة اختبار هتور'
+        cls._ar_orphan_excel = 'اسم غير مطابق ابدا اختبار هتور'
+        vals = {'name': 'WAFA AWWAD GUARANTEE HTORTEST'}
         if 'name_arabic' in Employee._fields:
-            vals['name_arabic'] = 'وفاء عواد ضمان'
+            vals['name_arabic'] = cls._ar_wafa
         cls.emp_wafa = Employee.create(vals)
         cls.htor_run = cls.env['htor.run'].create({
             'date_from': '2026-08-01',
@@ -211,9 +220,9 @@ class TestHtorImportGuarantees(TransactionCase):
         if not openpyxl or 'name_arabic' not in self.env['hr.employee']._fields:
             self.skipTest('prereq missing')
         Emp = self.env['hr.employee'].with_context(active_test=False)
-        hire_vals = {'name': 'NEW HIRE DURING PERIOD'}
+        hire_vals = {'name': 'NEW HIRE DURING PERIOD HTORTEST'}
         if 'name_arabic' in Emp._fields:
-            hire_vals['name_arabic'] = 'موظف جديد فترة'
+            hire_vals['name_arabic'] = self._ar_newhire
         new_hire = Emp.create(hire_vals)
         # Odoo 19: contract_date_start is related to hr.version (not a DB column)
         if 'contract_date_start' in new_hire._fields:
@@ -228,7 +237,7 @@ class TestHtorImportGuarantees(TransactionCase):
         )
 
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد ضمان', 3.5, 1.25, 1.0],
+            [self._ar_wafa, 3.5, 1.25, 1.0],
         ])
         self.htor_run.excel_filename = 'newhire.xlsx'
         self.htor_run.action_import_excel()
@@ -246,12 +255,12 @@ class TestHtorImportGuarantees(TransactionCase):
             self.skipTest('prereq missing')
         Emp = self.env['hr.employee'].with_context(active_test=False)
         orphan = Emp.create({
-            'name': 'MANUAL MATCH EMP',
-            'name_arabic': 'مطابقة يدوية فريدة',
+            'name': 'MANUAL MATCH EMP HTORTEST',
+            'name_arabic': self._ar_manual,
         })
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد ضمان', 1, 0.25, 0.375],  # Extra 2h, PTO 3h after ×8
-            ['اسم غير مطابق ابدا', 4, 0.625, 0.75],  # Extra 5h after ×8
+            [self._ar_wafa, 1, 0.25, 0.375],  # Extra 2h, PTO 3h after ×8
+            [self._ar_orphan_excel, 4, 0.625, 0.75],  # Extra 5h after ×8
         ])
         self.htor_run.excel_filename = 'manual.xlsx'
         self.htor_run.action_import_excel()
@@ -269,7 +278,7 @@ class TestHtorImportGuarantees(TransactionCase):
     def test_second_run_does_not_touch_first(self):
         if not openpyxl or 'name_arabic' not in self.env['hr.employee']._fields:
             self.skipTest('prereq missing')
-        self.htor_run.excel_file = self._xlsx_b64([['وفاء عواد ضمان', 3.5, 1.25, 1.0]])
+        self.htor_run.excel_file = self._xlsx_b64([[self._ar_wafa, 3.5, 1.25, 1.0]])
         self.htor_run.excel_filename = 'run1.xlsx'
         self.htor_run.action_import_excel()
         self.htor_run.action_mark_validated()
@@ -285,7 +294,7 @@ class TestHtorImportGuarantees(TransactionCase):
             'date_to': '2026-11-30',
             'company_id': self.env.company.id,
         })
-        run2.excel_file = self._xlsx_b64([['وفاء عواد ضمان', 9.0, 12.375, 11.0]])
+        run2.excel_file = self._xlsx_b64([[self._ar_wafa, 9.0, 12.375, 11.0]])
         run2.excel_filename = 'run2.xlsx'
         run2.action_import_excel()
         run2.action_mark_validated()
@@ -310,8 +319,8 @@ class TestHtorImportGuarantees(TransactionCase):
         slip_ids = set(Slip.search([]).ids)
 
         self.htor_run.excel_file = self._xlsx_b64([
-            ['وفاء عواد ضمان', 3.5, 1.25, 1.0],
-            ['غير موجود', 1, 1, 1],
+            [self._ar_wafa, 3.5, 1.25, 1.0],
+            ['غير موجود اختبار هتور', 1, 1, 1],
         ])
         self.htor_run.excel_filename = 'sidefx.xlsx'
         self.htor_run.action_import_excel()

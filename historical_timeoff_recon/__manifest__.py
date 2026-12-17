@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Historical Time-Off Reconciliation',
-    'version': '19.0.1.2.1',
+    'version': '19.0.1.2.5',
     'category': 'Human Resources/Time Off',
     'summary': 'Rebuild Extra/PTO/Annual balances historically; corrective allocations only; never touch payslips.',
     'author': 'Anabtawi Group',
