@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Drop obsolete columns from the previous expense-first customization."""
+"""Drop obsolete columns/views from the previous expense-first customization."""
+
+OBSOLETE_VIEW_XMLIDS = (
+    "view_move_form_deferred_expense_model",
+    "view_move_form_deferred_expense_model_link",
+)
 
 
 def migrate(cr, version):
@@ -8,22 +13,38 @@ def migrate(cr, version):
 
     cr.execute(
         """
-        SELECT column_name
-          FROM information_schema.columns
-         WHERE table_name = 'account_move'
-           AND column_name = 'deferred_expense_model_id'
-        """
+        DELETE FROM ir_ui_view
+         WHERE id IN (
+            SELECT res_id
+              FROM ir_model_data
+             WHERE module = 'anabtawi_deferred_expense_model'
+               AND model = 'ir.ui.view'
+               AND name = ANY(%s)
+         )
+        """,
+        [list(OBSOLETE_VIEW_XMLIDS)],
     )
-    if cr.fetchone():
-        cr.execute("ALTER TABLE account_move DROP COLUMN IF EXISTS deferred_expense_model_id")
-
     cr.execute(
         """
-        SELECT column_name
-          FROM information_schema.columns
-         WHERE table_name = 'account_move_line'
-           AND column_name = 'deferred_expense_model_id'
-        """
+        DELETE FROM ir_model_data
+         WHERE module = 'anabtawi_deferred_expense_model'
+           AND model = 'ir.ui.view'
+           AND name = ANY(%s)
+        """,
+        [list(OBSOLETE_VIEW_XMLIDS)],
     )
-    if cr.fetchone():
-        cr.execute("ALTER TABLE account_move_line DROP COLUMN IF EXISTS deferred_expense_model_id")
+
+    for table in ("account_move", "account_move_line"):
+        cr.execute(
+            """
+            SELECT 1
+              FROM information_schema.columns
+             WHERE table_name = %s
+               AND column_name = 'deferred_expense_model_id'
+            """,
+            [table],
+        )
+        if cr.fetchone():
+            cr.execute(
+                f'ALTER TABLE "{table}" DROP COLUMN IF EXISTS deferred_expense_model_id'
+            )

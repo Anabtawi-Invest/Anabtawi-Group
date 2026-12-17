@@ -1,6 +1,6 @@
 {
     "name": "Anabtawi Deferred Expenses (Odoo 15-style)",
-    "version": "19.0.2.0.0",
+    "version": "19.0.2.1.0",
     "category": "Accounting/Accounting",
     "summary": "Odoo 15-style deferred expenses: prepaid-first bills, models, Expense Board, account automation",
     "author": "Anabtawi Group",
