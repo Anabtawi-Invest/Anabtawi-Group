@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_deferred_expense_modify_wizard_form" model="ir.ui.view">
+        <field name="name">deferred.expense.modify.wizard.form</field>
+        <field name="model">deferred.expense.modify.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Modify Deferred Expense">
+                <group>
+                    <field name="deferred_expense_id" invisible="1"/>
+                    <field name="reason"/>
+                    <field name="method_number"/>
+                    <field name="method_period"/>
+                </group>
+                <footer>
+                    <button name="action_modify" string="Modify" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

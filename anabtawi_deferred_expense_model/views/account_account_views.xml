@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_form_deferred_expense" model="ir.ui.view">
+        <field name="name">account.account.form.deferred.expense</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Deferred Expense" name="page_deferred_expense"
+                      invisible="account_type != 'asset_current'">
+                    <group>
+                        <group string="Automate Deferred Expense">
+                            <field name="create_deferred_expense" widget="radio"/>
+                            <field name="deferred_expense_model_id"
+                                     invisible="create_deferred_expense == 'no'"
+                                     required="create_deferred_expense == 'validate'"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

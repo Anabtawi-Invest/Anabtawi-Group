@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
 
 
 class DeferredExpenseModel(models.Model):
@@ -20,7 +21,7 @@ class DeferredExpenseModel(models.Model):
         required=True,
         check_company=True,
         domain="[('account_type', '=', 'asset_current')]",
-        help="Balance sheet (prepaid) account used for deferral entries.",
+        help="Balance sheet (prepaid) account used when posting the bill and for recognition credits.",
     )
     expense_account_id = fields.Many2one(
         "account.account",
@@ -28,6 +29,7 @@ class DeferredExpenseModel(models.Model):
         required=True,
         check_company=True,
         domain="[('account_type', 'in', ('expense', 'expense_direct_cost', 'expense_depreciation'))]",
+        help="P&L account used on recognition (Expense Board) entries.",
     )
     journal_id = fields.Many2one(
         "account.journal",
@@ -41,25 +43,63 @@ class DeferredExpenseModel(models.Model):
         string="Analytic Account",
         check_company=True,
     )
-    entry_move_ids = fields.One2many(
-        "account.move",
-        "deferred_expense_model_id",
-        string="Deferral Entries",
+    method_number = fields.Integer(
+        string="Number of Recognitions",
+        default=12,
+        required=True,
+        help="How many recognition entries to generate on the Expense Board.",
     )
-    entry_count = fields.Integer(compute="_compute_entry_count")
+    method_period = fields.Selection(
+        selection=[
+            ("1", "Months"),
+            ("12", "Years"),
+        ],
+        string="Period Length",
+        default="1",
+        required=True,
+        help="Time between two recognition entries.",
+    )
+    prorata = fields.Boolean(
+        string="Prorata Temporis",
+        default=False,
+        help="If set, the first recognition amount is computed from the prorata date "
+             "to the first recognition date instead of a full period.",
+    )
+    deferred_expense_ids = fields.One2many(
+        "deferred.expense",
+        "model_id",
+        string="Deferred Expenses",
+    )
+    deferred_expense_count = fields.Integer(compute="_compute_deferred_expense_count")
 
-    @api.depends("entry_move_ids")
-    def _compute_entry_count(self):
+    @api.constrains("method_number")
+    def _check_method_number(self):
         for model in self:
-            model.entry_count = len(model.entry_move_ids)
+            if model.method_number < 1:
+                raise ValidationError(_("Number of Recognitions must be at least 1."))
 
-    def action_open_entries(self):
+    @api.depends("deferred_expense_ids")
+    def _compute_deferred_expense_count(self):
+        for model in self:
+            model.deferred_expense_count = len(model.deferred_expense_ids)
+
+    def action_open_deferred_expenses(self):
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
-            "name": _("Entries using %s", self.name),
-            "res_model": "account.move",
+            "name": _("Deferred Expenses using %s", self.name),
+            "res_model": "deferred.expense",
             "view_mode": "list,form",
-            "domain": [("deferred_expense_model_id", "=", self.id)],
-            "context": {"default_move_type": "entry"},
+            "domain": [("model_id", "=", self.id)],
+            "context": {"default_model_id": self.id},
         }
+
+    def _get_recognition_journal(self):
+        self.ensure_one()
+        return self.journal_id or self.company_id.deferred_expense_journal_id
+
+    def _get_analytic_distribution(self):
+        self.ensure_one()
+        if self.analytic_account_id:
+            return {str(self.analytic_account_id.id): 100.0}
+        return False

@@ -8,6 +8,8 @@
                 <field name="name"/>
                 <field name="deferred_expense_account_id"/>
                 <field name="expense_account_id"/>
+                <field name="method_number"/>
+                <field name="method_period"/>
                 <field name="journal_id"/>
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="active" column_invisible="1"/>
@@ -22,12 +24,12 @@
             <form string="Deferred Expense Model">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_entries"
+                        <button name="action_open_deferred_expenses"
                                 type="object"
                                 class="oe_stat_button"
                                 icon="fa-bars"
-                                invisible="entry_count == 0">
-                            <field name="entry_count" widget="statinfo" string="Entries"/>
+                                invisible="deferred_expense_count == 0">
+                            <field name="deferred_expense_count" widget="statinfo" string="Deferred Expenses"/>
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
@@ -45,6 +47,11 @@
                             <field name="analytic_account_id"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Recognition">
+                            <field name="method_number"/>
+                            <field name="method_period"/>
+                            <field name="prorata"/>
                         </group>
                     </group>
                 </sheet>
@@ -74,9 +81,8 @@
                 Create a deferred expense model
             </p>
             <p>
-                Define prepaid and expense accounts (and optional journal/analytic),
-                then select the model on journal entries or products.
-                Enter the deferred period dates directly on the journal entry line.
+                Define prepaid and expense accounts, recognition schedule, and optional journal/analytic.
+                Bills should post to the prepaid account; recognition moves hit the expense account.
             </p>
         </field>
     </record>

@@ -1,3 +1,11 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_deferred_expense_model_readonly,deferred.expense.model readonly,model_deferred_expense_model,account.group_account_readonly,1,0,0,0
 access_deferred_expense_model_manager,deferred.expense.model manager,model_deferred_expense_model,account.group_account_manager,1,1,1,1
+access_deferred_expense_readonly,deferred.expense readonly,model_deferred_expense,account.group_account_readonly,1,0,0,0
+access_deferred_expense_user,deferred.expense user,model_deferred_expense,account.group_account_user,1,1,1,0
+access_deferred_expense_manager,deferred.expense manager,model_deferred_expense,account.group_account_manager,1,1,1,1
+access_deferred_expense_board_line_readonly,deferred.expense.board.line readonly,model_deferred_expense_board_line,account.group_account_readonly,1,0,0,0
+access_deferred_expense_board_line_user,deferred.expense.board.line user,model_deferred_expense_board_line,account.group_account_user,1,1,1,1
+access_deferred_expense_board_line_manager,deferred.expense.board.line manager,model_deferred_expense_board_line,account.group_account_manager,1,1,1,1
+access_deferred_expense_modify_wizard_user,deferred.expense.modify.wizard user,model_deferred_expense_modify_wizard,account.group_account_user,1,1,1,1
+access_deferred_expense_modify_wizard_manager,deferred.expense.modify.wizard manager,model_deferred_expense_modify_wizard,account.group_account_manager,1,1,1,1
