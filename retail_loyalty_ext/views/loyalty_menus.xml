@@ -24,9 +24,9 @@
               sequence="20"/>
 
     <menuitem id="menu_retail_std_programs"
-              name="Discount &amp; Loyalty Programs (Odoo)"
+              name="Discount &amp; Loyalty Programs"
               parent="menu_retail_loyalty_programs"
-              action="loyalty.loyalty_program_action"
+              action="action_retail_std_loyalty_programs"
               sequence="10"/>
 
     <menuitem id="menu_retail_loyalty_tiers"
