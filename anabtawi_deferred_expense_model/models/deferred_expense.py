@@ -51,7 +51,6 @@ class DeferredExpense(models.Model):
         string="Deferred Expense Account",
         required=True,
         check_company=True,
-        domain="[('account_type', '=', 'asset_current')]",
         tracking=True,
     )
     expense_account_id = fields.Many2one(
