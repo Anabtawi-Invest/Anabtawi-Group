@@ -21,7 +21,6 @@
         "security/ir.model.access.csv",
         "data/ir_sequence_data.xml",
         "data/loyalty_defaults.xml",
-        "views/loyalty_program_views.xml",
         "views/res_partner_views.xml",
         "views/loyalty_ledger_views.xml",
         "views/loyalty_stamp_views.xml",

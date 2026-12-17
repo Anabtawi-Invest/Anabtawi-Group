@@ -76,41 +76,10 @@
         </field>
     </record>
 
-    <record id="view_partner_kanban_retail_loyalty" model="ir.ui.view">
-        <field name="name">res.partner.kanban.retail.loyalty</field>
-        <field name="model">res.partner</field>
-        <field name="arch" type="xml">
-            <kanban class="o_kanban_mobile">
-                <field name="name"/>
-                <field name="loyalty_member_code"/>
-                <field name="loyalty_points_balance"/>
-                <field name="loyalty_lifetime_points"/>
-                <field name="loyalty_visit_count"/>
-                <field name="phone"/>
-                <templates>
-                    <t t-name="card">
-                        <div class="p-2">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="badge text-bg-primary"><field name="loyalty_member_code"/></span>
-                                <span class="fw-bold text-success"><field name="loyalty_points_balance"/> pts</span>
-                            </div>
-                            <h5 class="fw-bold mb-1"><field name="name"/></h5>
-                            <div class="text-muted small"><field name="phone"/></div>
-                            <div class="d-flex justify-content-between text-muted small mt-2">
-                                <span>Lifetime: <field name="loyalty_lifetime_points"/> pts</span>
-                                <span>Visits: <field name="loyalty_visit_count"/></span>
-                            </div>
-                        </div>
-                    </t>
-                </templates>
-            </kanban>
-        </field>
-    </record>
-
     <record id="action_retail_loyalty_members" model="ir.actions.act_window">
         <field name="name">Loyalty Members</field>
         <field name="res_model">res.partner</field>
-        <field name="view_mode">kanban,list,form</field>
+        <field name="view_mode">list,form</field>
         <field name="domain">[('is_loyalty_member', '=', True)]</field>
         <field name="context">{'default_is_loyalty_member': True}</field>
     </record>

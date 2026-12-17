@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-from . import loyalty_program
 from . import res_partner
 from . import loyalty_ledger
 from . import loyalty_reward

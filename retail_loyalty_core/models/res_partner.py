@@ -171,11 +171,9 @@ class ResPartner(models.Model):
         """Enroll a partner into Retail Loyalty with a unique member code & QR token."""
         seq = self.env["ir.sequence"]
         now = fields.Datetime.now()
-        Program = self.env["retail.loyalty.program"].sudo()
         for partner in self:
-            is_first_enroll = not partner.is_loyalty_member
             vals = {}
-            if is_first_enroll:
+            if not partner.is_loyalty_member:
                 vals["is_loyalty_member"] = True
             if not partner.loyalty_member_code:
                 vals["loyalty_member_code"] = seq.next_by_code("retail.loyalty.member")
@@ -187,20 +185,6 @@ class ResPartner(models.Model):
                 vals["loyalty_join_branch_id"] = branch_id
             if vals:
                 partner.write(vals)
-            if is_first_enroll:
-                welcome_progs = Program.search(
-                    [("active", "=", True), ("program_type", "=", "welcome")]
-                )
-                for wp in welcome_progs:
-                    if wp.branch_ids and branch_id and branch_id not in wp.branch_ids.ids:
-                        continue
-                    if wp.welcome_points > 0:
-                        partner.award_loyalty_points(
-                            points=wp.welcome_points,
-                            transaction_type="bonus",
-                            description=_("Welcome Bonus: %s", wp.name),
-                            branch_id=branch_id,
-                        )
         return True
 
     @api.model

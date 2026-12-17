@@ -23,55 +23,6 @@
             <field name="value">30</field>
         </record>
 
-        <!-- Default Unified Loyalty Programs (All Types Ready to Toggle) -->
-        <record id="program_points_per_jod" model="retail.loyalty.program">
-            <field name="name">Spend &amp; Earn Points</field>
-            <field name="program_type">points_spend</field>
-            <field name="points_per_jod">1.0</field>
-            <field name="calc_basis">after_discount</field>
-            <field name="description">Earn 1 point for every 1 JOD spent across all branches.</field>
-            <field name="sequence">10</field>
-            <field name="active" eval="True"/>
-        </record>
-        <record id="program_welcome_bonus" model="retail.loyalty.program">
-            <field name="name">Welcome Sign-Up Bonus</field>
-            <field name="program_type">welcome</field>
-            <field name="welcome_points">50.0</field>
-            <field name="description">Instant 50 bonus points when a new member registers via QR.</field>
-            <field name="sequence">20</field>
-            <field name="active" eval="True"/>
-        </record>
-        <record id="program_quiet_hours" model="retail.loyalty.program">
-            <field name="name">Quiet-Hour 2x Points</field>
-            <field name="program_type">quiet_hour</field>
-            <field name="multiplier">2.0</field>
-            <field name="hour_from">14.0</field>
-            <field name="hour_to">17.0</field>
-            <field name="tue" eval="True"/>
-            <field name="wed" eval="True"/>
-            <field name="thu" eval="True"/>
-            <field name="description">Double points during off-peak afternoon hours (Tue–Thu 2–5 PM).</field>
-            <field name="sequence">30</field>
-            <field name="active" eval="False"/>
-        </record>
-        <record id="program_stamp_5_visits" model="retail.loyalty.program">
-            <field name="name">Buy 5 Get 1 Free Stamp Card</field>
-            <field name="program_type">stamp</field>
-            <field name="stamps_required">5</field>
-            <field name="description">Collect 5 stamps on qualifying visits and receive 1 free reward.</field>
-            <field name="sequence">40</field>
-            <field name="active" eval="False"/>
-        </record>
-        <record id="program_referral_default" model="retail.loyalty.program">
-            <field name="name">Refer-a-Friend Bonus</field>
-            <field name="program_type">referral</field>
-            <field name="referrer_points">100.0</field>
-            <field name="referee_points">50.0</field>
-            <field name="description">Reward both the existing member and their invited friend.</field>
-            <field name="sequence">50</field>
-            <field name="active" eval="False"/>
-        </record>
-
         <!-- Sample Reward Catalog Items (Configurable by Management) -->
         <record id="reward_kunafa_250g" model="retail.loyalty.reward.catalog">
             <field name="name">Free Signature Item 250g</field>
