@@ -23,6 +23,12 @@
               parent="menu_retail_loyalty_root"
               sequence="30"/>
 
+    <menuitem id="menu_retail_loyalty_all_programs"
+              name="All Loyalty Programs"
+              parent="menu_retail_loyalty_programs"
+              action="action_retail_loyalty_programs"
+              sequence="5"/>
+
     <menuitem id="menu_retail_reward_catalog"
               name="Reward Catalog"
               parent="menu_retail_loyalty_programs"

@@ -1,4 +1,6 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_retail_loyalty_program_user,retail.loyalty.program.user,model_retail_loyalty_program,group_loyalty_user,1,0,0,0
+access_retail_loyalty_program_manager,retail.loyalty.program.manager,model_retail_loyalty_program,group_loyalty_manager,1,1,1,1
 access_retail_loyalty_ledger_user,retail.loyalty.ledger.user,model_retail_loyalty_ledger,group_loyalty_user,1,0,1,0
 access_retail_loyalty_ledger_manager,retail.loyalty.ledger.manager,model_retail_loyalty_ledger,group_loyalty_manager,1,1,1,1
 access_retail_loyalty_stamp_program_user,retail.loyalty.stamp.program.user,model_retail_loyalty_stamp_program,group_loyalty_user,1,0,0,0
