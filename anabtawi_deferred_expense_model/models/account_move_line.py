@@ -1,87 +1,96 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import fields, models, Command, _
+from odoo.exceptions import UserError
 
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
-    deferred_expense_model_id = fields.Many2one(
-        "deferred.expense.model",
-        string="Deferred Expense Model",
-        check_company=True,
+    deferred_expense_ids = fields.Many2many(
+        "deferred.expense",
+        "deferred_expense_move_line_rel",
+        "line_id",
+        "deferred_expense_id",
+        string="Deferred Expenses",
         copy=False,
-        help="Deferred expense model applied on this line. "
-             "Filled from the product when available, or set manually on journal entries. "
-             "Deferred start/end dates must be entered manually.",
     )
 
-    def _get_deferred_expense_model(self):
-        self.ensure_one()
-        return self.deferred_expense_model_id or self.product_id.product_tmpl_id.deferred_expense_model_id
+    def action_create_deferred_expense(self):
+        """Create a Deferred Expense from selected purchase journal items (Odoo 15 action)."""
+        lines = self.filtered(lambda l: l.parent_state == "posted" and not l.display_type)
+        if not lines:
+            raise UserError(_("Please select posted journal items."))
+        if any(l.account_id.account_type != "asset_current" for l in lines):
+            raise UserError(_(
+                "Deferred Expenses must be created from Current Asset / prepaid accounts."
+            ))
+        if len(lines.account_id) > 1:
+            raise UserError(_("Please select lines from the same prepaid account."))
+        if len(lines.company_id) > 1:
+            raise UserError(_("Please select lines from the same company."))
 
-    def _can_apply_deferred_expense_model(self):
-        self.ensure_one()
-        return self.move_id.is_purchase_document(include_receipts=True) or self.move_id.is_entry()
+        account = lines.account_id
+        company = lines.company_id
+        model = account.deferred_expense_model_id
+        # Prefer product model if all lines share one
+        product_models = lines.product_id.product_tmpl_id.deferred_expense_model_id
+        if len(product_models) == 1:
+            model = product_models
 
-    def _apply_deferred_expense_model(self, model=None):
-        """Apply expense account and analytic from the model. Dates stay manual."""
-        for line in self:
-            if not line._can_apply_deferred_expense_model():
-                continue
-            dem = model or line._get_deferred_expense_model()
-            if not dem:
-                continue
-            line.deferred_expense_model_id = dem
-            if dem.expense_account_id:
-                line.account_id = dem.expense_account_id
-            if dem.analytic_account_id:
-                line.analytic_distribution = {str(dem.analytic_account_id.id): 100.0}
+        journal = (
+            (model._get_recognition_journal() if model else False)
+            or company.deferred_expense_journal_id
+            or self.env["account.journal"].search([
+                *self.env["account.journal"]._check_company_domain(company),
+                ("type", "=", "general"),
+            ], limit=1)
+        )
+        acquisition = min((m.invoice_date or m.date) for m in lines.move_id)
+        vals = {
+            "name": lines[0].name or lines[0].move_id.name,
+            "company_id": company.id,
+            "original_move_line_ids": [Command.set(lines.ids)],
+            "deferred_expense_account_id": account.id,
+            "original_value": abs(sum(lines.mapped("balance"))),
+            "acquisition_date": acquisition,
+            "first_recognition_date": acquisition,
+            "analytic_distribution": lines[0].analytic_distribution,
+            "journal_id": journal.id if journal else False,
+            "state": "draft",
+        }
+        if model:
+            vals.update({
+                "model_id": model.id,
+                "expense_account_id": model.expense_account_id.id,
+                "journal_id": (model._get_recognition_journal() or journal).id,
+                "method_number": model.method_number,
+                "method_period": model.method_period,
+                "prorata": model.prorata,
+                "prorata_date": acquisition if model.prorata else False,
+                "analytic_distribution": model._get_analytic_distribution() or lines[0].analytic_distribution,
+            })
+
+        expense = self.env["deferred.expense"].create(vals)
+        if model:
+            expense._onchange_model_id()
+            expense.original_move_line_ids = lines
+            expense.original_value = abs(sum(lines.mapped("balance")))
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Deferred Expense"),
+            "res_model": "deferred.expense",
+            "res_id": expense.id,
+            "view_mode": "form",
+            "target": "current",
+        }
 
     def _has_deferred_compatible_account(self):
-        """Allow deferred dates on journal entries when a deferred expense model is set."""
+        """Native date deferral stays for income/revenue; expenses use 15-style documents."""
         self.ensure_one()
-        if self.deferred_expense_model_id and self.move_id.is_entry():
-            return True
+        if (
+            self.move_id.is_purchase_document(include_receipts=True)
+            and self.account_id.internal_group == "expense"
+        ):
+            return False
         return super()._has_deferred_compatible_account()
-
-    def _deferred_expense_model_for_account(self):
-        """The single active model whose expense account is this line's account."""
-        self.ensure_one()
-        if not self.account_id:
-            return self.env["deferred.expense.model"]
-        company = self.company_id or self.move_id.company_id or self.env.company
-        matches = self.env["deferred.expense.model"].search([
-            ("expense_account_id", "=", self.account_id.id),
-            ("company_id", "=", company.id),
-        ])
-        return matches if len(matches) == 1 else self.env["deferred.expense.model"]
-
-    @api.onchange("account_id")
-    def _onchange_account_id_deferred_expense_model(self):
-        for line in self:
-            if not line._can_apply_deferred_expense_model():
-                continue
-            model = line._deferred_expense_model_for_account()
-            if model:
-                if line.deferred_expense_model_id != model:
-                    line.deferred_expense_model_id = model
-            elif (
-                line.deferred_expense_model_id
-                and line.deferred_expense_model_id.expense_account_id != line.account_id
-            ):
-                line.deferred_expense_model_id = False
-
-    @api.onchange("product_id")
-    def _onchange_product_id_deferred_expense_model(self):
-        for line in self:
-            if not line.product_id:
-                continue
-            model = line.product_id.product_tmpl_id.deferred_expense_model_id
-            if model:
-                line._apply_deferred_expense_model(model)
-
-    @api.onchange("deferred_expense_model_id")
-    def _onchange_deferred_expense_model_id(self):
-        for line in self:
-            if line.deferred_expense_model_id:
-                line._apply_deferred_expense_model(line.deferred_expense_model_id)

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_deferred_expense_list" model="ir.ui.view">
+        <field name="name">deferred.expense.list</field>
+        <field name="model">deferred.expense</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancelled'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="acquisition_date"/>
+                <field name="first_recognition_date"/>
+                <field name="original_value"/>
+                <field name="value_residual"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="state" widget="badge"
+                         decoration-info="state == 'draft'"
+                         decoration-success="state == 'open'"
+                         decoration-muted="state in ('close', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_deferred_expense_form" model="ir.ui.view">
+        <field name="name">deferred.expense.form</field>
+        <field name="model">deferred.expense</field>
+        <field name="arch" type="xml">
+            <form string="Deferred Expense">
+                <header>
+                    <button name="action_compute_deferral" string="Compute Expense" type="object"
+                            invisible="state != 'draft'" class="btn-secondary"/>
+                    <button name="action_validate" string="Confirm" type="object"
+                            invisible="state != 'draft'" class="btn-primary"/>
+                    <button name="action_modify" string="Modify Expense" type="object"
+                            invisible="state != 'open'"/>
+                    <button name="action_save_model" string="Save Model" type="object"
+                            invisible="state == 'draft'"/>
+                    <button name="action_set_to_draft" string="Set to Draft" type="object"
+                            invisible="state not in ('open', 'cancelled')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancelled', 'close')"/>
+                    <button name="action_close" string="Close" type="object"
+                            invisible="state != 'open'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,close"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_entries" type="object" class="oe_stat_button" icon="fa-bars"
+                                invisible="entry_count == 0">
+                            <field name="entry_count" widget="statinfo" string="Entries"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name" string="Deferred Expense Name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Annual Insurance" readonly="state != 'draft'"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Asset Values">
+                            <field name="original_value" readonly="state != 'draft'"/>
+                            <field name="acquisition_date" readonly="state != 'draft'"/>
+                            <field name="partner_id" string="Vendor" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Current Values">
+                            <field name="value_residual"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Depreciation Method">
+                            <field name="model_id" readonly="state != 'draft'"/>
+                            <field name="method_number" readonly="state != 'draft'"/>
+                            <field name="method_period" readonly="state != 'draft'"/>
+                            <field name="prorata" readonly="state != 'draft'"/>
+                            <field name="prorata_date" readonly="state != 'draft'"
+                                      invisible="not prorata" required="prorata"/>
+                            <field name="first_recognition_date" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Accounting">
+                            <field name="deferred_expense_account_id" readonly="state != 'draft'"/>
+                            <field name="expense_account_id" readonly="state != 'draft'"/>
+                            <field name="journal_id" readonly="state != 'draft'"/>
+                            <field name="analytic_distribution" string="Analytic Account"
+                                      widget="analytic_distribution"
+                                      readonly="state != 'draft'"
+                                      groups="analytic.group_analytic_accounting"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Expense Board" name="board">
+                            <field name="board_line_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="amount"/>
+                                    <field name="cumulative_expense"/>
+                                    <field name="next_period_expense"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="move_id"/>
+                                    <field name="move_state" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Related Purchases" name="related">
+                            <field name="original_move_line_ids"
+                                     readonly="state != 'draft'"
+                                     widget="many2many"
+                                     domain="[('parent_state', '=', 'posted'), ('account_id.account_type', '=', 'asset_current'), ('company_id', '=', company_id), ('debit', '&gt;', 0)]">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="move_id"/>
+                                    <field name="name"/>
+                                    <field name="account_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="debit"/>
+                                    <field name="credit"/>
+                                    <field name="company_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_deferred_expense_search" model="ir.ui.view">
+        <field name="name">deferred.expense.search</field>
+        <field name="model">deferred.expense</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="deferred_expense_account_id"/>
+                <field name="expense_account_id"/>
+                <field name="partner_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Running" name="open" domain="[('state', '=', 'open')]"/>
+                <filter string="Closed" name="close" domain="[('state', '=', 'close')]"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Prepaid Account" name="group_prepaid" context="{'group_by': 'deferred_expense_account_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_deferred_expense" model="ir.actions.act_window">
+        <field name="name">Deferred Expenses</field>
+        <field name="res_model">deferred.expense</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a deferred expense
+            </p>
+            <p>
+                Link related prepaid purchase lines, compute the Expense Board, then confirm.
+                Recognition entries post automatically on their dates.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_deferred_expense"
+              name="Deferred Expenses"
+              parent="account.menu_finance_entries"
+              action="action_deferred_expense"
+              sequence="35"
+              groups="account.group_account_readonly"/>
+</odoo>

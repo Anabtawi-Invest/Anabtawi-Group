@@ -1,0 +1,327 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* anabtawi_deferred_expense_model
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo 19.0\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__name
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Deferred Expense Name"
+msgstr "اسم النفقات المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__original_value
+msgid "Original Value"
+msgstr "القيمة الأصلية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__value_residual
+msgid "Residual Amount to Recognize"
+msgstr "القيمة المتبقية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__acquisition_date
+msgid "Acquisition Date"
+msgstr "تاريخ الاقتناء"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__partner_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Vendor"
+msgstr "المورد"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__company_id
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__company_id
+msgid "Company"
+msgstr "الشركة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__model_id
+msgid "Model"
+msgstr "النموذج"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__method_number
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__method_number
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_modify_wizard__method_number
+msgid "Number of Recognitions"
+msgstr "عدد الإعترافات"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__method_period
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__method_period
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_modify_wizard__method_period
+msgid "Period Length"
+msgstr "مدة الفترة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__method_period__1
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense_model__method_period__1
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense_modify_wizard__method_period__1
+msgid "Months"
+msgstr "أشهر"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__method_period__12
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense_model__method_period__12
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense_modify_wizard__method_period__12
+msgid "Years"
+msgstr "سنوات"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__prorata
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__prorata
+msgid "Prorata Temporis"
+msgstr "تناسب زمني"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__prorata_date
+msgid "Prorata Date"
+msgstr "تاريخ التناسب"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__first_recognition_date
+msgid "First Recognition Date"
+msgstr "تاريخ أول إعتراف"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__deferred_expense_account_id
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__deferred_expense_account_id
+msgid "Deferred Expense Account"
+msgstr "حساب النفقات المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__expense_account_id
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__expense_account_id
+msgid "Expense Account"
+msgstr "حساب المصروف"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__journal_id
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__journal_id
+msgid "Journal"
+msgstr "اليومية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_model__analytic_account_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Analytic Account"
+msgstr "الحساب التحليلي"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Asset Values"
+msgstr "القيم"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Current Values"
+msgstr "القيم الحالية"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_model_form
+msgid "Depreciation Method"
+msgstr "طريقة الإهلاك"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_model_form
+msgid "Accounting"
+msgstr "المحاسبة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__board_line_ids
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Expense Board"
+msgstr "لوحة النفقات"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__name
+msgid "Reference"
+msgstr "الرقم المرجعي"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__date
+msgid "Expense Date"
+msgstr "تاريخ النفقة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__amount
+msgid "Expense"
+msgstr "النفقة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__cumulative_expense
+msgid "Cumulative Expense"
+msgstr "النفقات التراكمية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__next_period_expense
+msgid "Next Period Expense"
+msgstr "القيمة الدفترية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__move_id
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_board_line__move_state
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__state
+msgid "Status"
+msgstr "الحالة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense__original_move_line_ids
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Related Purchases"
+msgstr "المشتريات المرتبطة"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Compute Expense"
+msgstr "احتساب النفقة"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Confirm"
+msgstr "تأكيد"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_modify_wizard_form
+msgid "Modify Expense"
+msgstr "تعديل النفقة"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Save Model"
+msgstr "حفظ النموذج"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Set to Draft"
+msgstr "إرجاع إلى مسودة"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_modify_wizard_form
+msgid "Cancel"
+msgstr "إلغاء"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Close"
+msgstr "إغلاق"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Entries"
+msgstr "القيود"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__state__draft
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_search
+msgid "Draft"
+msgstr "مسودة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__state__open
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_search
+msgid "Running"
+msgstr "جاري"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__state__close
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_search
+msgid "Closed"
+msgstr "مغلق"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__deferred_expense__state__cancelled
+msgid "Cancelled"
+msgstr "ملغي"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.actions.act_window,name:anabtawi_deferred_expense_model.action_deferred_expense
+#: model:ir.ui.menu,name:anabtawi_deferred_expense_model.menu_deferred_expense
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "Deferred Expenses"
+msgstr "النفقات المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.actions.act_window,name:anabtawi_deferred_expense_model.action_deferred_expense_model
+#: model:ir.ui.menu,name:anabtawi_deferred_expense_model.menu_deferred_expense_model
+msgid "Deferred Expense Models"
+msgstr "نماذج النفقات المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model,name:anabtawi_deferred_expense_model.model_deferred_expense
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_account_move__deferred_expense_id
+msgid "Deferred Expense"
+msgstr "النفقة المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model,name:anabtawi_deferred_expense_model.model_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_account_account__deferred_expense_model_id
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_product_template__deferred_expense_model_id
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_model_form
+msgid "Deferred Expense Model"
+msgstr "نموذج النفقة المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_account_account__create_deferred_expense
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_account_form_deferred_expense
+msgid "Automate Deferred Expense"
+msgstr "أتمتة النفقة المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__account_account__create_deferred_expense__no
+msgid "No"
+msgstr "لا"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__account_account__create_deferred_expense__draft
+msgid "Create in draft"
+msgstr "إنشاء كمسودة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields.selection,name:anabtawi_deferred_expense_model.selection__account_account__create_deferred_expense__validate
+msgid "Create and validate"
+msgstr "إنشاء وتأكيد"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.model.fields,field_description:anabtawi_deferred_expense_model.field_deferred_expense_modify_wizard__reason
+msgid "Reason"
+msgstr "السبب"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_modify_wizard_form
+msgid "Modify Deferred Expense"
+msgstr "تعديل النفقة المؤجلة"
+
+#. module: anabtawi_deferred_expense_model
+#: model:ir.actions.server,name:anabtawi_deferred_expense_model.action_move_line_create_deferred_expense
+msgid "Create Deferred Entry"
+msgstr "إنشاء قيد مؤجل"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_search
+msgid "Archived"
+msgstr "مؤرشف"
+
+#. module: anabtawi_deferred_expense_model
+#: model_terms:ir.ui.view,arch_db:anabtawi_deferred_expense_model.view_deferred_expense_form
+msgid "e.g. Annual Insurance"
+msgstr "مثال: تأمين سنوي"

@@ -1,39 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_move_form_deferred_expense_model" model="ir.ui.view">
-        <field name="name">account.move.form.deferred.expense.model</field>
+    <!-- Hide native deferred dates on vendor bills (15-style owns expense deferral) -->
+    <record id="view_move_form_hide_expense_deferred_dates" model="ir.ui.view">
+        <field name="name">account.move.form.hide.expense.deferred.dates</field>
         <field name="model">account.move</field>
-        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="inherit_id" ref="account_accountant.view_move_form_inherit"/>
         <field name="arch" type="xml">
-            <xpath expr="//page[@id='invoice_tab']//list/field[@name='analytic_distribution']" position="before">
-                <field name="deferred_expense_model_id"
-                         optional="show"
-                         column_invisible="parent.move_type not in ('in_invoice', 'in_refund', 'in_receipt')"/>
+            <xpath expr="//page[@id='invoice_tab']//list/field[@name='deferred_start_date']" position="attributes">
+                <attribute name="column_invisible">parent.move_type in ('in_invoice', 'in_refund', 'in_receipt')</attribute>
             </xpath>
-            <xpath expr="//page[@id='aml_tab']//list/field[@name='analytic_distribution']" position="before">
-                <field name="deferred_expense_model_id"
-                         optional="show"
-                         column_invisible="parent.move_type != 'entry'"/>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="deferred_expense_id" invisible="1"/>
+                <button name="action_open_deferred_expense"
+                        class="oe_stat_button"
+                        icon="fa-cube"
+                        type="object"
+                        invisible="not deferred_expense_id"
+                        string="Deferred Expense"/>
             </xpath>
         </field>
     </record>
 
-    <record id="view_move_form_deferred_expense_model_link" model="ir.ui.view">
-        <field name="name">account.move.form.deferred.expense.model.link</field>
-        <field name="model">account.move</field>
-        <field name="inherit_id" ref="account_accountant.view_move_form_inherit"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='deferred_entry_type']" position="after">
-                <field name="deferred_expense_model_id" invisible="1"/>
-            </xpath>
-            <xpath expr="//button[@name='open_deferred_entries']" position="after">
-                <button name="action_open_deferred_expense_model"
-                        class="oe_stat_button"
-                        icon="fa-cube"
-                        type="object"
-                        invisible="not deferred_expense_model_id"
-                        string="Deferred Model"/>
-            </xpath>
+    <!-- Server action: Create Deferred Entry from journal items -->
+    <record id="action_move_line_create_deferred_expense" model="ir.actions.server">
+        <field name="name">Create Deferred Entry</field>
+        <field name="model_id" ref="account.model_account_move_line"/>
+        <field name="binding_model_id" ref="account.model_account_move_line"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+action = records.action_create_deferred_expense()
         </field>
+        <field name="group_ids" eval="[(4, ref('account.group_account_user'))]"/>
     </record>
 </odoo>
