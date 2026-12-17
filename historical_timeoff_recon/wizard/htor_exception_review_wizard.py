@@ -2,7 +2,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
-from ..models.htor_exception import REVIEW_CODES
+from ..models.htor_exception import BALANCE_REVIEW_CODES, REVIEW_CODES
 
 
 class HtorExceptionReviewWizard(models.TransientModel):
@@ -27,6 +27,13 @@ class HtorExceptionReviewWizard(models.TransientModel):
     allocation_plan_company_id = fields.Many2one(
         related='employee_line_id.allocation_accrual_plan_company_id', readonly=True)
 
+    # Balance-review evidence (readonly from exception)
+    affected_period = fields.Char(related='exception_id.affected_period', readonly=True)
+    previous_value = fields.Char(related='exception_id.previous_value', readonly=True)
+    current_value = fields.Char(related='exception_id.current_value', readonly=True)
+    difference_value = fields.Char(related='exception_id.difference_value', readonly=True)
+    evidence_json = fields.Text(related='exception_id.evidence_json', readonly=True)
+
     reason = fields.Text(required=True, string='Review Reason')
 
     # Termination decision
@@ -49,6 +56,14 @@ class HtorExceptionReviewWizard(models.TransientModel):
         'hr.leave.accrual.plan', string='Employee Company Plan',
         compute='_compute_employee_company_plan', readonly=True)
 
+    # PTO / Annual balance source-data decision — never auto-accept values
+    balance_decision = fields.Selection([
+        ('confirm_source', 'Confirm source data is correct'),
+        ('reject_source', 'Reject source data as incorrect'),
+        ('request_recalc', 'Request recalculation'),
+    ], string='Balance / Source Decision',
+       help='Does not silently change correction amounts. Invalidate Preview and require recalc.')
+
     @api.depends('employee_line_id', 'employee_company_id')
     def _compute_employee_company_plan(self):
         Plan = self.env['hr.leave.accrual.plan'].sudo()
@@ -65,14 +80,14 @@ class HtorExceptionReviewWizard(models.TransientModel):
     @api.model
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
-        exc = self.env['htor.exception'].browse(res.get('exception_id') or self.env.context.get('default_exception_id'))
+        exc = self.env['htor.exception'].browse(
+            res.get('exception_id') or self.env.context.get('default_exception_id'))
         if exc:
             res.setdefault('exception_id', exc.id)
             res.setdefault('run_id', exc.run_id.id)
             res.setdefault('employee_line_id', exc.employee_line_id.id)
             res.setdefault('code', exc.code)
             if exc.code == 'term_date_mismatch' and exc.employee_line_id:
-                # Prefer departure as default suggestion; reviewer must still confirm.
                 res.setdefault(
                     'confirmed_last_working_day',
                     exc.employee_line_id.departure_date_system
@@ -86,22 +101,65 @@ class HtorExceptionReviewWizard(models.TransientModel):
             raise UserError(_('A reason is required for every reviewer decision.'))
         if self.exception_id.resolved:
             raise UserError(_('This exception was already resolved.'))
-        if self.code not in REVIEW_CODES:
+        # Capture before recalc — employee recalc unlinks non-balance exceptions and
+        # can cascade-delete this transient wizard via exception_id ondelete.
+        code = self.code
+        reason = self.reason
+        exception = self.exception_id
+        line = self.employee_line_id
+        run = self.run_id
+        balance_decision = self.balance_decision
+        if code not in REVIEW_CODES:
             raise UserError(_('This exception type is not handled by the review wizard.'))
 
-        line = self.employee_line_id
-        if self.code == 'term_date_mismatch':
-            self._apply_termination_decision(line)
-        elif self.code == 'identity_confirmation':
-            self._apply_identity_decision(line)
-        elif self.code == 'accrual_plan_company_mismatch':
-            self._apply_plan_decision(line)
-        else:
-            raise UserError(_('Unsupported review code: %s') % self.code)
+        corr_before = (
+            line.corr_extra_h, line.corr_pto_h, line.corr_annual_d,
+        ) if line else None
 
-        self.exception_id.mark_resolved()
-        # Recalculate this employee only — never writes allocations/payslips.
-        line.with_context(htor_skip_run_invalidate=True).action_recalculate_one()
+        if code == 'term_date_mismatch':
+            self._apply_termination_decision(line)
+            exception._htor_record_review_decision(
+                'term_confirmed', reason, status='resolved_other')
+            exception.with_context(htor_review_decision=True).mark_resolved()
+            line.with_context(htor_skip_run_invalidate=True).action_recalculate_one()
+        elif code == 'identity_confirmation':
+            self._apply_identity_decision(line)
+            decision = (
+                'identity_confirmed' if self.identity_decision == 'confirm'
+                else 'identity_rejected'
+            )
+            exception._htor_record_review_decision(
+                decision, reason, status='resolved_other')
+            exception.with_context(htor_review_decision=True).mark_resolved()
+            line.with_context(htor_skip_run_invalidate=True).action_recalculate_one()
+        elif code == 'accrual_plan_company_mismatch':
+            self._apply_plan_decision(line)
+            exception._htor_record_review_decision(
+                'plan_selected', reason, status='resolved_other')
+            exception.with_context(htor_review_decision=True).mark_resolved()
+            line.with_context(htor_skip_run_invalidate=True).action_recalculate_one()
+        elif code in BALANCE_REVIEW_CODES:
+            if not balance_decision:
+                raise UserError(_(
+                    'Choose Confirm source / Reject source / Request recalculation.'
+                ))
+            exception._htor_record_review_decision(balance_decision, reason)
+            exception.with_context(htor_review_decision=True).mark_resolved()
+            run._htor_invalidate_preview_for_review(
+                _('Balance review decision (%(dec)s) on %(emp)s — recalculate and '
+                  'approve a new Preview snapshot before Apply.',
+                  dec=balance_decision,
+                  emp=line.employee_id.display_name if line.employee_id else line.id)
+            )
+            line.invalidate_recordset(['corr_extra_h', 'corr_pto_h', 'corr_annual_d'])
+            after = (line.corr_extra_h, line.corr_pto_h, line.corr_annual_d)
+            if after != corr_before:
+                raise UserError(_(
+                    'Review decision must not silently change correction amounts. '
+                    'Recalculate the run explicitly after Preview invalidation.'
+                ))
+        else:
+            raise UserError(_('Unsupported review code: %s') % code)
         return {'type': 'ir.actions.act_window_close'}
 
     def _log_override(self, line, field_name, original_value, new_value):
@@ -170,5 +228,8 @@ class HtorExceptionReviewWizard(models.TransientModel):
             line,
             'accrual_plan_override_id',
             old or '(auto)',
-            '%s [%s]' % (plan.display_name, plan.company_id.display_name if plan.company_id else 'no company'),
+            '%s [%s]' % (
+                plan.display_name,
+                plan.company_id.display_name if plan.company_id else 'no company',
+            ),
         )

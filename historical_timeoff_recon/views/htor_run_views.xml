@@ -78,6 +78,15 @@
                             <field name="review_pending_count"/>
                             <field name="calculation_version"/>
                             <field name="excel_attachment_id"/>
+                            <field name="approval_scope_display" readonly="1"/>
+                            <field name="preview_snapshot_id" readonly="1"/>
+                            <field name="approved_calculation_version" readonly="1"/>
+                            <field name="preview_snapshot_line_count" readonly="1"/>
+                            <button name="action_open_preview_snapshot" type="object"
+                                    string="Open Approved Snapshot"
+                                    invisible="not preview_snapshot_id"
+                                    class="btn-link"
+                                    groups="historical_timeoff_recon.group_htor_approver"/>
                         </group>
                     </group>
                     <notebook>
@@ -185,6 +194,30 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Approved Preview Snapshot" name="preview_snapshot">
+                            <group string="Approval scope">
+                                <field name="approval_scope_display" readonly="1"/>
+                                <field name="preview_snapshot_id" readonly="1"/>
+                                <field name="approved_calculation_version" readonly="1"/>
+                                <button name="action_open_preview_snapshot" type="object"
+                                        string="Open frozen correction pack"
+                                        invisible="not preview_snapshot_id"
+                                        class="btn-primary"
+                                        groups="historical_timeoff_recon.group_htor_approver"/>
+                            </group>
+                            <group string="Snapshot history (v1/v2 preserved; superseded kept)">
+                                <field name="preview_snapshot_ids" readonly="1" nolabel="1">
+                                    <list>
+                                        <field name="name"/>
+                                        <field name="calculation_version"/>
+                                        <field name="state"/>
+                                        <field name="line_count"/>
+                                        <field name="approved_at"/>
+                                        <field name="approved_by"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
                         <page string="Settings Snapshot" name="settings">
                             <field name="settings_snapshot" widget="text"/>
                             <field name="note"/>
@@ -272,6 +305,53 @@
                             </field>
                         </page>
                     </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_htor_preview_snapshot_line_list" model="ir.ui.view">
+        <field name="name">htor.preview.snapshot.line.list</field>
+        <field name="model">htor.preview.snapshot.line</field>
+        <field name="arch" type="xml">
+            <list string="Frozen Preview Lines" create="0" delete="0" edit="0">
+                <field name="employee_name"/>
+                <field name="odoo_extra_h"/>
+                <field name="odoo_pto_h"/>
+                <field name="odoo_annual_d"/>
+                <field name="corr_extra_h"/>
+                <field name="corr_pto_h"/>
+                <field name="corr_annual_d"/>
+                <field name="units_note" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_htor_preview_snapshot_form" model="ir.ui.view">
+        <field name="name">htor.preview.snapshot.form</field>
+        <field name="model">htor.preview.snapshot</field>
+        <field name="arch" type="xml">
+            <form string="Approved Preview Snapshot" create="0" delete="0" edit="0">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="calculation_version"/>
+                        <field name="state"/>
+                        <field name="approved_at"/>
+                        <field name="approved_by"/>
+                        <field name="source_identifiers" widget="text"/>
+                        <field name="note"/>
+                    </group>
+                    <field name="line_ids">
+                        <list create="0" delete="0" edit="0">
+                            <field name="employee_name"/>
+                            <field name="odoo_extra_h"/>
+                            <field name="odoo_pto_h"/>
+                            <field name="odoo_annual_d"/>
+                            <field name="corr_extra_h"/>
+                            <field name="corr_pto_h"/>
+                            <field name="corr_annual_d"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>

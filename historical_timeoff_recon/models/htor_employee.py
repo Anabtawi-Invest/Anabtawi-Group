@@ -126,7 +126,12 @@ class HtorEmployee(models.Model):
         self.ensure_one()
         run = self.run_id
         emp = self.employee_id
-        self.env['htor.exception'].search([('employee_line_id', '=', self.id)]).unlink()
+        # Preserve PTO/Annual balance review cases (and their audit) across recalc.
+        from .htor_exception import BALANCE_REVIEW_CODES
+        self.env['htor.exception'].search([
+            ('employee_line_id', '=', self.id),
+            ('code', 'not in', list(BALANCE_REVIEW_CODES)),
+        ]).unlink()
         self.block_apply = False
 
         if self.category == 'transfer':
@@ -436,21 +441,20 @@ class HtorEmployee(models.Model):
     def _htor_simulate_accrual_month(self, emp, plan, accrual_alloc, ref_date, period_from, period_to, yearly_accrued):
         """Simulate Accrual days for one month. Does not write allocations.
 
-        Credit window:
-        - not before run.date_from / hire / first level start (handled in simulator)
-        - not after termination_date (caller already caps period_to)
-        - allocation date_from used as earliest credit if present
+        Credit window (historical reconstruction):
+        - Start: max(period_from, hire_date). Odoo accrual allocation date_from is
+          NOT used — Excel Regular covers pre-recon openings; accrual rebuilds from
+          recon start (or hire if hired during the run).
+        - End: min(period_to, termination_date, allocation date_to).
+        - Plan level start still applied inside simulate_accrual_days.
         """
         if not plan:
             return 0.0, yearly_accrued
 
-        credit_from = period_from
-        # Spec: employees hired before recon start → accrue from recon start;
-        # hired during period → from hire date (already in period_from).
-        if accrual_alloc and accrual_alloc.date_from:
-            credit_from = max(credit_from, accrual_alloc.date_from)
-        if self.hire_date:
-            credit_from = max(credit_from, self.hire_date)
+        # Hired before recon: period_from is already run.date_from (caller).
+        # Hired during period: caller already raised period_from to hire_date;
+        # max with hire_date keeps that safe if hire_date is set on the line.
+        credit_from = max(period_from, self.hire_date or period_from)
         # Do not credit after allocation closed at termination
         credit_to = period_to
         if accrual_alloc and accrual_alloc.date_to:
@@ -567,35 +571,73 @@ class HtorEmployee(models.Model):
     def action_recalculate_one(self):
         """Recalculate this employee only. Never writes payslips or allocations."""
         self.ensure_one()
+        if self.run_id.state in ('approved', 'applied'):
+            raise UserError(_(
+                'Cannot recalculate employees on an approved/applied run. '
+                'Reset or rollback first, then Preview and approve again.'
+            ))
         self._htor_calculate_one()
         return True
 
-    def _htor_apply_corrections(self):
+    def _htor_apply_corrections(self, preview_snapshot=None):
+        """Apply frozen Preview corrections. Never recompute deltas from live Odoo."""
+        if not preview_snapshot:
+            raise UserError(_(
+                'Apply requires an approved Preview snapshot. '
+                'Corrections are never taken from live balances.'
+            ))
+        snap_lines = {
+            sl.employee_line_id.id: sl
+            for sl in preview_snapshot.line_ids
+        }
         for line in self:
             if line.block_apply:
                 continue
             if line.category in ('transfer', 'unmatched'):
                 continue
-            line._htor_apply_one()
+            frozen = snap_lines.get(line.id)
+            if not frozen:
+                # Employee was excluded from approval pack (blocked/unmatched)
+                continue
+            line._htor_apply_one(frozen_snapshot_line=frozen)
 
-    def _htor_apply_one(self):
+    def _htor_apply_one(self, frozen_snapshot_line=None):
         self.ensure_one()
+        if not frozen_snapshot_line:
+            raise UserError(_(
+                'Apply for %s requires a frozen Preview snapshot line. '
+                'Live correction amounts are never used.'
+            ) % (self.employee_id.display_name if self.employee_id else self.id))
         run = self.run_id
         existing = run.allocation_ids.filtered(
             lambda a: a.employee_line_id == self and a.state == 'applied')
         if existing:
             raise UserError(_('Corrections already applied for %s.') % self.employee_id.name)
 
+        # Frozen pack only — never silent live recalc of corr_*
+        corr_extra = frozen_snapshot_line.corr_extra_h
+        corr_pto = frozen_snapshot_line.corr_pto_h
+        corr_annual = frozen_snapshot_line.corr_annual_d
+        recon_extra = frozen_snapshot_line.recon_extra_h
+        recon_pto = frozen_snapshot_line.recon_pto_h
+        recon_annual = frozen_snapshot_line.recon_annual_d
+        odoo_extra = frozen_snapshot_line.odoo_extra_h
+        odoo_pto = frozen_snapshot_line.odoo_pto_h
+        odoo_annual = frozen_snapshot_line.odoo_annual_d
+        calc_ver = frozen_snapshot_line.snapshot_id.calculation_version
+
         settlement = self.env['pfr.settlement'].sudo()
         types = settlement.leave_types(self.employee_id.company_id or run.company_id)
         end_date = self.termination_date or run.date_to
+        # Extra/PTO already weighted hours → convert to allocation days via /8 only.
+        # Annual already days. Never ×1.25 / ×1.5 here.
         payloads = [
-            ('extra', types['extra'][:1], self.corr_extra_h, True),
-            ('pto', types['pto'][:1], self.corr_pto_h, True),
-            ('annual', types['annual'][:1], self.corr_annual_d, False),
+            ('extra', types['extra'][:1], corr_extra, True, recon_extra, odoo_extra),
+            ('pto', types['pto'][:1], corr_pto, True, recon_pto, odoo_pto),
+            ('annual', types['annual'][:1], corr_annual, False, recon_annual, odoo_annual),
         ]
         Alloc = self.env['hr.leave.allocation'].sudo()
-        for kind, leave_type, corr, is_hours in payloads:
+        for kind, leave_type, corr, is_hours, reconstructed, odoo_actual in payloads:
             if not leave_type or abs(corr or 0.0) < 0.0001:
                 continue
             days = (corr / DAILY_HOURS) if is_hours else corr
@@ -635,17 +677,9 @@ class HtorEmployee(models.Model):
                 'allocation_id': alloc.id,
                 'kind': kind,
                 'correction_days': round(days, 4),
-                'reconstructed': (
-                    self.recon_extra_h if kind == 'extra'
-                    else self.recon_pto_h if kind == 'pto'
-                    else self.recon_annual_d
-                ),
-                'odoo_actual': (
-                    self.odoo_extra_h if kind == 'extra'
-                    else self.odoo_pto_h if kind == 'pto'
-                    else self.odoo_annual_d
-                ),
-                'calculation_version': run.calculation_version,
+                'reconstructed': reconstructed,
+                'odoo_actual': odoo_actual,
+                'calculation_version': calc_ver,
                 'state': 'applied',
                 'effective_date': end_date,
             })

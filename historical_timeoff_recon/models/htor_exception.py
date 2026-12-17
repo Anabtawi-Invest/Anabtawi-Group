@@ -1,10 +1,20 @@
 # -*- coding: utf-8 -*-
+import json
+
 from odoo import api, fields, models, _
+from odoo.exceptions import UserError
 
 REVIEW_CODES = (
     'term_date_mismatch',
     'identity_confirmation',
     'accrual_plan_company_mismatch',
+    'pto_rest_ot_discrepancy',
+    'odoo_annual_balance_drift',
+)
+
+BALANCE_REVIEW_CODES = (
+    'pto_rest_ot_discrepancy',
+    'odoo_annual_balance_drift',
 )
 
 
@@ -29,6 +39,43 @@ class HtorException(models.Model):
     resolved = fields.Boolean(default=False, index=True)
     resolved_by = fields.Many2one('res.users', readonly=True)
     resolved_at = fields.Datetime(readonly=True)
+
+    # Evidence for balance / source-data reviews (immutable after create)
+    affected_period = fields.Char(
+        readonly=True,
+        help='Affected month or date range for the review case.')
+    previous_value = fields.Char(
+        readonly=True, string='Previous Value',
+        help='Previous weighted PTO hours or Odoo Annual days.')
+    current_value = fields.Char(
+        readonly=True, string='Current Value',
+        help='Current weighted PTO hours or Odoo Annual days.')
+    difference_value = fields.Char(
+        readonly=True, string='Difference',
+        help='Current − previous (hours or days).')
+    evidence_json = fields.Text(
+        readonly=True,
+        help='JSON: months, attendance/work records, source identifiers.')
+    review_status = fields.Selection([
+        ('pending', 'Pending Review'),
+        ('confirmed_source', 'Source Confirmed'),
+        ('rejected_source', 'Source Rejected'),
+        ('recalc_requested', 'Recalculation Requested'),
+        ('resolved_other', 'Resolved'),
+    ], default='pending', required=True, index=True)
+    review_decision = fields.Selection([
+        ('confirm_source', 'Confirm source data is correct'),
+        ('reject_source', 'Reject source data as incorrect'),
+        ('request_recalc', 'Request recalculation'),
+        # Legacy/other codes
+        ('term_confirmed', 'Termination date confirmed'),
+        ('identity_confirmed', 'Identity confirmed'),
+        ('identity_rejected', 'Identity rejected'),
+        ('plan_selected', 'Accrual plan selected'),
+    ], readonly=True)
+    review_decision_reason = fields.Text(readonly=True)
+    review_decision_by = fields.Many2one('res.users', readonly=True)
+    review_decision_at = fields.Datetime(readonly=True)
 
     # Snapshot fields for the dedicated review report
     departure_date = fields.Date(
@@ -77,8 +124,52 @@ class HtorException(models.Model):
         }
 
     def mark_resolved(self):
+        if not self.env.context.get('htor_review_decision'):
+            raise UserError(_(
+                'Review exceptions can only be resolved through the Exception '
+                'Review wizard with an explicit decision and reason.'
+            ))
         self.write({
             'resolved': True,
             'resolved_by': self.env.uid,
             'resolved_at': fields.Datetime.now(),
         })
+
+    def _htor_record_review_decision(self, decision, reason, status=None):
+        """Persist auditable reviewer decision. Does not change correction amounts."""
+        self.ensure_one()
+        status = status or {
+            'confirm_source': 'confirmed_source',
+            'reject_source': 'rejected_source',
+            'request_recalc': 'recalc_requested',
+        }.get(decision, 'resolved_other')
+        self.write({
+            'review_decision': decision,
+            'review_decision_reason': (reason or '').strip(),
+            'review_decision_by': self.env.uid,
+            'review_decision_at': fields.Datetime.now(),
+            'review_status': status,
+        })
+        line = self.employee_line_id
+        if line:
+            self.env['htor.override'].with_context(htor_skip_run_invalidate=True).create({
+                'run_id': self.run_id.id,
+                'employee_line_id': line.id,
+                'field_name': 'review_decision:%s' % self.code,
+                'original_value': json.dumps({
+                    'previous': self.previous_value,
+                    'current': self.current_value,
+                    'difference': self.difference_value,
+                    'affected_period': self.affected_period,
+                    'status': 'pending',
+                }, sort_keys=True),
+                'new_value': json.dumps({
+                    'decision': decision,
+                    'status': status,
+                    'exception_id': self.id,
+                    'code': self.code,
+                }, sort_keys=True),
+                'reason': (reason or '').strip(),
+                'user_id': self.env.uid,
+                'override_date': fields.Datetime.now(),
+            })

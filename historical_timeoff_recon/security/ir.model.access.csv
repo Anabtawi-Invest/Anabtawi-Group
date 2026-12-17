@@ -17,3 +17,9 @@ access_htor_import_approver,htor.import.line approver,model_htor_import_line,gro
 access_htor_override_approver,htor.override approver,model_htor_override,group_htor_approver,1,1,1,1
 access_htor_exception_review_wizard_reviewer,htor.exception.review.wizard reviewer,model_htor_exception_review_wizard,group_htor_reviewer,1,1,1,1
 access_htor_exception_review_wizard_approver,htor.exception.review.wizard approver,model_htor_exception_review_wizard,group_htor_approver,1,1,1,1
+access_htor_preview_snapshot_user,htor.preview.snapshot user,model_htor_preview_snapshot,group_htor_user,1,0,0,0
+access_htor_preview_snapshot_line_user,htor.preview.snapshot.line user,model_htor_preview_snapshot_line,group_htor_user,1,0,0,0
+access_htor_preview_snapshot_reviewer,htor.preview.snapshot reviewer,model_htor_preview_snapshot,group_htor_reviewer,1,0,0,0
+access_htor_preview_snapshot_line_reviewer,htor.preview.snapshot.line reviewer,model_htor_preview_snapshot_line,group_htor_reviewer,1,0,0,0
+access_htor_preview_snapshot_approver,htor.preview.snapshot approver,model_htor_preview_snapshot,group_htor_approver,1,1,1,1
+access_htor_preview_snapshot_line_approver,htor.preview.snapshot.line approver,model_htor_preview_snapshot_line,group_htor_approver,1,1,1,1
