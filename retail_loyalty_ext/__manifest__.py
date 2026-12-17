@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {
-    "name": "Retail Loyalty Extensions (Odoo 19 Native)",
+    "name": "Retail Loyalty Extensions",
     "version": "19.0.2.0.0",
     "category": "Sales/Point of Sale",
     "summary": "Extends Odoo 19 standard Loyalty & POS Loyalty with QR Digital Card, Apple/Google Wallet, Lifetime Tiers, Quiet Hours, Win-Back Campaigns, Feedback & Executive Dashboard",
