@@ -12,7 +12,7 @@
                     <field name="method_period"/>
                 </group>
                 <footer>
-                    <button name="action_modify" string="Modify" type="object" class="btn-primary"/>
+                    <button name="action_modify" string="Modify Expense" type="object" class="btn-primary"/>
                     <button string="Cancel" special="cancel"/>
                 </footer>
             </form>
