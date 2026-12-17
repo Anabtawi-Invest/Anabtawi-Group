@@ -1,0 +1,16 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_retail_loyalty_tier_user,retail.loyalty.tier.user,model_retail_loyalty_tier,group_loyalty_user,1,0,0,0
+access_retail_loyalty_tier_manager,retail.loyalty.tier.manager,model_retail_loyalty_tier,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_tier_history_user,retail.loyalty.tier.history.user,model_retail_loyalty_tier_history,group_loyalty_user,1,0,1,0
+access_retail_loyalty_tier_history_manager,retail.loyalty.tier.history.manager,model_retail_loyalty_tier_history,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_quiet_hour_user,retail.loyalty.quiet.hour.user,model_retail_loyalty_quiet_hour,group_loyalty_user,1,0,0,0
+access_retail_loyalty_quiet_hour_manager,retail.loyalty.quiet.hour.manager,model_retail_loyalty_quiet_hour,group_loyalty_manager,1,1,1,1
+access_retail_wallet_pass_user,retail.wallet.pass.user,model_retail_wallet_pass,group_loyalty_user,1,0,0,0
+access_retail_wallet_pass_manager,retail.wallet.pass.manager,model_retail_wallet_pass,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_campaign_user,retail.loyalty.campaign.user,model_retail_loyalty_campaign,group_loyalty_user,1,0,0,0
+access_retail_loyalty_campaign_manager,retail.loyalty.campaign.manager,model_retail_loyalty_campaign,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_campaign_log_user,retail.loyalty.campaign.log.user,model_retail_loyalty_campaign_log,group_loyalty_user,1,0,1,0
+access_retail_loyalty_campaign_log_manager,retail.loyalty.campaign.log.manager,model_retail_loyalty_campaign_log,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_feedback_user,retail.loyalty.feedback.user,model_retail_loyalty_feedback,group_loyalty_user,1,1,1,0
+access_retail_loyalty_feedback_manager,retail.loyalty.feedback.manager,model_retail_loyalty_feedback,group_loyalty_manager,1,1,1,1
+access_retail_loyalty_dashboard_user,retail.loyalty.dashboard.user,model_retail_loyalty_dashboard,group_loyalty_user,1,0,0,0

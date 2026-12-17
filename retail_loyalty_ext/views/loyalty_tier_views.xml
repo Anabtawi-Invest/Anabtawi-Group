@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_retail_loyalty_tier_kanban" model="ir.ui.view">
+        <field name="name">retail.loyalty.tier.kanban</field>
+        <field name="model">retail.loyalty.tier</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="name"/>
+                <field name="min_lifetime_points"/>
+                <field name="points_multiplier"/>
+                <field name="member_count"/>
+                <field name="benefits_summary"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge rounded-pill text-bg-warning"><field name="points_multiplier"/>x Points</span>
+                                <span class="text-muted small"><field name="member_count"/> members</span>
+                            </div>
+                            <h5 class="fw-bold mb-1"><field name="name"/></h5>
+                            <div class="text-primary small fw-semibold mb-1">Min: <field name="min_lifetime_points"/> lifetime pts</div>
+                            <p class="text-muted small mb-0"><field name="benefits_summary"/></p>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_retail_loyalty_tier_list" model="ir.ui.view">
+        <field name="name">retail.loyalty.tier.list</field>
+        <field name="model">retail.loyalty.tier</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="min_lifetime_points"/>
+                <field name="points_multiplier"/>
+                <field name="member_count"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_retail_loyalty_tier_form" model="ir.ui.view">
+        <field name="name">retail.loyalty.tier.form</field>
+        <field name="model">retail.loyalty.tier</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="min_lifetime_points"/>
+                            <field name="points_multiplier"/>
+                        </group>
+                        <group>
+                            <field name="color_hex" widget="color"/>
+                            <field name="member_count"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="benefits_summary"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_retail_loyalty_tiers" model="ir.actions.act_window">
+        <field name="name">Membership Tiers</field>
+        <field name="res_model">retail.loyalty.tier</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+</odoo>
