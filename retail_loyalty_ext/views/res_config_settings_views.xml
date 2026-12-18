@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_retail_loyalty_ext" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.retail.loyalty.ext</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Retail Loyalty" string="Retail Loyalty" name="retail_loyalty_ext">
+                    <block title="Liability &amp; Retention Rules" name="retail_loyalty_rules">
+                        <setting string="Point Value (JOD)" help="Financial value per point for Executive Dashboard liability.">
+                            <field name="retail_point_jod_value"/>
+                        </setting>
+                        <setting string="Inactivity Threshold (Days)" help="Days without POS visit before flagging inactive.">
+                            <field name="retail_inactivity_days"/>
+                        </setting>
+                    </block>
+                    <block title="Digital Loyalty Card Design" name="retail_loyalty_card_design">
+                        <setting string="Card Brand Title">
+                            <field name="retail_card_brand_title"/>
+                        </setting>
+                        <setting string="Card Tagline">
+                            <field name="retail_card_tagline"/>
+                        </setting>
+                        <setting string="Card Primary Color">
+                            <field name="retail_card_primary_color" widget="color"/>
+                        </setting>
+                        <setting string="Card Secondary Color">
+                            <field name="retail_card_secondary_color" widget="color"/>
+                        </setting>
+                        <setting string="Card Accent Color">
+                            <field name="retail_card_accent_color" widget="color"/>
+                        </setting>
+                        <setting string="Show Company Logo">
+                            <field name="retail_card_show_logo"/>
+                        </setting>
+                        <setting string="Use Member Tier Color">
+                            <field name="retail_card_use_tier_color"/>
+                        </setting>
+                    </block>
+                    <block title="Apple Wallet &amp; Google Wallet" name="retail_wallet_settings">
+                        <setting string="Apple Team ID"><field name="retail_apple_team_id"/></setting>
+                        <setting string="Apple Pass Type ID"><field name="retail_apple_pass_type_id"/></setting>
+                        <setting string="Apple Certificate Path"><field name="retail_apple_cert_path"/></setting>
+                        <setting string="Apple Private Key Path"><field name="retail_apple_key_path"/></setting>
+                        <setting string="Google Wallet Issuer ID"><field name="retail_google_issuer_id"/></setting>
+                        <setting string="Google Wallet Class ID"><field name="retail_google_class_id"/></setting>
+                        <setting string="Google Service Account JSON Path"><field name="retail_google_sa_json_path"/></setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="retail_loyalty_ext.LoyaltyDashboard">
+        <div class="o_retail_loyalty_dashboard p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                <div>
+                    <h2 class="mb-0 fw-bold">Loyalty Executive Dashboard</h2>
+                    <div class="text-muted small">Powered by Odoo 19 Standard Loyalty &amp; POS</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="btn-group" role="group">
+                        <button type="button" t-attf-class="btn btn-sm #{state.period === 'today' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setPeriod('today')">Today</button>
+                        <button type="button" t-attf-class="btn btn-sm #{state.period === '7d' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setPeriod('7d')">7 Days</button>
+                        <button type="button" t-attf-class="btn btn-sm #{state.period === '30d' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setPeriod('30d')">30 Days</button>
+                        <button type="button" t-attf-class="btn btn-sm #{state.period === '365d' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setPeriod('365d')">1 Year</button>
+                    </div>
+                    <select class="form-select form-select-sm" style="width: 210px;" t-on-change="onBranchChange">
+                        <option value="">All Branches</option>
+                        <t t-foreach="data.all_branches" t-as="b" t-key="b.id">
+                            <option t-att-value="b.id"><t t-esc="b.name"/></option>
+                        </t>
+                    </select>
+                    <button class="btn btn-sm btn-outline-primary" t-on-click="() => this.fetchData()">
+                        <i class="fa fa-refresh"/> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="text-center py-5 text-muted">Loading loyalty analytics...</div>
+            </t>
+            <t t-else="">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card kpi-card shadow-sm h-100 cursor-pointer" t-on-click="() => this.openMembers(false)">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Total Members</div>
+                                <div class="fs-2 fw-bold text-primary"><t t-esc="data.kpis.total_members || 0"/></div>
+                                <div class="small text-success">+<t t-esc="data.kpis.new_members || 0"/> new in period</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card shadow-sm h-100 cursor-pointer" t-on-click="() => this.openMembers(true)">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Active vs. Inactive (30d+)</div>
+                                <div class="fs-2 fw-bold">
+                                    <span class="text-success"><t t-esc="data.kpis.active_members || 0"/></span>
+                                    <span class="text-muted fs-5"> / </span>
+                                    <span class="text-danger"><t t-esc="data.kpis.inactive_members || 0"/></span>
+                                </div>
+                                <div class="small text-muted">Click to view inactive members</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card shadow-sm h-100 cursor-pointer" t-on-click="() => this.openStandardCards()">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Outstanding Points</div>
+                                <div class="fs-2 fw-bold text-warning"><t t-esc="data.kpis.outstanding_points || 0"/> pts</div>
+                                <div class="small text-muted">Est. Liability: <t t-esc="data.kpis.outstanding_jod_value || 0"/> JOD</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Member vs Non-Member AOV</div>
+                                <div class="fs-3 fw-bold mt-1">
+                                    <span class="text-primary"><t t-esc="data.kpis.member_aov || 0"/></span>
+                                    <span class="text-muted fs-6"> vs </span>
+                                    <span><t t-esc="data.kpis.non_member_aov || 0"/> JOD</span>
+                                </div>
+                                <div class="small text-muted">Loyalty Share: <strong><t t-esc="data.kpis.loyalty_revenue_share || 0"/>%</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Membership Tiers</div>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    <t t-foreach="data.tiers" t-as="t" t-key="t.id">
+                                        <span class="badge rounded-pill text-white px-3 py-2" t-attf-style="background-color: #{t.color};">
+                                            <t t-esc="t.name"/>: <t t-esc="t.member_count"/>
+                                        </span>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 cursor-pointer" t-on-click="() => this.openFeedbackAttention()">
+                            <div class="card-body">
+                                <div class="text-muted small text-uppercase">Customer Feedback</div>
+                                <div class="fs-3 fw-bold mt-1">
+                                    <t t-esc="data.kpis.avg_rating || 0"/> / 5.0 ★
+                                    <span class="fs-6 text-muted">(<t t-esc="data.kpis.feedback_count || 0"/> reviews)</span>
+                                </div>
+                                <div t-attf-class="small #{(data.kpis.needs_attention || 0) > 0 ? 'text-danger fw-bold' : 'text-success'}">
+                                    <t t-esc="data.kpis.needs_attention || 0"/> low ratings needing attention
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white fw-bold">Branch Performance</div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Branch</th>
+                                    <th class="text-end">New Members</th>
+                                    <th class="text-end">Loyalty Orders</th>
+                                    <th class="text-end">Loyalty Sales (JOD)</th>
+                                    <th class="text-end">Total Sales (JOD)</th>
+                                    <th class="text-end">Avg Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data.branches" t-as="br" t-key="br.id">
+                                    <tr>
+                                        <td class="fw-semibold"><t t-esc="br.name"/></td>
+                                        <td class="text-end"><t t-esc="br.new_members"/></td>
+                                        <td class="text-end"><t t-esc="br.loyalty_orders"/></td>
+                                        <td class="text-end"><t t-esc="br.loyalty_sales"/></td>
+                                        <td class="text-end"><t t-esc="br.total_sales"/></td>
+                                        <td class="text-end"><t t-esc="br.avg_rating || '-'"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-bold">Automated Campaign Performance</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Campaign</th>
+                                    <th>Trigger</th>
+                                    <th class="text-end">Sent</th>
+                                    <th class="text-end">Returned</th>
+                                    <th class="text-end">Conversion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data.campaigns" t-as="c" t-key="c.name">
+                                    <tr>
+                                        <td><t t-esc="c.name"/></td>
+                                        <td><t t-esc="c.type"/></td>
+                                        <td class="text-end"><t t-esc="c.sent"/></td>
+                                        <td class="text-end"><t t-esc="c.converted"/></td>
+                                        <td class="text-end fw-bold"><t t-esc="c.rate"/>%</td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

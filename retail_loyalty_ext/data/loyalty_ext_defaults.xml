@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default Parameters -->
+        <record id="param_point_jod_value" model="ir.config_parameter">
+            <field name="key">retail_loyalty.point_jod_value</field>
+            <field name="value">0.01</field>
+        </record>
+        <record id="param_inactivity_days" model="ir.config_parameter">
+            <field name="key">retail_loyalty.inactivity_days</field>
+            <field name="value">30</field>
+        </record>
+
+        <!-- Default Tiers (Bronze, Silver, Gold, Platinum) -->
+        <record id="tier_bronze" model="retail.loyalty.tier">
+            <field name="name">Bronze</field>
+            <field name="sequence">10</field>
+            <field name="min_lifetime_points">0</field>
+            <field name="points_multiplier">1.0</field>
+            <field name="color_hex">#CD7F32</field>
+            <field name="benefits_summary">Standard points earning rate across all branches.</field>
+        </record>
+        <record id="tier_silver" model="retail.loyalty.tier">
+            <field name="name">Silver</field>
+            <field name="sequence">20</field>
+            <field name="min_lifetime_points">500</field>
+            <field name="points_multiplier">1.25</field>
+            <field name="color_hex">#A8A9AD</field>
+            <field name="benefits_summary">1.25x bonus points on purchases + priority offers.</field>
+        </record>
+        <record id="tier_gold" model="retail.loyalty.tier">
+            <field name="name">Gold</field>
+            <field name="sequence">30</field>
+            <field name="min_lifetime_points">2000</field>
+            <field name="points_multiplier">1.5</field>
+            <field name="color_hex">#D4AF37</field>
+            <field name="benefits_summary">1.5x bonus points + exclusive Gold-tier rewards.</field>
+        </record>
+        <record id="tier_platinum" model="retail.loyalty.tier">
+            <field name="name">Platinum</field>
+            <field name="sequence">40</field>
+            <field name="min_lifetime_points">5000</field>
+            <field name="points_multiplier">2.0</field>
+            <field name="color_hex">#4B4E53</field>
+            <field name="benefits_summary">2.0x VIP points + special gift invitations.</field>
+        </record>
+
+        <!-- Daily Marketing Cron & Default Campaigns -->
+        <record id="ir_cron_retail_loyalty_campaigns" model="ir.cron">
+            <field name="name">Retail Loyalty: Daily Birthday &amp; Win-Back Campaigns</field>
+            <field name="model_id" ref="model_retail_loyalty_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_run_automated_campaigns()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="campaign_birthday_default" model="retail.loyalty.campaign">
+            <field name="name">Birthday Gift Points</field>
+            <field name="campaign_type">birthday</field>
+            <field name="bonus_points">100</field>
+            <field name="message_template">Happy Birthday! Enjoy 100 bonus loyalty points waiting on your card.</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="campaign_winback_30d_default" model="retail.loyalty.campaign">
+            <field name="name">30-Day Inactivity Win-Back</field>
+            <field name="campaign_type">winback</field>
+            <field name="inactivity_days">30</field>
+            <field name="bonus_points">75</field>
+            <field name="message_template">We miss you! Visit any branch this week and enjoy 75 welcome-back points.</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

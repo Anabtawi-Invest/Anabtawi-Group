@@ -20,8 +20,7 @@ class DeferredExpenseModel(models.Model):
         string="Deferred Expense Account",
         required=True,
         check_company=True,
-        domain="[('account_type', '=', 'asset_current')]",
-        help="Balance sheet (prepaid) account used when posting the bill and for recognition credits.",
+        help="Account used when posting the bill and for recognition credits.",
     )
     expense_account_id = fields.Many2one(
         "account.account",

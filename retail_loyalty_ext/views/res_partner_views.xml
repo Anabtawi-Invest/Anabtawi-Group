@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_retail_loyalty_ext" model="ir.ui.view">
+        <field name="name">res.partner.form.retail.loyalty.ext</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_enroll_loyalty"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-star"
+                        invisible="is_loyalty_member">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Enroll Loyalty</span>
+                    </div>
+                </button>
+                <button class="oe_stat_button"
+                        icon="fa-gift"
+                        invisible="not is_loyalty_member"
+                        type="object"
+                        name="action_enroll_loyalty">
+                    <field name="loyalty_points_balance" widget="statinfo" string="Points"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Loyalty &amp; Tiers" name="retail_loyalty" invisible="not is_loyalty_member">
+                    <group>
+                        <group string="Membership">
+                            <field name="is_loyalty_member"/>
+                            <field name="loyalty_primary_code"/>
+                            <field name="loyalty_tier_id"/>
+                            <field name="loyalty_join_date"/>
+                            <field name="loyalty_join_branch_id"/>
+                            <field name="loyalty_birthday"/>
+                            <field name="loyalty_discovery_source"/>
+                        </group>
+                        <group string="Points &amp; Activity">
+                            <field name="loyalty_points_balance"/>
+                            <field name="loyalty_lifetime_points"/>
+                            <field name="loyalty_last_visit_date"/>
+                            <field name="loyalty_private_note"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Standard Odoo Loyalty Cards">
+                            <field name="loyalty_card_ids" readonly="1">
+                                <list>
+                                    <field name="program_id"/>
+                                    <field name="code"/>
+                                    <field name="points"/>
+                                    <field name="lifetime_points"/>
+                                    <field name="expiration_date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tier History">
+                            <field name="loyalty_tier_history_ids" readonly="1">
+                                <list>
+                                    <field name="change_date"/>
+                                    <field name="old_tier_id"/>
+                                    <field name="new_tier_id"/>
+                                    <field name="lifetime_points_at_change"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_kanban_retail_loyalty_ext" model="ir.ui.view">
+        <field name="name">res.partner.kanban.retail.loyalty.ext</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="name"/>
+                <field name="loyalty_primary_code"/>
+                <field name="loyalty_tier_id"/>
+                <field name="loyalty_points_balance"/>
+                <field name="loyalty_lifetime_points"/>
+                <field name="phone"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge text-bg-primary"><field name="loyalty_tier_id"/></span>
+                                <span class="fw-bold text-success"><field name="loyalty_points_balance"/> pts</span>
+                            </div>
+                            <h5 class="fw-bold mb-1"><field name="name"/></h5>
+                            <div class="text-muted small"><field name="phone"/></div>
+                            <div class="d-flex justify-content-between text-muted small mt-2">
+                                <span>Card: <field name="loyalty_primary_code"/></span>
+                                <span>Lifetime: <field name="loyalty_lifetime_points"/></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_retail_loyalty_members" model="ir.actions.act_window">
+        <field name="name">Loyalty Members</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_loyalty_member', '=', True)]</field>
+        <field name="context">{'default_is_loyalty_member': True}</field>
+    </record>
+</odoo>

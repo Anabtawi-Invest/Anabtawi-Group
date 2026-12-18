@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="loyalty_program_view_form_retail_ext" model="ir.ui.view">
+        <field name="name">loyalty.program.form.retail.ext</field>
+        <field name="model">loyalty.program</field>
+        <field name="inherit_id" ref="loyalty.loyalty_program_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='program_type']" position="after">
+                <field name="is_default_qr_program" invisible="program_type != 'loyalty'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_retail_quiet_hour_list" model="ir.ui.view">
+        <field name="name">retail.loyalty.quiet.hour.list</field>
+        <field name="model">retail.loyalty.quiet.hour</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="multiplier"/>
+                <field name="hour_from" widget="float_time"/>
+                <field name="hour_to" widget="float_time"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_retail_quiet_hour_form" model="ir.ui.view">
+        <field name="name">retail.loyalty.quiet.hour.form</field>
+        <field name="model">retail.loyalty.quiet.hour</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="multiplier"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="hour_from" widget="float_time"/>
+                            <field name="hour_to" widget="float_time"/>
+                            <field name="branch_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <group string="Eligible Days">
+                        <group>
+                            <field name="sun"/>
+                            <field name="mon"/>
+                            <field name="tue"/>
+                            <field name="wed"/>
+                        </group>
+                        <group>
+                            <field name="thu"/>
+                            <field name="fri"/>
+                            <field name="sat"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_retail_std_loyalty_programs" model="ir.actions.act_window">
+        <field name="name">Discount &amp; Loyalty Programs</field>
+        <field name="res_model">loyalty.program</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <record id="action_retail_quiet_hours" model="ir.actions.act_window">
+        <field name="name">Quiet-Hour Boosters</field>
+        <field name="res_model">retail.loyalty.quiet.hour</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,61 @@
+<odoo>
+  <record id="partner_wallet_form" model="ir.ui.view">
+    <field name="name">res.partner.form.anabtawi.wallet</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_partner_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="(//field[@name='phone'])[1]" position="after">
+        <button name="action_an_wallet_whatsapp" type="object" icon="fa-whatsapp"
+          class="btn btn-link text-success" title="إرسال بطاقة الولاء عبر واتساب"
+          invisible="not phone" groups="point_of_sale.group_pos_user"/>
+        <button name="action_an_wallet_preview" type="object" icon="fa-id-card-o"
+          class="btn btn-link" title="معاينة بطاقة الولاء" invisible="not phone"
+          groups="point_of_sale.group_pos_user"/>
+      </xpath>
+      <xpath expr="//field[@name='function']" position="before">
+        <field name="an_birth_date"/>
+        <field name="an_residence_area"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="program_wallet_form" model="ir.ui.view">
+    <field name="name">loyalty.program.form.anabtawi.wallet</field>
+    <field name="model">loyalty.program</field>
+    <field name="inherit_id" ref="loyalty.loyalty_program_view_form"/>
+    <field name="arch" type="xml">
+      <field name="program_type" position="after">
+        <field name="an_wallet_enabled" invisible="program_type != 'loyalty'"/>
+        <field name="an_wa_template_id" invisible="not an_wallet_enabled"/>
+      </field>
+    </field>
+  </record>
+  <data noupdate="1">
+  <record id="wallet_sync" model="ir.cron">
+    <field name="name">Anabtawi Wallet: synchronize points</field>
+    <field name="model_id" ref="loyalty.model_loyalty_card"/>
+    <field name="state">code</field>
+    <field name="code">model._cron_sync_wallet()</field>
+    <field name="interval_number">1</field>
+    <field name="interval_type">minutes</field>
+  </record>
+  </data>
+  <template id="wallet_page">
+    <html dir="rtl" lang="ar"><head>
+      <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+      <title>بطاقة نقاط عنبتاوي</title>
+      <link rel="stylesheet" href="/anabtawi_loyalty_wallet/static/card.css"/>
+    </head><body><main>
+      <article><img class="brand" src="/anabtawi_loyalty_wallet/static/brand.png" alt="عنبتاوي"/>
+        <section><h1>رصيد النقاط</h1><strong dir="ltr" t-out="'{:g}'.format(card.points)"/>
+        <div class="barcode"><img t-att-src="'data:image/png;base64,' + barcode" alt="باركود بطاقة الولاء"/>
+        <div dir="ltr" t-out="card.code"/></div></section>
+      </article>
+      <form t-if="ready" method="post" t-att-action="card._wallet_path() + '/add'">
+        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+        <button>إضافة إلى محفظة الهاتف</button>
+      </form>
+      <p t-else="">أبرز الباركود للكاشير عند الشراء</p>
+    </main></body></html>
+  </template>
+</odoo>
+

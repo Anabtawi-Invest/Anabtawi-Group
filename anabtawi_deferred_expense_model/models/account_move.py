@@ -29,6 +29,11 @@ class AccountMove(models.Model):
         }
 
     def _post(self, soft=True):
+        # Re-apply before posting so distribution models cannot drop it,
+        # and so the prepaid line never carries analytic.
+        linked = self.filtered("deferred_expense_id")
+        if linked:
+            linked.deferred_expense_id._sync_recognition_analytic(linked)
         posted = super()._post(soft)
         posted.sudo()._auto_create_deferred_expense()
         return posted

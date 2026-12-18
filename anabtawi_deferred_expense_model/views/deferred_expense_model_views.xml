@@ -48,7 +48,7 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active" invisible="1"/>
                         </group>
-                        <group string="Recognition">
+                        <group string="Depreciation Method">
                             <field name="method_number"/>
                             <field name="method_period"/>
                             <field name="prorata"/>

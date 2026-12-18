@@ -4,7 +4,16 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="944fd99f-8697-48e8-95eb-10322de70995" name="Changes" comment="[ADD] inventory adjustment" />
+    <list default="true" id="944fd99f-8697-48e8-95eb-10322de70995" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/__manifest__.py" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/__manifest__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/account_move.py" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/account_move.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/deferred_expense.py" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/deferred_expense.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/deferred_expense_board_line.py" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/models/deferred_expense_board_line.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/views/deferred_expense_model_views.xml" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/views/deferred_expense_model_views.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/views/deferred_expense_views.xml" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/views/deferred_expense_views.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/anabtawi_deferred_expense_model/wizard/deferred_expense_modify_wizard_views.xml" beforeDir="false" afterPath="$PROJECT_DIR$/anabtawi_deferred_expense_model/wizard/deferred_expense_modify_wizard_views.xml" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -27,7 +36,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "StagingisStaging",
     "last_opened_file_path": "C:/Users/anb/Anabtawi-Group"
   }
 }]]></component>

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import calendar
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models, Command, _
@@ -12,7 +14,7 @@ class DeferredExpense(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin", "analytic.mixin"]
     _order = "acquisition_date desc, id desc"
 
-    name = fields.Char(required=True, tracking=True)
+    name = fields.Char(string="Deferred Expense Name", required=True, tracking=True)
     active = fields.Boolean(default=True)
     company_id = fields.Many2one(
         "res.company",
@@ -49,7 +51,6 @@ class DeferredExpense(models.Model):
         string="Deferred Expense Account",
         required=True,
         check_company=True,
-        domain="[('account_type', '=', 'asset_current')]",
         tracking=True,
     )
     expense_account_id = fields.Many2one(
@@ -72,7 +73,7 @@ class DeferredExpense(models.Model):
         tracking=True,
     )
     value_residual = fields.Monetary(
-        string="Residual to Recognize",
+        string="Residual Amount to Recognize",
         compute="_compute_value_residual",
         store=True,
     )
@@ -180,7 +181,10 @@ class DeferredExpense(models.Model):
             expense.method_number = model.method_number
             expense.method_period = model.method_period
             expense.prorata = model.prorata
-            expense.analytic_distribution = model._get_analytic_distribution()
+            # Keep a bill-line analytic when the model has none.
+            distribution = model._get_analytic_distribution()
+            if distribution:
+                expense.analytic_distribution = distribution
             if not expense.name:
                 expense.name = model.name
 
@@ -372,6 +376,106 @@ class DeferredExpense(models.Model):
             return relativedelta(years=1)
         return relativedelta(months=1)
 
+    def _month_end(self, date_value):
+        last_day = calendar.monthrange(date_value.year, date_value.month)[1]
+        return date_value.replace(day=last_day)
+
+    def _shift_recognition_date(self, current_date, anchor_date):
+        """Next recognition date.
+
+        Adding months with dateutil turns 31 Jan into 28 Feb and then keeps
+        the 28th (Mar 28, Apr 28, ...). When the first recognition date is a
+        month-end, every later date stays on the last day of its month, as in
+        Odoo 15. A mid-month anchor keeps that day, clamped to short months.
+        """
+        self.ensure_one()
+        nxt = current_date + self._period_delta()
+        if not anchor_date:
+            return nxt
+        if anchor_date == self._month_end(anchor_date):
+            return self._month_end(nxt)
+        last_day = calendar.monthrange(nxt.year, nxt.month)[1]
+        return nxt.replace(day=min(anchor_date.day, last_day))
+
+    def _analytic_for_expense_line(self):
+        """Analytic distribution that belongs on the expense account only.
+
+        The document value wins. If it is empty, the model analytic is used
+        so recognition entries still receive it.
+        """
+        self.ensure_one()
+        distribution = self.analytic_distribution or {}
+        cleaned = {
+            key: value
+            for key, value in distribution.items()
+            if key != "__update__"
+        }
+        if cleaned:
+            return cleaned
+        if self.model_id:
+            return self.model_id._get_analytic_distribution() or False
+        return False
+
+    def _sync_recognition_analytic(self, moves=None):
+        """Put analytic on the expense line and clear it from the prepaid line.
+
+        Odoo 19 recomputes analytic distribution on miscellaneous entries from
+        distribution models, and a distribution on both sides cancels out in
+        analytic reports. Re-apply after that recompute, before posting.
+        """
+        for expense in self:
+            analytic = expense._analytic_for_expense_line()
+            if analytic and not expense.analytic_distribution:
+                expense.analytic_distribution = analytic
+            if moves is None:
+                recognition_moves = expense.recognition_move_ids
+            else:
+                recognition_moves = moves.filtered(
+                    lambda move: move.deferred_expense_id == expense
+                )
+            recognition_moves = recognition_moves.filtered(lambda move: move.state != "cancel")
+            for line in recognition_moves.line_ids:
+                target = analytic if line.account_id == expense.expense_account_id else False
+                current = line.analytic_distribution or False
+                if current == target:
+                    continue
+                if line.parent_state == "posted":
+                    # Rebuild analytic items on the expense line and drop them
+                    # from the prepaid line.
+                    line.write({"analytic_distribution": target})
+                else:
+                    line.with_context(skip_analytic_sync=True).write({
+                        "analytic_distribution": target,
+                    })
+
+    def _expected_board_dates(self):
+        self.ensure_one()
+        anchor = self.first_recognition_date
+        dates = []
+        date = anchor
+        for _index in range(len(self.board_line_ids)):
+            dates.append(date)
+            date = self._shift_recognition_date(date, anchor)
+        return dates
+
+    def _realign_open_board_dates(self):
+        """Move draft recognition dates onto the month-end schedule.
+
+        Posted entries are left unchanged.
+        """
+        for expense in self:
+            if not expense.first_recognition_date or not expense.board_line_ids:
+                continue
+            lines = expense.board_line_ids.sorted(key=lambda line: (line.date, line.id))
+            for line, new_date in zip(lines, expense._expected_board_dates()):
+                if line.move_id and line.move_id.state == "posted":
+                    continue
+                if line.date != new_date:
+                    line.date = new_date
+                move = line.move_id
+                if move and move.state == "draft" and move.date != new_date:
+                    move.date = new_date
+
     def _full_period_days(self, reference_date):
         """Approximate Odoo 15 period length in days for prorata (30 days/month)."""
         self.ensure_one()
@@ -423,8 +527,8 @@ class DeferredExpense(models.Model):
             raise UserError(_("Remove existing recognition entries before recomputing the board."))
 
         amounts = self._compute_board_amounts()
-        date = self.first_recognition_date
-        delta = self._period_delta()
+        anchor = self.first_recognition_date
+        date = anchor
         lines_vals = []
         for index, amount in enumerate(amounts, start=1):
             lines_vals.append({
@@ -433,14 +537,16 @@ class DeferredExpense(models.Model):
                 "date": date,
                 "amount": amount,
             })
-            date = date + delta
+            date = self._shift_recognition_date(date, anchor)
         self.env["deferred.expense.board.line"].create(lines_vals)
 
     def _prepare_recognition_move_vals(self, board_line):
         self.ensure_one()
         amount = board_line.amount
         ref = board_line.name or _("Deferral of %s", self.name)
-        analytic = self.analytic_distribution
+        # Analytic stays on the P&L expense line only. The prepaid counterpart
+        # must not carry it, otherwise analytic amounts cancel out.
+        analytic = self._analytic_for_expense_line()
         return {
             "move_type": "entry",
             "ref": ref,
@@ -465,7 +571,6 @@ class DeferredExpense(models.Model):
                     "debit": -amount if amount < 0 else 0.0,
                     "credit": amount if amount > 0 else 0.0,
                     "partner_id": self.partner_id.id,
-                    "analytic_distribution": analytic,
                 }),
             ],
         }
@@ -476,7 +581,8 @@ class DeferredExpense(models.Model):
         for board_line in self.board_line_ids.filtered(lambda l: not l.move_id):
             move = Move.create(self._prepare_recognition_move_vals(board_line))
             board_line.move_id = move.id
-            # Soft-post so past/today dates post, future stay draft with auto_post
+            # Soft-post so past/today dates post, future stay draft with auto_post.
+            # _post reapplies analytic on the expense line only.
             move._post(soft=True)
 
     def unlink(self):
@@ -530,9 +636,10 @@ class DeferredExpense(models.Model):
         original_value = self.original_value
         self.original_value = residual
         first_date = self.first_recognition_date
+        anchor = first_date
         if posted_lines:
             last_date = max(posted_lines.mapped("date"))
-            self.first_recognition_date = last_date + self._period_delta()
+            self.first_recognition_date = self._shift_recognition_date(last_date, anchor)
         # Remaining recognitions
         already = len(posted_lines)
         remaining_count = max(1, self.method_number - already)
@@ -542,7 +649,6 @@ class DeferredExpense(models.Model):
         self.prorata = False
         amounts = self._compute_board_amounts()
         date = self.first_recognition_date
-        delta = self._period_delta()
         lines_vals = []
         for index, amount in enumerate(amounts, start=1):
             lines_vals.append({
@@ -556,7 +662,7 @@ class DeferredExpense(models.Model):
                 "date": date,
                 "amount": amount,
             })
-            date = date + delta
+            date = self._shift_recognition_date(date, anchor)
         self.env["deferred.expense.board.line"].create(lines_vals)
         self._create_recognition_moves()
         self.original_value = original_value
