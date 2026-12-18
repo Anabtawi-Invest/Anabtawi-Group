@@ -8,3 +8,4 @@ from . import htor_exception
 from . import htor_override
 from . import htor_allocation
 from . import htor_preview_snapshot
+from . import htor_pending_term_slip

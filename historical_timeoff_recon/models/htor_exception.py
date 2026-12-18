@@ -17,6 +17,9 @@ BALANCE_REVIEW_CODES = (
     'odoo_annual_balance_drift',
 )
 
+# Blocking Apply/Approve until Draft/Verify termination settlements are validated.
+PENDING_TERM_CODE = 'pending_termination_settlement'
+
 
 class HtorException(models.Model):
     _name = 'htor.exception'
@@ -95,8 +98,57 @@ class HtorException(models.Model):
     accrual_plan_override_id = fields.Many2one(
         related='employee_line_id.accrual_plan_override_id', readonly=True)
 
+    def action_refresh_pending_term_status(self):
+        """Re-scan Draft/Verify termination slips; auto-resolve if settlements posted."""
+        self.ensure_one()
+        if self.code != PENDING_TERM_CODE:
+            raise UserError(_('Refresh applies only to pending termination settlement cases.'))
+        if not self.run_id:
+            raise UserError(_('Missing HTOR run on this exception.'))
+        self.run_id._htor_sync_pending_termination_exceptions()
+        self.invalidate_recordset()
+        if self.resolved:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Resolved'),
+                    'message': _(
+                        'No pending termination settlement remains. '
+                        'Calculate and approve a new Preview before Apply.'
+                    ),
+                    'type': 'success',
+                },
+            }
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Still pending'),
+                'message': _(
+                    'Draft/Verify termination payslip still has pending Time Off '
+                    'effects. Validate the payslip first.'
+                ),
+                'type': 'warning',
+            },
+        }
+
     def action_open_review_wizard(self):
         self.ensure_one()
+        if self.code == PENDING_TERM_CODE:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Cannot override'),
+                    'message': _(
+                        'Pending termination settlements are resolved only by '
+                        'validating the payslip (then Calculate + new Preview). '
+                        'Use Refresh pending status after Validate.'
+                    ),
+                    'type': 'warning',
+                },
+            }
         if self.code not in REVIEW_CODES:
             return False
         if self.resolved:

@@ -58,6 +58,17 @@
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="pending_term_settlement_count == 0">
+                        <field name="pending_term_settlement_count" invisible="1"/>
+                        <strong>Pending termination settlements:</strong>
+                        Draft/Verify termination payslips will change Time Off on Validate.
+                        Approve/Apply is blocked for the entire run until those slips are
+                        validated and you Calculate + approve a new Preview.
+                        <button name="action_open_pending_term_settlements" type="object"
+                                string="View pending cases"
+                                class="btn-link"/>
+                    </div>
                     <group>
                         <group>
                             <field name="company_id"/>
@@ -76,6 +87,7 @@
                             <field name="negative_corr_count"/>
                             <field name="exception_count"/>
                             <field name="review_pending_count"/>
+                            <field name="pending_term_settlement_count"/>
                             <field name="calculation_version"/>
                             <field name="excel_attachment_id"/>
                             <field name="approval_scope_display" readonly="1"/>
