@@ -86,7 +86,7 @@
                         <field name="accrual_plan_override_id"/>
                     </group>
                     <group string="Balance / source evidence"
-                           invisible="code not in ('pto_rest_ot_discrepancy', 'odoo_annual_balance_drift')">
+                           invisible="code not in ('pto_rest_ot_discrepancy', 'odoo_annual_balance_drift', 'pending_termination_settlement')">
                         <field name="affected_period"/>
                         <field name="previous_value"/>
                         <field name="current_value"/>
@@ -97,6 +97,22 @@
                         <field name="review_decision_at"/>
                         <field name="review_decision_reason"/>
                         <field name="evidence_json" widget="text"/>
+                    </group>
+                    <group string="Pending termination settlement"
+                           invisible="code != 'pending_termination_settlement'">
+                        <div colspan="2">
+                            <p>
+                                Validate the Draft/Verify termination payslip so Time Off
+                                settlements post, then Calculate and approve a new HTOR Preview.
+                                This exception cannot be overridden — Apply is blocked for the
+                                entire run while it remains open.
+                            </p>
+                        </div>
+                        <button name="action_refresh_pending_term_status" type="object"
+                                string="Refresh pending status"
+                                class="btn-secondary"
+                                invisible="resolved"
+                                groups="historical_timeoff_recon.group_htor_reviewer"/>
                     </group>
                 </sheet>
             </form>

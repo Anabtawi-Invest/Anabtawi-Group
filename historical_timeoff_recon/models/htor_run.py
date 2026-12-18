@@ -203,6 +203,7 @@ class HtorRun(models.Model):
             if blocking:
                 raise UserError(_('Resolve blocking exceptions before approval.'))
             run._htor_assert_no_pending_reviews(_('Approve'))
+            run._htor_assert_no_pending_termination_settlements(_('Approve'))
             snap = run._htor_freeze_preview_snapshot()
             run.write({
                 'state': 'approved',
@@ -386,6 +387,22 @@ class HtorRun(models.Model):
             },
         }
 
+    def action_open_pending_term_settlements(self):
+        self.ensure_one()
+        self._htor_sync_pending_termination_exceptions()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Pending Termination Settlements'),
+            'res_model': 'htor.exception',
+            'view_mode': 'list,form',
+            'domain': [
+                ('run_id', '=', self.id),
+                ('code', '=', 'pending_termination_settlement'),
+                ('resolved', '=', False),
+            ],
+            'context': {'default_run_id': self.id},
+        }
+
     def action_open_preview_snapshot(self):
         self.ensure_one()
         if not self.preview_snapshot_id:
@@ -414,6 +431,8 @@ class HtorRun(models.Model):
             'approved_at': False,
             'approved_by': False,
         })
+        # Surface Draft/Verify termination settlements in Exception Review (blocking).
+        self._htor_sync_pending_termination_exceptions()
         return True
 
     def action_apply_corrections(self):
@@ -426,6 +445,9 @@ class HtorRun(models.Model):
             ))
         # Even with an approved snapshot, unresolved reviews still block Apply.
         self._htor_assert_no_pending_reviews(_('Apply'))
+        # Draft/Verify termination slips that will mutate Time Off on Validate —
+        # Apply is atomic for the run; block the entire run (never projected Apply).
+        self._htor_assert_no_pending_termination_settlements(_('Apply'))
         snap = self._htor_validate_preview_snapshot_for_apply()
         # Apply frozen snapshot corrections only — never live-recomputed deltas
         self.employee_ids._htor_apply_corrections(preview_snapshot=snap)
