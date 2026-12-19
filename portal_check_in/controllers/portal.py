@@ -212,6 +212,7 @@ class PortalCheckInController(http.Controller):
             'state': employee.attendance_state if employee else False,
             'device_tracking_enabled': employee.company_id.attendance_device_tracking if employee else False,
             'location_permission_required': _('Location permission required'),
+            'geo_required': employee._is_portal_geo_tracking_required() if employee else True,
             'hours_today_display': (
                 self._format_hours(employee.hours_today)
                 if employee

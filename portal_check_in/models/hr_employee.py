@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 
+import ipaddress
 import logging
 import math
 from datetime import timedelta
 
 from odoo import _, fields, models
 from odoo.exceptions import UserError
+from odoo.http import request
 
 _logger = logging.getLogger(__name__)
 
@@ -141,9 +143,55 @@ class HrEmployee(models.Model):
         """Deprecated single-location helper; kept for compatibility."""
         return self._get_portal_geofence_work_locations()[:1]
 
+    def _get_attendance_ip_department(self):
+        """Department whose IP rule applies: this department, or the nearest parent that enabled it."""
+        self.ensure_one()
+        department = self.department_id
+        seen = set()
+        while department and department.id not in seen:
+            seen.add(department.id)
+            if department.attendance_ip_enforce:
+                return department
+            department = department.parent_id
+        return self.env["hr.department"]
+
+    @staticmethod
+    def _portal_client_ip():
+        """Public IP of the current HTTP request (Odoo.sh / proxy aware)."""
+        try:
+            httprequest = request.httprequest
+        except Exception:
+            return ""
+        forwarded = (httprequest.headers.get("X-Forwarded-For") or "").strip()
+        if forwarded:
+            return forwarded.split(",", 1)[0].strip()
+        real_ip = (httprequest.headers.get("X-Real-IP") or "").strip()
+        if real_ip:
+            return real_ip
+        return httprequest.environ.get("REMOTE_ADDR") or ""
+
+    @staticmethod
+    def _normalize_client_ip(raw_ip):
+        raw_ip = (raw_ip or "").strip()
+        if not raw_ip:
+            return ""
+        if raw_ip.startswith("[") and "]" in raw_ip:
+            raw_ip = raw_ip[1:raw_ip.index("]")]
+        elif raw_ip.count(":") == 1 and "." in raw_ip:
+            raw_ip = raw_ip.split(":", 1)[0]
+        try:
+            address = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            return raw_ip
+        if getattr(address, "ipv4_mapped", None):
+            address = address.ipv4_mapped
+        return str(address)
+
     def _is_portal_geo_tracking_required(self):
         self.ensure_one()
         if self.allow_remote_attendance:
+            return False
+        if self._get_attendance_ip_department():
             return False
         if self.attendance_work_location_ids:
             return True
@@ -151,9 +199,43 @@ class HrEmployee(models.Model):
             return True
         return bool(self._get_portal_geofence_work_locations())
 
+    def _check_portal_ip_restriction(self):
+        """Block check-in/out when the department requires a specific network IP."""
+        self.ensure_one()
+        department = self._get_attendance_ip_department()
+        if not department:
+            return
+        client_ip = self._normalize_client_ip(self._portal_client_ip())
+        if not client_ip:
+            raise UserError(_(
+                "تعذر التحقق من شبكة الاتصال. حاول مرة أخرى من شبكة القسم المسموحة."
+            ))
+        try:
+            allowed = department._attendance_ip_is_allowed(client_ip)
+        except Exception:
+            _logger.exception(
+                "portal_check_in: invalid allowed IPs on department_id=%s",
+                department.id,
+            )
+            raise UserError(_(
+                "تم تفعيل تقييد الشبكة لقسم %(dept)s، لكن عناوين IP المسموحة غير مضبوطة بشكل صحيح."
+            ) % {"dept": department.display_name})
+        if allowed:
+            return
+        action_name = "تسجيل الانصراف" if self.attendance_state == "checked_in" else "تسجيل الحضور"
+        raise UserError(_(
+            "تم رفض %(action)s: يجب الاتصال بشبكة القسم المسموحة. عنوان الشبكة الحالي: %(ip)s"
+        ) % {
+            "action": action_name,
+            "ip": client_ip,
+        })
+
     def _check_portal_geo_restriction(self, geo_information=None):
         self.ensure_one()
         if self.allow_remote_attendance:
+            return
+        if self._get_attendance_ip_department():
+            self._check_portal_ip_restriction()
             return
 
         if self.attendance_work_location_ids and not self._get_portal_geofence_work_locations():

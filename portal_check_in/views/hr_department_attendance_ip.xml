@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_department_form_view_attendance_ip" model="ir.ui.view">
+        <field name="name">hr.department.form.attendance.ip</field>
+        <field name="model">hr.department</field>
+        <field name="inherit_id" ref="hr.view_department_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Attendance Network">
+                    <field name="attendance_ip_enforce"/>
+                    <field name="attendance_allowed_ips"
+                           invisible="not attendance_ip_enforce"
+                           required="attendance_ip_enforce"
+                           placeholder="203.0.113.10 or 203.0.113.0/24"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

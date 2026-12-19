@@ -354,6 +354,7 @@
                                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                             <input type="hidden" name="latitude" id="lat" class="o_portal_check_latitude"/>
                                             <input type="hidden" name="longitude" id="lon" class="o_portal_check_longitude"/>
+                                            <input type="hidden" id="o_portal_geo_required" t-att-value="'1' if geo_required else '0'"/>
                                             <button type="button" class="pc-check-circle-btn" onclick="submitCheckIn()">
                                                 <i class="fa fa-hand-pointer-o"/>
                                                 <t t-if="state == 'checked_in'"><t t-esc="txt_check_out_btn"/></t>
@@ -455,6 +456,13 @@
                                 button.disabled = true;
                             }
                             form.submit();
+                        }
+
+                        var geoRequiredEl = document.getElementById('o_portal_geo_required');
+                        var geoRequired = !geoRequiredEl || geoRequiredEl.value !== '0';
+                        if (!geoRequired) {
+                            submitForm();
+                            return;
                         }
 
                         var locationMsgEl = document.getElementById('o_portal_location_permission_msg');
