@@ -27,19 +27,21 @@
         </xpath>
         <xpath expr="//div[@id='portal_common_category']" position="replace">
             <div class="o_portal_category row g-2 mt-3" id="portal_common_category">
-                <t t-call="portal.portal_docs_entry">
-                    <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
-                    <t t-set="title">Attendance</t>
-                    <t t-set="text">Check in and check out</t>
-                    <t t-set="url" t-value="'/odoo/check-in' if request.env.user._is_internal() else '/my/check-in'"/>
-                    <t t-set="config_card" t-value="True"/>
-                </t>
-                <t t-call="portal.portal_docs_entry">
-                    <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
-                    <t t-set="title">Portal</t>
-                    <t t-set="text">Open your employee services dashboard</t>
-                    <t t-set="url" t-value="'/my/portal-dashboard'"/>
-                    <t t-set="config_card" t-value="True"/>
+                <t t-if="not request.env.user.sudo()._is_van_portal_user()">
+                    <t t-call="portal.portal_docs_entry">
+                        <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
+                        <t t-set="title">Attendance</t>
+                        <t t-set="text">Check in and check out</t>
+                        <t t-set="url" t-value="'/odoo/check-in' if request.env.user._is_internal() else '/my/check-in'"/>
+                        <t t-set="config_card" t-value="True"/>
+                    </t>
+                    <t t-call="portal.portal_docs_entry">
+                        <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
+                        <t t-set="title">Portal</t>
+                        <t t-set="text">Open your employee services dashboard</t>
+                        <t t-set="url" t-value="'/my/portal-dashboard'"/>
+                        <t t-set="config_card" t-value="True"/>
+                    </t>
                 </t>
             </div>
         </xpath>
